@@ -1,0 +1,29 @@
+package com.shawkikjoha.finora
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import org.junit.Rule
+import org.junit.Test
+
+class FinoraNavigationTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun allTopLevelDestinationsAreReachable() {
+        compose.onNodeWithText("Your finances").assertIsDisplayed()
+        compose.onNodeWithTag("nav-activity").performClick()
+        compose.onNodeWithText("No transactions yet").assertIsDisplayed()
+        compose.onNodeWithTag("nav-accounts").performClick()
+        compose.onNodeWithText("No accounts yet").assertIsDisplayed()
+        compose.onNodeWithTag("nav-insights").performClick()
+        compose.onNodeWithText("No insights yet").assertIsDisplayed()
+        compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithText("Finora features").assertIsDisplayed()
+        compose.onNodeWithTag("nav-home").performClick()
+        compose.onNodeWithText("Your finances").assertIsDisplayed()
+    }
+}

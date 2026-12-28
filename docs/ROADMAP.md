@@ -1,0 +1,21 @@
+# Finora roadmap
+
+| Milestone | Scope | Target |
+| --- | --- | --- |
+| M1 | Compose foundation, theme, navigation, documentation, CI | 0.1.0 |
+| M2 | Local transaction ledger, accounts, categories, transfers, balances | 0.2.0 |
+| M3 | Real dashboard, transaction CRUD, search and filters | 0.3.0 |
+| M4 | Savings, DPS, goals and gold inventory | 0.4.0 |
+| M5 | Budgets, analytics and reports | 0.5.0 |
+| M6 | Reminders, privacy lock, user-controlled backup/restore and import/export | 0.9.0 |
+| M7 | Quality assurance, accessibility, migration and release validation | 1.0.0 |
+
+## M1 acceptance criteria
+- App starts on API 26+; verify on a supported emulator and real device.
+- Five top-level destinations are reachable and survive activity recreation.
+- Dynamic colors on API 31+, cohesive light/dark fallback.
+- No fictional financial records or misleading totals.
+- No mandatory network dependency or automatic system backup of app records.
+- Build, lint and tests pass before merge.
+
+Dates and features may change as development progresses.
