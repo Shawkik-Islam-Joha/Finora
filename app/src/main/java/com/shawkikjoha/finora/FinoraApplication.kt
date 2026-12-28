@@ -1,0 +1,9 @@
+package com.shawkikjoha.finora
+
+import android.app.Application
+import com.shawkikjoha.finora.data.local.database.FinoraDatabase
+
+class FinoraApplication : Application() {
+    // One handle per process. No database I/O until a feature uses it.
+    val database: FinoraDatabase by lazy { FinoraDatabase.open(this) }
+}
