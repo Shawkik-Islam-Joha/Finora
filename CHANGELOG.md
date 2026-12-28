@@ -2,6 +2,13 @@
 
 ## Unreleased (0.2.0-dev)
 
+### M2.5 · Transaction operations
+
+- Add local repository operations to create, read, edit and delete income, expenses and transfers.
+- Expose ordered history for the ledger, individual accounts and date ranges. A transfer appears once in the ledger and on both accounts.
+- Protect against duplicate submissions, stale writes, invalid references and balance overflow. Verify edits and rollbacks with JVM and Android database tests.
+- Transaction entry and Activity integration follow in M2.6.
+
 ### M2.4 · Category management
 
 - Add More → Categories with eight income and twelve expense categories on first use.

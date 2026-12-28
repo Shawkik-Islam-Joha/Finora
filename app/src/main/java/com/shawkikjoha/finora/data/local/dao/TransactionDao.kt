@@ -21,6 +21,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun find(id: String): TransactionEntity?
 
+    @Query("SELECT * FROM transactions ORDER BY occurredAtMillis DESC, id DESC")
+    fun observeAll(): Flow<List<TransactionEntity>>
+
     @Query("""
         SELECT * FROM transactions
         WHERE accountId = :accountId OR destinationAccountId = :accountId

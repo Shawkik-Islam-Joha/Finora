@@ -2,10 +2,10 @@
 
 An offline-first personal finance manager for Android, built with Kotlin, Jetpack Compose and Material You.
 
-**Status:** v0.2.0-dev · Create, edit, archive and restore accounts in **Accounts**. Manage income and expense categories under **More → Categories**. Balances use BDT and are stored locally. Transaction entry, the connected Home dashboard and manual backups are still in development. Use test data until backup and restore are available.
+**Status:** v0.2.0-dev · Create, edit, archive and restore accounts in **Accounts**. Manage income and expense categories under **More → Categories**. The offline ledger supports income, expenses and transfers in BDT. Transaction entry in the app, the connected Home dashboard and manual backups are still in development. Use test data until backup and restore are available.
 
 ## Planned capabilities
-- Income, expenses, accounts and transfers
+- Transaction entry, history, search and filters
 - Savings goals, DPS and gold reserve tracking
 - Spending insights, budgets and recurring transactions
 - User-controlled backups and import/export

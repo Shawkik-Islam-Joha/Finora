@@ -148,6 +148,57 @@ class LedgerSnapshotTest {
     }
 
     @Test
+    fun editingReplacesTheOriginalExactlyOnceAndLeavesTheSnapshotIntact() {
+        val snapshot = ledger(listOf(pay, expense, transfer))
+        val before = snapshot.summary()
+        val reversed = transfer.copy(accountId = savings.id, destinationAccountId = cash.id, amount = Bdt(75))
+        assertEquals(ledger(listOf(pay, expense, reversed)).summary(), snapshot.previewEdit(reversed, zone))
+        val reclassified = expense.copy(kind = TransactionKind.INCOME, categoryId = null)
+        assertEquals(ledger(listOf(pay, reclassified, transfer)).summary(), snapshot.previewEdit(reclassified, zone))
+        rejects(LedgerError.ENTRY_CHANGED) { snapshot.previewEdit(pay.copy(id = "missing"), zone) }
+        rejects(LedgerError.SAME_ACCOUNT) { snapshot.previewEdit(transfer.copy(destinationAccountId = cash.id), zone) }
+        rejects(LedgerError.CATEGORY_KIND_MISMATCH) { snapshot.previewEdit(pay.copy(categoryId = food.id), zone) }
+        assertEquals(before, snapshot.summary())
+    }
+
+    @Test
+    fun editsKeepOriginalInstantsAcrossZonesButRecheckRetimedAndNewAccounts() {
+        // Local midnight in Dhaka falls on the prior UTC date.
+        val snapshot = ledger(listOf(pay))
+        assertEquals(Bdt(42), snapshot.previewEdit(pay.copy(amount = Bdt(42)), ZoneOffset.UTC).income)
+        rejects(LedgerError.BEFORE_OPENING) {
+            snapshot.previewEdit(pay.copy(occurredAtMillis = midnight - 1), zone)
+        }
+        rejects(LedgerError.BEFORE_OPENING) {
+            snapshot.previewEdit(pay.copy(accountId = savings.id), ZoneOffset.UTC)
+        }
+        rejects(LedgerError.BEFORE_OPENING) {
+            snapshot.previewEdit(transfer.copy(id = pay.id), ZoneOffset.UTC)
+        }
+    }
+
+    @Test
+    fun archivedReferencesRemainReadableButCannotReceiveChangedPostings() {
+        val old = ledger(listOf(expense, transfer), accounts = listOf(cash, savings.copy(archived = true)),
+            categories = listOf(food.copy(archived = true)))
+        assertEquals(old.summary(), old.previewEdit(expense, zone))
+        rejects(LedgerError.CATEGORY_ARCHIVED) { old.previewEdit(expense.copy(amount = Bdt(1)), zone) }
+        rejects(LedgerError.ACCOUNT_ARCHIVED) { old.previewEdit(transfer.copy(amount = Bdt(1)), zone) }
+        assertEquals(old.summary(), old.previewEdit(expense.copy(categoryId = null), zone))
+    }
+
+    @Test
+    fun editChecksOnlyTheFinalBalanceForOverflow() {
+        val max = cash.copy(opening = Bdt(Long.MAX_VALUE))
+        val credit = pay.copy(amount = Bdt(2))
+        val debit = expense.copy(amount = Bdt(2))
+        val snapshot = ledger(listOf(credit, debit), accounts = listOf(max))
+        assertEquals(Bdt(Long.MAX_VALUE - 1), snapshot.previewEdit(debit.copy(amount = Bdt(3)), zone).total)
+        assertThrows(ArithmeticException::class.java) { snapshot.previewEdit(debit.copy(amount = Bdt(1)), zone) }
+        assertEquals(max.opening, snapshot.summary().total)
+    }
+
+    @Test
     fun repeatedSmallTransfersDoNotDrift() {
         val entries = List(10_000) { transfer.copy(id = it.toString(), amount = Bdt(1)) }
         val result = ledger(entries).summary()

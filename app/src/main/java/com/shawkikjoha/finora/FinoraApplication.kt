@@ -5,9 +5,11 @@ import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.data.repository.RoomAccountRepository
 import com.shawkikjoha.finora.data.repository.RoomCategoryRepository
 import com.shawkikjoha.finora.data.repository.RoomLedgerRepository
+import com.shawkikjoha.finora.data.repository.RoomTransactionRepository
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.CategoryRepository
 import com.shawkikjoha.finora.domain.LedgerRepository
+import com.shawkikjoha.finora.domain.TransactionRepository
 
 class FinoraApplication : Application() {
     // One handle per process. No database I/O until a feature uses it.
@@ -15,4 +17,5 @@ class FinoraApplication : Application() {
     val ledger: LedgerRepository by lazy { RoomLedgerRepository(database) }
     val accounts: AccountRepository by lazy { RoomAccountRepository(database) }
     val categories: CategoryRepository by lazy { RoomCategoryRepository(database) }
+    val transactions: TransactionRepository by lazy { RoomTransactionRepository(database) }
 }

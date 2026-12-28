@@ -2,11 +2,11 @@
 
 Finora starts with one Android application module and a small Compose UI layer. M1 uses saveable selection state for top-level navigation without introducing dependencies. Navigation Compose can be introduced when nested transaction flows require it.
 
-M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. M2.3 connects the Accounts tab to `AccountsViewModel` and a Room-backed `AccountRepository`. M2.4 connects More → Categories to a Room-backed `CategoryRepository`. DataStore is planned for nonfinancial preferences.
+M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. M2.3 connects the Accounts tab to `AccountsViewModel` and a Room-backed `AccountRepository`. M2.4 connects More → Categories to a Room-backed `CategoryRepository`. M2.5 adds a Room-backed `TransactionRepository` for ledger operations. DataStore is planned for nonfinancial preferences.
 
 ## Local database
 
-`FinoraApplication` owns a lazy, process-wide `FinoraDatabase`. Room opens the app-private `finora.db` on first use. An empty install starts with no accounts or transactions. Categories are initialized on first use of the category repository. The Accounts screen reads balances and writes account metadata. Transaction entry is still pending.
+`FinoraApplication` owns a lazy, process-wide `FinoraDatabase`. Room opens the app-private `finora.db` on first use. An empty install starts with no accounts or transactions. Categories are initialized on first use of the category repository. The Accounts screen reads balances and writes account metadata. The transaction repository is available through `FinoraApplication.transactions`. Entry and Activity screens follow in M2.6.
 
 | Table | Storage rules |
 | --- | --- |
@@ -36,7 +36,7 @@ Run `./gradlew :app:testDebugUnitTest :app:lintDebug` for local checks. Run `./g
 - Available funds cover active cash, bank, mobile wallet and other accounts. Active savings and deposit accounts form the savings total. Archived balances appear separately. The combined total includes all three groups.
 - Negative balances are allowed and exposed through `negativeAccountIds`. Wide integer accumulators keep the result independent of row order. Out-of-range final balances or totals throw `ArithmeticException` instead of wrapping.
 - `previewNew(entry, zone)` validates and calculates a proposed addition without saving it. It raises `LedgerViolation` with a typed reason for invalid entries. New postings require active accounts open on the local transaction date in the supplied zone. Categories are optional for income and expenses, must match the kind and must be active. Transfers cannot be categorized.
-- Existing entries survive archiving. We do not recheck historic dates against a different device time zone. Snapshot previews are advisory. When writes arrive in M2.5, validate against the latest state in the same database transaction as the write and reuse the submission ID on retries.
+- Existing entries survive archiving. We do not recheck historic dates against a different device time zone. Snapshot previews are advisory. The transaction repository validates against a fresh snapshot in the same database transaction as the write.
 
 ## Account management
 
@@ -56,6 +56,18 @@ The first observation or save inserts 8 income and 12 expense categories if the 
 - Trimmed names must contain 1–60 characters without controls. Each kind reserves names case-insensitively across active and archived rows. The same name can belong to both groups.
 - Saving and archiving compare the original with the stored row inside a transaction. Restore archived categories before editing them. There is no permanent delete action.
 - For new entries, show only active categories of the matching kind. Transfers have no category.
+
+## Transaction operations
+
+`TransactionRepository` uses `LedgerEntry` for financial fields. A `PostedTransaction` adds an optional description and creation and update timestamps. `find` reads one record. `observeAll`, `observeForAccount` and `observeBetween` emit newest-first history, including archived references. Both participants see the same transfer ID.
+
+- **Create** — Allocate an ID once per submission and keep it for retries. Reusing a posted ID raises `DUPLICATE_ID`. Read the existing record with `find` before treating a retry as successful. Distinct submissions can have identical details.
+- **Update** — Pass the complete original and the replacement entry with the same ID. `previewEdit` calculates the final ledger by substituting the replacement once. It checks both accounts, category compatibility and final totals. A description-only edit can retain archived references. Financial changes require active references. An unchanged posting time keeps its original opening-date eligibility for retained accounts, even after a time zone change.
+- **Delete** — Pass the original version. The repository recomputes the remaining ledger before commit. Overflow rolls back the deletion. A transfer is removed from both accounts together.
+- **Conflicts** — Updates and deletes compare the complete stored row, including timestamps, within a Room transaction. A missing or changed original raises `ENTRY_CHANGED`. A no-op keeps the previous timestamp. Each real edit preserves creation time and advances update time by at least one millisecond.
+- **Input** — Use positive integer poisha. New or retimed entries cannot be in the future because every posting contributes to current balances. Blank descriptions become null after trimming. Descriptions are limited to 500 characters. Omitting the description on update preserves it and passing null clears it.
+
+Rejected writes raise `LedgerViolation` with a typed reason, including `OVERFLOW` when the result cannot be represented. Database errors and coroutine cancellation propagate. The full ledger is scanned for write validation. No parallel balance cache or schema migration is required.
 
 ## Privacy
 No account or backend is required. System automatic backup is disabled and backup/extraction rules exclude application data. Manual backup and restore must be designed and tested before storing important financial data. Do not include real financial data in source control or test fixtures.
