@@ -99,7 +99,7 @@ internal fun CategoryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = submit, enabled = !saving) {
+            TextButton(onClick = submit, enabled = !saving, modifier = Modifier.testTag("confirm-category")) {
                 Text(stringResource(if (saving) R.string.account_saving else button))
             }
         },

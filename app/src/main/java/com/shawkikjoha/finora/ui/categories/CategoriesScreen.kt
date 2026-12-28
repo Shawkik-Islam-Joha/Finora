@@ -91,7 +91,7 @@ private fun CategoryList(state: CategoriesState, rows: List<Category>, model: Ca
         if (!state.archived) {
             ExtendedFloatingActionButton(
                 onClick = { model.edit(null) },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("add-category"),
                 icon = { Icon(painterResource(R.drawable.ic_account_plus), null) },
                 text = { Text(stringResource(R.string.add_category)) },
             )
@@ -104,7 +104,7 @@ private fun CategoryRow(category: Category, edit: () -> Unit, archive: () -> Uni
     val action = if (category.archived) R.string.category_restore_action else R.string.category_archive_action
     val icon = if (category.archived) R.drawable.ic_category_restore else R.drawable.ic_category_archive
     ListItem(
-        modifier = Modifier.clickable(
+        modifier = Modifier.testTag("category-" + category.id).clickable(
             onClickLabel = stringResource(if (category.archived) R.string.restore_account else R.string.edit_category),
             onClick = if (category.archived) archive else edit,
         ),

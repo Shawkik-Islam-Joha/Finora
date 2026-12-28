@@ -29,21 +29,25 @@ class CategoriesScreenTest {
         compose.setContent {
             FinoraTheme { CategoriesRoute(repository, Modifier.fillMaxSize()) }
         }
-        waitFor(hasText("Add category"))
+        waitFor(hasTestTag("add-category"))
     }
 
     @After fun close() = db.close()
 
     private fun waitFor(matcher: SemanticsMatcher) {
-        compose.waitUntil(10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            compose.waitUntil(10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        } catch (timeout: ComposeTimeoutException) {
+            throw AssertionError("Waiting for $matcher\n" + compose.onRoot().printToString(), timeout)
+        }
     }
 
     @Test fun createCustomizeEditArchiveAndRestore() {
-        compose.onNodeWithText("Add category").performClick()
+        compose.onNodeWithTag("add-category").assertIsDisplayed().performClick()
         compose.onNodeWithTag("category-name").performTextReplacement("A test")
         compose.onNodeWithTag("category-icon-food").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Teal").performScrollTo().performClick()
-        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithTag("confirm-category").performClick()
         waitFor(hasContentDescription("Archive A test"))
         val row = runBlocking { repository.observe().first().single { it.name == "A test" } }
         assertEquals(CategoryKind.EXPENSE, row.kind)
@@ -52,18 +56,18 @@ class CategoriesScreenTest {
 
         compose.onNodeWithText("A test").performClick()
         compose.onNodeWithTag("category-name").performTextReplacement("A changed")
-        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithTag("confirm-category").performClick()
         waitFor(hasContentDescription("Archive A changed"))
         compose.onNodeWithContentDescription("Archive A changed").performClick()
-        compose.onNodeWithText("Archive").performClick()
+        compose.onNodeWithTag("confirm-category").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithContentDescription("Archive A changed").fetchSemanticsNodes().isEmpty() &&
-                compose.onAllNodesWithText("Archive").fetchSemanticsNodes().isEmpty()
+                compose.onAllNodesWithTag("confirm-category").fetchSemanticsNodes().isEmpty()
         }
         compose.onNodeWithText("Archived").performClick()
         waitFor(hasContentDescription("Restore A changed"))
         compose.onNodeWithContentDescription("Restore A changed").performClick()
-        compose.onNodeWithText("Restore").performClick()
+        compose.onNodeWithTag("confirm-category").performClick()
         waitFor(hasText("No archived categories in this group."))
         compose.onNodeWithText("Archived").performClick()
         waitFor(hasContentDescription("Archive A changed"))
@@ -74,12 +78,12 @@ class CategoriesScreenTest {
 
     @Test fun incomeRejectsDuplicateAndAllowsCorrection() {
         compose.onNodeWithText("Income").performClick()
-        compose.onNodeWithText("Add category").performClick()
+        compose.onNodeWithTag("add-category").assertIsDisplayed().performClick()
         compose.onNodeWithTag("category-name").performTextReplacement(" salary ")
-        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithTag("confirm-category").performClick()
         waitFor(hasText("That name is already used", substring = true))
         compose.onNodeWithTag("category-name").performTextReplacement("A bonus")
-        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithTag("confirm-category").performClick()
         waitFor(hasContentDescription("Archive A bonus"))
         compose.onNodeWithText("Expenses").performClick()
         compose.onNodeWithText("A bonus").assertDoesNotExist()
