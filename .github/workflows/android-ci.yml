@@ -30,6 +30,20 @@ jobs:
       # Let the Android Gradle plugin select the matching SDK platform and build tools.
       - name: Build, unit test and lint
         run: bash gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug
-      - name: Inspect initial Room schema
+      - name: Verify checked-in Room schemas
         run: |
-          cat app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/1.json
+          test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/1.json
+          git add --intent-to-add -- app/schemas
+          git diff --exit-code -- app/schemas
+      - name: Enable hardware acceleration for this runner
+        run: |
+          if [ ! -w /dev/kvm ]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+      - name: Run instrumentation tests on Android 11
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          script: bash gradlew --no-daemon :app:connectedDebugAndroidTest

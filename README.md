@@ -2,7 +2,7 @@
 
 An offline-first personal finance manager for Android, built with Kotlin, Jetpack Compose and Material You.
 
-**Status:** Early development · v0.1.0 foundation. Financial tracking and manual backups are not implemented yet. Do not use this build as your only record of important financial information.
+**Status:** v0.2.0-dev · Database foundation. Room storage is in place. The screens still show empty states. Transaction entry and manual backups are planned.
 
 ## Planned capabilities
 - Income, expenses, accounts and transfers
@@ -16,6 +16,8 @@ Open the repository in Android Studio, sync Gradle, and run the `app` configurat
 Windows: `gradlew.bat assembleDebug testDebugUnitTest`
 
 Linux/macOS: `bash gradlew assembleDebug testDebugUnitTest`
+
+With an emulator running, use `./gradlew :app:connectedDebugAndroidTest` to check database integrity and navigation. In PowerShell use `.\gradlew.bat :app:connectedDebugAndroidTest`.
 
 See [ROADMAP](docs/ROADMAP.md) and [ARCHITECTURE](docs/ARCHITECTURE.md).
 
