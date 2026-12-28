@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.data.local.entity.TransactionEntity
 import com.shawkikjoha.finora.domain.Bdt
+import com.shawkikjoha.finora.domain.FinanceOverview
+import com.shawkikjoha.finora.domain.LedgerCategory
 import com.shawkikjoha.finora.domain.LedgerEntry
 import com.shawkikjoha.finora.domain.LedgerError
 import com.shawkikjoha.finora.domain.LedgerViolation
@@ -12,6 +14,7 @@ import com.shawkikjoha.finora.domain.TransactionRepository
 import java.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
@@ -22,6 +25,24 @@ class RoomTransactionRepository(
     private val dao = db.transactions()
 
     override suspend fun find(id: String): PostedTransaction? = dao.find(id)?.toModel()
+
+    override fun observeOverview(): Flow<FinanceOverview> =
+        db.invalidationTracker.createFlow("accounts", "categories", "transactions")
+            .conflate()
+            .map {
+                db.withTransaction {
+                    val accounts = db.accounts().all().map { it.toModel() }
+                    val categories = db.categories().initializedRows().map { it.toCategory() }
+                        .sortedBy { it.name.lowercase() }
+                    val history = dao.all().map { it.toModel() }
+                    val overview = accounts.overview(
+                        categories.map { LedgerCategory(it.id, it.kind, it.archived) },
+                        history.map { it.entry },
+                    )
+                    FinanceOverview(overview, categories, history)
+                }
+            }
+            .flowOn(Dispatchers.Default)
 
     override fun observeAll() = dao.observeAll().toHistory()
 

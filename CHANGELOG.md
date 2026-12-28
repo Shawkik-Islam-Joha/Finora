@@ -2,6 +2,12 @@
 
 ## Unreleased (0.2.0-dev)
 
+### M2.6 · Balances and UI integration
+
+- Connect Home to available funds, savings, archived balances, combined funds and all-time income and expenses.
+- Add a shared transaction form on Home and Activity with active accounts, compatible categories, a date and an optional description.
+- Show the latest three entries on Home and read-only history in Activity. Include archived references and show transfers once.
+
 ### M2.5 · Transaction operations
 
 - Add local repository operations to create, read, edit and delete income, expenses and transfers.

@@ -11,11 +11,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.CategoryRepository
+import com.shawkikjoha.finora.domain.TransactionRepository
+import com.shawkikjoha.finora.ui.transactions.FinanceRoute
 import com.shawkikjoha.finora.ui.accounts.AccountsRoute
 import com.shawkikjoha.finora.ui.categories.CategoriesRoute
 
@@ -29,7 +30,7 @@ private enum class Destination(val label: Int, val icon: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository) {
+fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository, transactions: TransactionRepository) {
     var selectedName by rememberSaveable { mutableStateOf(Destination.HOME.name) }
     var showCategories by rememberSaveable { mutableStateOf(false) }
     val selected = Destination.valueOf(selectedName)
@@ -78,6 +79,16 @@ fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository) {
             CategoriesRoute(categories, Modifier.fillMaxSize().padding(insets))
             return@Scaffold
         }
+        if (selected == Destination.HOME || selected == Destination.ACTIVITY) {
+            FinanceRoute(
+                repository = transactions,
+                home = selected == Destination.HOME,
+                onActivity = { selectedName = Destination.ACTIVITY.name },
+                onAccounts = { selectedName = Destination.ACCOUNTS.name },
+                modifier = Modifier.fillMaxSize().padding(insets),
+            )
+            return@Scaffold
+        }
         if (selected == Destination.ACCOUNTS) {
             AccountsRoute(accounts, Modifier.fillMaxSize().padding(insets))
             return@Scaffold
@@ -91,53 +102,10 @@ fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             when (selected) {
-                Destination.HOME -> HomeScreen { selectedName = Destination.ACTIVITY.name }
-                Destination.ACTIVITY -> EmptyScreen(R.drawable.ic_activity, R.string.empty_activity, R.string.empty_activity_detail)
-                Destination.ACCOUNTS -> Unit
+                Destination.HOME, Destination.ACTIVITY, Destination.ACCOUNTS -> Unit
                 Destination.INSIGHTS -> EmptyScreen(R.drawable.ic_insights, R.string.empty_insights, R.string.empty_insights_detail)
                 Destination.MORE -> MoreScreen { showCategories = true }
             }
-        }
-    }
-}
-
-@Composable
-private fun HomeScreen(onActivity: () -> Unit) {
-    Text(stringResource(R.string.overview), style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.SemiBold)
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    ) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.available_balance), style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(R.string.unrecorded_value), style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.SemiBold)
-            Text(stringResource(R.string.no_financial_data), style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        SummaryCard(R.string.income, Modifier.weight(1f))
-        SummaryCard(R.string.expenses, Modifier.weight(1f))
-    }
-    SummaryCard(R.string.savings, Modifier.fillMaxWidth())
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Text(stringResource(R.string.recent_activity), style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.weight(1f))
-        TextButton(onClick = onActivity) { Text(stringResource(R.string.view_activity)) }
-    }
-    EmptyScreen(R.drawable.ic_activity, R.string.empty_activity, R.string.empty_activity_detail)
-}
-
-@Composable
-private fun SummaryCard(label: Int, modifier: Modifier = Modifier) {
-    Card(modifier = modifier, colors = CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.surfaceVariant
-    )) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(R.string.unrecorded_value), style = MaterialTheme.typography.headlineSmall)
         }
     }
 }

@@ -11,6 +11,8 @@ import com.shawkikjoha.finora.domain.AccountOverview
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.Bdt
 import com.shawkikjoha.finora.domain.LedgerAccount
+import com.shawkikjoha.finora.domain.LedgerCategory
+import com.shawkikjoha.finora.domain.LedgerEntry
 import com.shawkikjoha.finora.domain.LedgerSnapshot
 import java.time.Clock
 import java.time.Instant
@@ -35,15 +37,7 @@ class RoomAccountRepository(
 
     private suspend fun overview(): AccountOverview {
         val accounts = dao.all().map { it.toModel() }
-        val summary = LedgerSnapshot(
-            accounts.map { LedgerAccount(it.id, it.type, it.openedOn, it.opening, it.archived) },
-            db.ledger().categories(),
-            db.ledger().entries(),
-        ).summary()
-        return AccountOverview(
-            accounts.map { AccountBalance(it, summary.balances.getValue(it.id)) },
-            summary,
-        )
+        return accounts.overview(db.ledger().categories(), db.ledger().entries())
     }
 
     override suspend fun save(account: Account, original: Account?) {
@@ -91,7 +85,15 @@ class RoomAccountRepository(
     }
 }
 
-private fun AccountEntity.toModel() = Account(
+internal fun List<Account>.overview(categories: List<LedgerCategory>, entries: List<LedgerEntry>): AccountOverview {
+    val summary = LedgerSnapshot(
+        map { LedgerAccount(it.id, it.type, it.openedOn, it.opening, it.archived) },
+        categories, entries,
+    ).summary()
+    return AccountOverview(map { AccountBalance(it, summary.balances.getValue(it.id)) }, summary)
+}
+
+internal fun AccountEntity.toModel() = Account(
     id = id, name = name, type = type, openedOn = LocalDate.ofEpochDay(openedOnEpochDay),
     opening = Bdt(openingBalanceMinor), notes = notes, iconKey = iconKey,
     colorArgb = colorArgb, archived = isArchived,

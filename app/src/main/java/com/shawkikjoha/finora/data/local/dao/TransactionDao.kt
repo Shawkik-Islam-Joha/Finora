@@ -22,6 +22,9 @@ interface TransactionDao {
     suspend fun find(id: String): TransactionEntity?
 
     @Query("SELECT * FROM transactions ORDER BY occurredAtMillis DESC, id DESC")
+    suspend fun all(): List<TransactionEntity>
+
+    @Query("SELECT * FROM transactions ORDER BY occurredAtMillis DESC, id DESC")
     fun observeAll(): Flow<List<TransactionEntity>>
 
     @Query("""

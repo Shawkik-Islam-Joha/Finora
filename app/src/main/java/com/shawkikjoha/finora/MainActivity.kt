@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
         val app = application as FinoraApplication
         setContent {
             FinoraTheme {
-                FinoraApp(app.accounts, app.categories)
+                FinoraApp(app.accounts, app.categories, app.transactions)
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.shawkikjoha.finora.data.repository
 
 import androidx.room.withTransaction
+import com.shawkikjoha.finora.data.local.dao.CategoryDao
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.data.local.entity.CategoryEntity
 import com.shawkikjoha.finora.domain.Category
@@ -16,23 +17,15 @@ import kotlinx.coroutines.flow.map
 class RoomCategoryRepository(private val db: FinoraDatabase) : CategoryRepository {
     private val dao = db.categories()
 
-    // Called inside a Room transaction. Archived rows still count, even if all are hidden.
-    private suspend fun initializedRows(): List<CategoryEntity> {
-        val existing = dao.all()
-        if (existing.isNotEmpty()) return existing
-        for (row in starterCategories) dao.insert(row)
-        return starterCategories
-    }
-
     override fun observe(): Flow<List<Category>> = flow {
-        db.withTransaction { initializedRows() }
+        db.withTransaction { dao.initializedRows() }
         emitAll(dao.observe(includeArchived = true).map { rows -> rows.map { it.toCategory() } })
     }
 
     override suspend fun save(category: Category, original: Category?) {
         val value = category.normalized()
         db.withTransaction {
-            val rows = initializedRows()
+            val rows = dao.initializedRows()
             val stored = rows.find { it.id == value.id }?.toCategory()
             if (stored != original || value.archived || original?.archived == true ||
                 (original != null && original.kind != value.kind)
@@ -57,7 +50,15 @@ class RoomCategoryRepository(private val db: FinoraDatabase) : CategoryRepositor
     }
 }
 
-private fun CategoryEntity.toCategory() = Category(id, name, kind, iconKey, colorArgb, isArchived)
+// Called inside a Room transaction. Archived rows still count, even if all are hidden.
+internal suspend fun CategoryDao.initializedRows(): List<CategoryEntity> {
+    val existing = all()
+    if (existing.isNotEmpty()) return existing
+    for (row in starterCategories) insert(row)
+    return starterCategories
+}
+
+internal fun CategoryEntity.toCategory() = Category(id, name, kind, iconKey, colorArgb, isArchived)
 
 private fun income(id: String, name: String, icon: String) =
     CategoryEntity("income.$id", name, CategoryKind.INCOME, icon)

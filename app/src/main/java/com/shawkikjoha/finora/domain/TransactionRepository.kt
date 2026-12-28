@@ -2,6 +2,13 @@ package com.shawkikjoha.finora.domain
 
 import kotlinx.coroutines.flow.Flow
 
+/** Names, balances and history from the same committed database state. */
+data class FinanceOverview(
+    val accounts: AccountOverview,
+    val categories: List<Category>,
+    val history: List<PostedTransaction>,
+)
+
 /** The exact version read from storage, including metadata outside the balance calculation. */
 data class PostedTransaction(
     val entry: LedgerEntry,
@@ -20,6 +27,7 @@ data class PostedTransaction(
  */
 interface TransactionRepository {
     suspend fun find(id: String): PostedTransaction?
+    fun observeOverview(): Flow<FinanceOverview>
     fun observeAll(): Flow<List<PostedTransaction>>
     fun observeForAccount(accountId: String): Flow<List<PostedTransaction>>
     fun observeBetween(fromInclusive: Long, toExclusive: Long): Flow<List<PostedTransaction>>

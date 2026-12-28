@@ -7,15 +7,13 @@
     <string name="nav_more">More</string>
     <string name="overview">Your finances</string>
     <string name="available_balance">Available balance</string>
-    <string name="unrecorded_value">—</string>
-    <string name="no_financial_data">See Accounts for current balances</string>
     <string name="income">Income</string>
     <string name="expenses">Expenses</string>
     <string name="savings">Savings</string>
     <string name="recent_activity">Recent activity</string>
     <string name="view_activity">View all</string>
     <string name="empty_activity">No transactions yet</string>
-    <string name="empty_activity_detail">Income, expenses and transfers will appear here once transaction tracking is available.</string>
+    <string name="empty_activity_detail">Record income, an expense or a transfer to start your history.</string>
     <string name="empty_accounts">No accounts yet</string>
     <string name="empty_accounts_detail">Add your cash, bank account or mobile wallet with its current balance.</string>
     <string name="empty_insights">No insights yet</string>

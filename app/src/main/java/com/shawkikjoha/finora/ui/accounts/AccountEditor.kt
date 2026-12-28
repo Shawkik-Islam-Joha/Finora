@@ -25,10 +25,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.ui.components.ColorPicker
+import com.shawkikjoha.finora.ui.components.DayPicker
 import com.shawkikjoha.finora.domain.AccountIssue
 import com.shawkikjoha.finora.domain.AccountType
 import com.shawkikjoha.finora.domain.Bdt
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -144,7 +144,7 @@ internal fun AccountEditor(
                 }
             }
         }
-        if (pickingDate) OpeningDatePicker(draft.openedOn, { pickingDate = false }) {
+        if (pickingDate) DayPicker(draft.openedOn, { pickingDate = false }) {
             change(draft.copy(openedOn = it))
             pickingDate = false
         }
@@ -182,24 +182,4 @@ private fun Appearance(draft: AccountDraft, change: (AccountDraft) -> Unit) {
         }
         ColorPicker(draft.color) { change(draft.copy(color = it)) }
     }
-}
-
-// Material date picker uses UTC midnight, independent of the phone's zone.
-private const val MILLIS_PER_DAY = 86_400_000L
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun OpeningDatePicker(date: LocalDate, close: () -> Unit, choose: (LocalDate) -> Unit) {
-    val picker = rememberDatePickerState(initialSelectedDateMillis = date.toEpochDay() * MILLIS_PER_DAY)
-    val selection = picker.selectedDateMillis
-    DatePickerDialog(
-        onDismissRequest = close,
-        confirmButton = {
-            TextButton(
-                onClick = { selection?.let { choose(LocalDate.ofEpochDay(it / MILLIS_PER_DAY)) } },
-                enabled = selection != null,
-            ) { Text(stringResource(android.R.string.ok)) }
-        },
-        dismissButton = { TextButton(onClick = close) { Text(stringResource(android.R.string.cancel)) } },
-    ) { DatePicker(state = picker) }
 }

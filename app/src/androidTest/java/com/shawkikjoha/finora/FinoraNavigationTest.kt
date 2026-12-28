@@ -16,9 +16,12 @@ class FinoraNavigationTest {
 
     @Test
     fun allTopLevelDestinationsAreReachable() {
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Your finances").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("Your finances").assertIsDisplayed()
         compose.onNodeWithTag("nav-activity").performClick()
-        compose.onNodeWithText("No transactions yet").assertIsDisplayed()
+        compose.onNodeWithTag("finance-list").assertIsDisplayed()
         compose.onNodeWithTag("nav-accounts").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithText("No accounts yet").fetchSemanticsNodes().isNotEmpty() ||

@@ -6,7 +6,7 @@ M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotl
 
 ## Local database
 
-`FinoraApplication` owns a lazy, process-wide `FinoraDatabase`. Room opens the app-private `finora.db` on first use. An empty install starts with no accounts or transactions. Categories are initialized on first use of the category repository. The Accounts screen reads balances and writes account metadata. The transaction repository is available through `FinoraApplication.transactions`. Entry and Activity screens follow in M2.6.
+`FinoraApplication` owns a lazy, process-wide `FinoraDatabase`. Room opens the app-private `finora.db` on first use. An empty install starts with no accounts or transactions. Categories are initialized on first use of the category repository. The Accounts screen reads balances and writes account metadata. The transaction repository is available through `FinoraApplication.transactions`. Home and Activity share a transaction entry form and a live read model.
 
 | Table | Storage rules |
 | --- | --- |
@@ -68,6 +68,12 @@ The first observation or save inserts 8 income and 12 expense categories if the 
 - **Input** — Use positive integer poisha. New or retimed entries cannot be in the future because every posting contributes to current balances. Blank descriptions become null after trimming. Descriptions are limited to 500 characters. Omitting the description on update preserves it and passing null clears it.
 
 Rejected writes raise `LedgerViolation` with a typed reason, including `OVERFLOW` when the result cannot be represented. Database errors and coroutine cancellation propagate. The full ledger is scanned for write validation. No parallel balance cache or schema migration is required.
+
+## Balances and transaction entry
+
+Home and Activity collect a single `FinanceOverview` from `TransactionRepository.observeOverview()`. Each invalidation reads the accounts, initialized categories and ordered postings in one Room transaction. Both the overview and Accounts use the same ledger calculation. History includes archived references. Home shows all-time cash flow and the three most recent rows. Activity lists the entire history with no edit actions.
+
+The editor holds a stable submission ID in a ViewModel, accepts Bengali or Latin decimal digits and requires a positive amount. A single active account is preselected. Switching types clears incompatible selections. The editor warns about negative balances and the repository validates inputs again before commit. Dates use the local calendar day and the local time at submission. Scheduled transactions are excluded. The history is currently read into memory on each refresh. Consider paging when expanding history in M3.
 
 ## Privacy
 No account or backend is required. System automatic backup is disabled and backup/extraction rules exclude application data. Manual backup and restore must be designed and tested before storing important financial data. Do not include real financial data in source control or test fixtures.
