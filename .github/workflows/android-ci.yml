@@ -24,6 +24,8 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: "platform-tools platforms;android-37"
+          packages: "platform-tools"
+      # Let the Android Gradle plugin select the matching SDK platform and build tools.
       - name: Build, unit test and lint
         run: bash gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+

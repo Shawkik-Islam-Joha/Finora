@@ -22,3 +22,7 @@ See [ROADMAP](docs/ROADMAP.md) and [ARCHITECTURE](docs/ARCHITECTURE.md).
 Never commit personal financial data, backup files or signing keys. Use synthetic test fixtures only.
 
 Maintained by Shawkik Islam Joha.
+
+## License
+
+[MIT](LICENSE) © 2026 Shawkik Islam Joha
