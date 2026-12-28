@@ -2,7 +2,6 @@ package com.shawkikjoha.finora.ui.categories
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.room.Room
@@ -45,12 +44,12 @@ class CategoriesScreenTest {
 
     @Test fun createCustomizeEditArchiveAndRestore() {
         compose.onNodeWithTag("add-category").assertIsDisplayed().performClick()
-        compose.onNodeWithTag("category-name").performTextReplacement("A test")
-        compose.onNodeWithTag("category-icon-food").performScrollTo().performClick().assertIsSelected()
-        // The soft keyboard can resize the dialog between scrolling and a coordinate tap.
-        // Activate the visible swatch directly, then verify both selection and persistence.
+        // Check both controls before focusing the name field can resize the dialog.
+        compose.onNodeWithTag("category-icon-food").performScrollTo().assertIsDisplayed()
+            .performClick().assertIsSelected()
         compose.onNodeWithContentDescription("Teal").performScrollTo().assertIsDisplayed()
-            .performSemanticsAction(SemanticsActions.OnClick).assertIsSelected()
+            .performClick().assertIsSelected()
+        compose.onNodeWithTag("category-name").performScrollTo().performTextReplacement("A test")
         compose.onNodeWithTag("confirm-category").performClick()
         waitFor(hasContentDescription("Archive A test"))
         val row = runBlocking { repository.observe().first().single { it.name == "A test" } }

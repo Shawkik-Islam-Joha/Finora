@@ -10,6 +10,7 @@ Create local accounts, customize categories and record income, expenses and tran
 - Verify persisted corrections, transfers, category labels and archived balances after reopening.
 - Check activity recreation, automatic backup and Internet permission settings.
 - Run the Android suite on APIs 26, 30 and 35 and check the optimized build on API 35.
+- Fix an optimized-build startup crash caused by a Kotlin class losing package access. Keep a launch check for both light and dark modes.
 - Display the build version in More.
 
 ### M2.6 · Balances and UI integration
