@@ -47,3 +47,21 @@ jobs:
           arch: x86_64
           target: google_apis
           script: bash gradlew --no-daemon :app:connectedDebugAndroidTest
+      - name: Summarize connected test results
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          for path in Path("app/build/outputs/androidTest-results/connected").rglob("TEST-*.xml"):
+              suite = ET.parse(path).getroot()
+              cases = suite.findall(".//testcase")
+              print(f"{len(cases)} connected test cases in {path.name}")
+              for case in cases:
+                  for failure in case.findall("failure") + case.findall("error"):
+                      print(f"Failed test: {case.get('classname')}.{case.get('name')}")
+                      details = failure.text or failure.get("message", "")
+                      for line in details.splitlines()[:60]:
+                          print("    | " + line)
+          PY
