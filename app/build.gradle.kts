@@ -19,8 +19,8 @@ android {
         applicationId = "com.shawkikjoha.finora"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.2.0-dev"
+        versionCode = 2
+        versionName = "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -38,6 +38,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }

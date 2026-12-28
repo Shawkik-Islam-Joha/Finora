@@ -1,6 +1,7 @@
 package com.shawkikjoha.finora
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,6 +14,23 @@ import org.junit.Test
 class FinoraNavigationTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun categoriesSurviveRecreationAndBackReturnsToMore() {
+        compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithText("Categories").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Expenses").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Income").performClick()
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Income").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Income").assertIsSelected()
+        compose.onNodeWithContentDescription("Back to More").performClick()
+        compose.onNodeWithText("Finora features").assertIsDisplayed()
+    }
 
     @Test
     fun allTopLevelDestinationsAreReachable() {

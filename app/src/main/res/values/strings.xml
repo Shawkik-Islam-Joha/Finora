@@ -23,7 +23,7 @@
     <string name="savings_assets_detail">Savings goals, DPS and gold reserves are planned for a later milestone.</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_detail">Finora is designed for offline use. Manual backup and restore will be added before storing important financial records.</string>
-    <string name="foundation_version">Finora 0.2.0-dev · Financial engine in development</string>
+    <string name="foundation_version">Finora %1$s</string>
     <string name="account_name">Account name</string>
     <string name="account_type">Account type</string>
     <string name="opening_amount">Opening balance</string>

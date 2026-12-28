@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.shawkikjoha.finora.BuildConfig
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.CategoryRepository
@@ -137,6 +138,6 @@ private fun MoreScreen(onCategories: () -> Unit) {
     }
     EmptyScreen(R.drawable.ic_accounts, R.string.savings_assets, R.string.savings_assets_detail)
     EmptyScreen(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)
-    Text(stringResource(R.string.foundation_version), style = MaterialTheme.typography.bodySmall,
+    Text(stringResource(R.string.foundation_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

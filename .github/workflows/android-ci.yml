@@ -11,6 +11,10 @@ permissions:
 
 jobs:
   verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 30, 35]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -28,8 +32,14 @@ jobs:
         with:
           packages: "platform-tools"
       # Let the Android Gradle plugin select the matching SDK platform and build tools.
-      - name: Build, unit test and lint
-        run: bash gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug
+      - name: Build app and test APKs
+        run: bash gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Debug unit tests and lint
+        if: matrix.api == 30
+        run: bash gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug
+      - name: Build and verify optimized release
+        if: matrix.api == 35
+        run: bash gradlew --no-daemon :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease
       - name: Verify checked-in Room schemas
         run: |
           test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/1.json
@@ -40,21 +50,26 @@ jobs:
           if [ ! -w /dev/kvm ]; then
             sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           fi
-      - name: Run instrumentation tests on Android 11
+      - name: Run instrumentation tests on API ${{ matrix.api }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 30
-          arch: x86_64
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.api == 26 && 'x86' || 'x86_64' }}
+          disable-animations: true
           target: google_apis
-          script: bash gradlew --no-daemon :app:connectedDebugAndroidTest
-      - name: Summarize connected test results
+          script: |
+            bash gradlew --no-daemon :app:connectedDebugAndroidTest
+            if [ "${{ matrix.api }}" = 35 ]; then bash .github/scripts/release-smoke.sh; fi
+      - name: Summarize test results
         if: always()
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
 
-          for path in Path("app/build/outputs/androidTest-results/connected").rglob("TEST-*.xml"):
+          outputs = Path("app/build/outputs/androidTest-results/connected")
+          reports = list(outputs.rglob("TEST-*.xml"))
+          for path in reports:
               suite = ET.parse(path).getroot()
               cases = suite.findall(".//testcase")
               print(f"{len(cases)} connected test cases in {path.name}")
@@ -64,4 +79,13 @@ jobs:
                       details = failure.text or failure.get("message", "")
                       for line in details.splitlines()[:60]:
                           print("    | " + line)
+
+          def count(paths):
+              return sum(len(ET.parse(p).findall(".//testcase")) for p in paths)
+
+          connected = count(reports)
+          unit = count(Path("app/build/test-results").rglob("TEST-*.xml"))
+          print(f"SUMMARY connected={connected} JVM={unit}")
+          if not connected or ("${{ matrix.api }}" != "26" and not unit):
+              raise SystemExit("Missing test results")
           PY
