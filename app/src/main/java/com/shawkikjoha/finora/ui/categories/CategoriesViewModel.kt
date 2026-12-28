@@ -26,6 +26,7 @@ internal data class CategoriesState(
     val kind: CategoryKind = CategoryKind.EXPENSE,
     val archived: Boolean = false,
     val action: CategoryAction? = null,
+    val reveal: Category? = null,
     val saving: Boolean = false,
     val issue: CategoryIssue? = null,
 )
@@ -51,8 +52,12 @@ internal class CategoriesViewModel(private val repository: CategoryRepository) :
         }
     }
 
-    fun select(kind: CategoryKind) = current.update { it.copy(kind = kind) }
-    fun toggleArchived() = current.update { it.copy(archived = !it.archived) }
+    fun select(kind: CategoryKind) = current.update { it.copy(kind = kind, reveal = null) }
+    fun toggleArchived() = current.update { it.copy(archived = !it.archived, reveal = null) }
+
+    fun revealed(category: Category) = current.update {
+        if (it.reveal == category) it.copy(reveal = null) else it
+    }
 
     fun edit(original: Category?) {
         val draft = original ?: Category(UUID.randomUUID().toString(), "", current.value.kind)
@@ -78,7 +83,8 @@ internal class CategoriesViewModel(private val repository: CategoryRepository) :
                     is CategoryAction.Edit -> repository.save(action.draft, action.original)
                     is CategoryAction.Archive -> repository.setArchived(action.category, !action.category.archived)
                 }
-                current.update { it.copy(saving = false, action = null) }
+                val saved = (action as? CategoryAction.Edit)?.draft?.normalized()
+                current.update { it.copy(saving = false, action = null, reveal = saved) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

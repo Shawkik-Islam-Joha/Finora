@@ -38,7 +38,7 @@ class CategoriesScreenTest {
         try {
             compose.waitUntil(10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
         } catch (timeout: ComposeTimeoutException) {
-            throw AssertionError("Waiting for $matcher\n" + compose.onRoot().printToString(), timeout)
+            throw AssertionError("Waiting for ${matcher.description}\n" + compose.onRoot().printToString(), timeout)
         }
     }
 
@@ -54,7 +54,7 @@ class CategoriesScreenTest {
         assertEquals("food", row.iconKey)
         assertEquals(0xFF006B58.toInt(), row.colorArgb ?: 0)
 
-        compose.onNodeWithText("A test").performClick()
+        compose.onNodeWithText("A test").assertIsDisplayed().performClick()
         compose.onNodeWithTag("category-name").performTextReplacement("A changed")
         compose.onNodeWithTag("confirm-category").performClick()
         waitFor(hasContentDescription("Archive A changed"))
@@ -85,6 +85,7 @@ class CategoriesScreenTest {
         compose.onNodeWithTag("category-name").performTextReplacement("A bonus")
         compose.onNodeWithTag("confirm-category").performClick()
         waitFor(hasContentDescription("Archive A bonus"))
+        compose.onNodeWithText("A bonus").assertIsDisplayed()
         compose.onNodeWithText("Expenses").performClick()
         compose.onNodeWithText("A bonus").assertDoesNotExist()
         val row = runBlocking { repository.observe().first().single { it.name == "A bonus" } }

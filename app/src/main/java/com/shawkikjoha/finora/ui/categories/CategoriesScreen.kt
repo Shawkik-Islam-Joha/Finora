@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -70,7 +71,19 @@ private fun CategoryList(state: CategoriesState, rows: List<Category>, model: Ca
                 )
             }
             key(state.kind, state.archived) {
+                val listState = rememberLazyListState()
+                // Keyed lists preserve the old first row, even after an insertion above it.
+                // Wait for Room to emit the saved value before looking up its new position.
+                LaunchedEffect(state.reveal, rows) {
+                    val saved = state.reveal ?: return@LaunchedEffect
+                    val index = rows.indexOf(saved)
+                    if (index >= 0) {
+                        listState.scrollToItem(index)
+                        model.revealed(saved)
+                    }
+                }
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize().testTag("category-list"),
                     contentPadding = PaddingValues(bottom = 96.dp),
                 ) {
