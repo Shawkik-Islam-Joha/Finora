@@ -1,42 +1,40 @@
 package com.shawkikjoha.finora.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+private val LightColorScheme = lightColorScheme(
+    primary = Forest, onPrimary = OnForest,
+    primaryContainer = ForestContainer, onPrimaryContainer = OnForestContainer,
+    secondary = Sage, tertiary = Water,
+    secondaryContainer = Color(0xFFD5E8D1), onSecondaryContainer = Color(0xFF102016),
+    tertiaryContainer = Color(0xFFBCEBF2), onTertiaryContainer = Color(0xFF002025),
+    background = Color(0xFFF7FBF4), onBackground = Color(0xFF191D19),
+    surface = Color(0xFFF7FBF4), onSurface = Color(0xFF191D19),
+    surfaceVariant = Color(0xFFDFE5DA), onSurfaceVariant = Color(0xFF424941),
+    outline = Color(0xFF727970)
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+private val DarkColorScheme = darkColorScheme(
+    primary = NightForest, onPrimary = OnNightForest,
+    primaryContainer = NightContainer, onPrimaryContainer = OnNightContainer,
+    secondary = NightSage, onSecondary = Color(0xFF213525),
+    secondaryContainer = Color(0xFF374B3B), onSecondaryContainer = Color(0xFFD5E8D1),
+    tertiary = NightWater, onTertiary = Color(0xFF00363D),
+    tertiaryContainer = Color(0xFF204E55), onTertiaryContainer = Color(0xFFBCEBF2),
+    background = Color(0xFF111611), onBackground = Color(0xFFE1E5DD),
+    surface = Color(0xFF111611), onSurface = Color(0xFFE1E5DD),
+    surfaceVariant = Color(0xFF424941), onSurfaceVariant = Color(0xFFC2C9BE),
+    outline = Color(0xFF8C9389)
 )
 
 @Composable
 fun FinoraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
@@ -45,14 +43,8 @@ fun FinoraTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
 }
