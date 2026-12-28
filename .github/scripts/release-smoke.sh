@@ -14,7 +14,7 @@ if grep -q 'android.permission.INTERNET' <<< "$permissions"; then
 fi
 
 package=com.shawkikjoha.finora
-adb -e install -r "$apk"
+adb -e install --no-incremental -r "$apk"
 for mode in no yes; do
     adb -e shell cmd uimode night "$mode"
     adb -e shell am start -S -W -n "$package/.MainActivity"
