@@ -1,0 +1,151 @@
+package com.shawkikjoha.finora.domain
+
+import java.math.BigInteger
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+enum class LedgerError {
+    BLANK_ID, DUPLICATE_ID, NON_POSITIVE_AMOUNT,
+    ACCOUNT_MISSING, ACCOUNT_ARCHIVED, BEFORE_OPENING,
+    DESTINATION_REQUIRED, UNEXPECTED_DESTINATION, SAME_ACCOUNT, TRANSFER_CATEGORY,
+    CATEGORY_MISSING, CATEGORY_ARCHIVED, CATEGORY_KIND_MISMATCH,
+    ENTRY_CHANGED, FUTURE_POSTING, DESCRIPTION_TOO_LONG, OVERFLOW,
+}
+
+class LedgerViolation(val reason: LedgerError) : IllegalArgumentException(reason.name)
+
+/** Pure, all-time ledger. Read each entry once, regardless of the number of accounts. */
+class LedgerSnapshot(
+    accounts: List<LedgerAccount>,
+    categories: List<LedgerCategory>,
+    entries: List<LedgerEntry>,
+) {
+    private val accountsById = accounts.uniqueById { it.id }
+    private val categoriesById = categories.uniqueById { it.id }
+    private val entriesById = entries.uniqueById { it.id }
+
+    /** Historical entries stay valid after archiving or a change of device time zone. */
+    fun summary(): LedgerSummary = calculate(null)
+
+    /** Validate a new submission and show its impact without changing this snapshot. */
+    fun previewNew(entry: LedgerEntry, zone: ZoneId): LedgerSummary {
+        if (entry.id.isBlank()) throw LedgerViolation(LedgerError.BLANK_ID)
+        if (entry.id in entriesById) throw LedgerViolation(LedgerError.DUPLICATE_ID)
+        val day = Instant.ofEpochMilli(entry.occurredAtMillis).atZone(zone).toLocalDate()
+        validate(entry, day)
+        return calculate(entry)
+    }
+
+    /** Replace the matching row once. Removing it first could cause a false intermediate overflow. */
+    fun previewEdit(entry: LedgerEntry, zone: ZoneId): LedgerSummary {
+        val original = entriesById[entry.id] ?: throw LedgerViolation(LedgerError.ENTRY_CHANGED)
+        if (entry == original) return summary()
+        val day = Instant.ofEpochMilli(entry.occurredAtMillis).atZone(zone).toLocalDate()
+        validate(entry, day, original)
+        return calculate(entry)
+    }
+
+    private fun validate(entry: LedgerEntry, postingDay: LocalDate?, original: LedgerEntry? = null) {
+        if (entry.amount <= Bdt.ZERO) throw LedgerViolation(LedgerError.NON_POSITIVE_AMOUNT)
+        // Travelling must not shift the opening-date check for a retained posting.
+        val retained = original?.takeIf { it.occurredAtMillis == entry.occurredAtMillis }
+        checkAccount(entry.accountId, postingDay, retained)
+        val destination = entry.destinationAccountId
+        if (entry.kind == TransactionKind.TRANSFER) {
+            if (destination.isNullOrBlank()) throw LedgerViolation(LedgerError.DESTINATION_REQUIRED)
+            if (destination == entry.accountId) throw LedgerViolation(LedgerError.SAME_ACCOUNT)
+            if (entry.categoryId != null) throw LedgerViolation(LedgerError.TRANSFER_CATEGORY)
+            checkAccount(destination, postingDay, retained)
+            return
+        }
+        if (destination != null) throw LedgerViolation(LedgerError.UNEXPECTED_DESTINATION)
+        val id = entry.categoryId ?: return
+        val category = categoriesById[id] ?: throw LedgerViolation(LedgerError.CATEGORY_MISSING)
+        if (postingDay != null && category.archived) throw LedgerViolation(LedgerError.CATEGORY_ARCHIVED)
+        val expected = if (entry.kind == TransactionKind.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
+        if (category.kind != expected) throw LedgerViolation(LedgerError.CATEGORY_KIND_MISMATCH)
+    }
+
+    private fun checkAccount(id: String, postingDay: LocalDate?, retained: LedgerEntry?) {
+        val account = accountsById[id] ?: throw LedgerViolation(LedgerError.ACCOUNT_MISSING)
+        if (postingDay == null) return
+        if (account.archived) throw LedgerViolation(LedgerError.ACCOUNT_ARCHIVED)
+        if (id == retained?.accountId || id == retained?.destinationAccountId) return
+        if (postingDay < account.openedOn) throw LedgerViolation(LedgerError.BEFORE_OPENING)
+    }
+
+    // Use wide intermediates so traversal order cannot cause spurious overflow.
+    // Every returned balance and aggregate must still fit the signed storage type.
+    private fun calculate(candidate: LedgerEntry?): LedgerSummary {
+        val amounts = accountsById.mapValuesTo(mutableMapOf()) { it.value.opening.wide() }
+        var income = BigInteger.ZERO
+        var expenses = BigInteger.ZERO
+
+        fun applyEntry(entry: LedgerEntry) {
+            val amount = entry.amount.wide()
+            val source = entry.accountId
+            val previous = amounts.getValue(source)
+            when (entry.kind) {
+                TransactionKind.INCOME -> {
+                    amounts[source] = previous + amount
+                    income += amount
+                }
+                TransactionKind.EXPENSE -> {
+                    amounts[source] = previous - amount
+                    expenses += amount
+                }
+                TransactionKind.TRANSFER -> {
+                    val target = requireNotNull(entry.destinationAccountId)
+                    amounts[source] = previous - amount
+                    amounts[target] = amounts.getValue(target) + amount
+                }
+            }
+        }
+
+        for (entry in entriesById.values) {
+            if (entry.id == candidate?.id) continue
+            validate(entry, postingDay = null)
+            applyEntry(entry)
+        }
+        if (candidate != null) applyEntry(candidate)
+
+        var available = BigInteger.ZERO
+        var savings = BigInteger.ZERO
+        var archived = BigInteger.ZERO
+        for ((id, account) in accountsById) {
+            val amount = amounts.getValue(id)
+            when {
+                account.archived -> archived += amount
+                account.type == AccountType.SAVINGS || account.type == AccountType.DEPOSIT -> savings += amount
+                else -> available += amount
+            }
+        }
+        return LedgerSummary(
+            balances = amounts.mapValues { it.value.checkedBdt() },
+            income = income.checkedBdt(),
+            expenses = expenses.checkedBdt(),
+            available = available.checkedBdt(),
+            savings = savings.checkedBdt(),
+            archived = archived.checkedBdt(),
+            total = (available + savings + archived).checkedBdt(),
+        )
+    }
+}
+
+private fun Bdt.wide() = BigInteger.valueOf(poisha)
+
+private fun BigInteger.checkedBdt(): Bdt {
+    if (bitLength() > 63) throw ArithmeticException("BDT amount exceeds signed 64-bit range")
+    return Bdt(toLong())
+}
+
+private fun <T : Any> List<T>.uniqueById(idOf: (T) -> String): Map<String, T> {
+    val result = mutableMapOf<String, T>()
+    for (row in this) {
+        val id = idOf(row)
+        if (id.isBlank()) throw LedgerViolation(LedgerError.BLANK_ID)
+        if (result.put(id, row) != null) throw LedgerViolation(LedgerError.DUPLICATE_ID)
+    }
+    return result
+}

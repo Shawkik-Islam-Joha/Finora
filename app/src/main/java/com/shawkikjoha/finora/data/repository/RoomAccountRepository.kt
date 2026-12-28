@@ -1,0 +1,106 @@
+package com.shawkikjoha.finora.data.repository
+
+import androidx.room.withTransaction
+import com.shawkikjoha.finora.data.local.database.FinoraDatabase
+import com.shawkikjoha.finora.data.local.entity.AccountEntity
+import com.shawkikjoha.finora.domain.Account
+import com.shawkikjoha.finora.domain.AccountBalance
+import com.shawkikjoha.finora.domain.AccountException
+import com.shawkikjoha.finora.domain.AccountIssue
+import com.shawkikjoha.finora.domain.AccountOverview
+import com.shawkikjoha.finora.domain.AccountRepository
+import com.shawkikjoha.finora.domain.Bdt
+import com.shawkikjoha.finora.domain.LedgerAccount
+import com.shawkikjoha.finora.domain.LedgerCategory
+import com.shawkikjoha.finora.domain.LedgerEntry
+import com.shawkikjoha.finora.domain.LedgerSnapshot
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+
+class RoomAccountRepository(
+    private val db: FinoraDatabase,
+    private val clock: Clock? = null,
+) : AccountRepository {
+    private val dao = db.accounts()
+
+    override fun observe(): Flow<AccountOverview> =
+        db.invalidationTracker.createFlow("accounts", "transactions", "categories")
+            .conflate()
+            .map { db.withTransaction { overview() } }
+            .flowOn(Dispatchers.Default)
+
+    private suspend fun overview(): AccountOverview {
+        val accounts = dao.all().map { it.toModel() }
+        return accounts.overview(db.ledger().categories(), db.ledger().entries())
+    }
+
+    override suspend fun save(account: Account, original: Account?) {
+        val localClock = clock ?: Clock.systemDefaultZone()
+        val candidate = account.normalized(LocalDate.now(localClock))
+        db.withTransaction {
+            if (candidate.id.isBlank() || original?.let { it.id != candidate.id } == true ||
+                candidate.archived || original?.archived == true ||
+                dao.find(candidate.id)?.toModel() != original
+            ) throw AccountException(AccountIssue.CHANGED)
+
+            if (dao.all().any { it.id != candidate.id && it.name.trim().equals(candidate.name, true) }) {
+                throw AccountException(AccountIssue.DUPLICATE_NAME)
+            }
+            if (original == null) {
+                dao.insert(candidate.toEntity())
+            } else {
+                if (original.openedOn != candidate.openedOn) {
+                    val first = dao.firstPostingMillis(candidate.id)
+                    if (first != null && candidate.openedOn > Instant.ofEpochMilli(first)
+                            .atZone(localClock.zone).toLocalDate()
+                    ) throw AccountException(AccountIssue.AFTER_POSTING)
+                }
+                dao.update(candidate.toEntity())
+            }
+            verifyTotals()
+        }
+    }
+
+    override suspend fun setArchived(original: Account, archived: Boolean) {
+        db.withTransaction {
+            if (dao.find(original.id)?.toModel() != original) throw AccountException(AccountIssue.CHANGED)
+            dao.setArchived(original.id, archived)
+            verifyTotals()
+        }
+    }
+
+    // Roll back the write if the new account or any aggregate would overflow.
+    private suspend fun verifyTotals() {
+        try {
+            overview()
+        } catch (_: ArithmeticException) {
+            throw AccountException(AccountIssue.OVERFLOW)
+        }
+    }
+}
+
+internal fun List<Account>.overview(categories: List<LedgerCategory>, entries: List<LedgerEntry>): AccountOverview {
+    val summary = LedgerSnapshot(
+        map { LedgerAccount(it.id, it.type, it.openedOn, it.opening, it.archived) },
+        categories, entries,
+    ).summary()
+    return AccountOverview(map { AccountBalance(it, summary.balances.getValue(it.id)) }, summary)
+}
+
+internal fun AccountEntity.toModel() = Account(
+    id = id, name = name, type = type, openedOn = LocalDate.ofEpochDay(openedOnEpochDay),
+    opening = Bdt(openingBalanceMinor), notes = notes, iconKey = iconKey,
+    colorArgb = colorArgb, archived = isArchived,
+)
+
+private fun Account.toEntity() = AccountEntity(
+    id = id, name = name, type = type, openedOnEpochDay = openedOn.toEpochDay(),
+    openingBalanceMinor = opening.poisha, notes = notes, iconKey = iconKey,
+    colorArgb = colorArgb, isArchived = archived,
+)

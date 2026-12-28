@@ -1,0 +1,137 @@
+package com.shawkikjoha.finora.data.repository
+
+import androidx.room.withTransaction
+import com.shawkikjoha.finora.data.local.database.FinoraDatabase
+import com.shawkikjoha.finora.data.local.entity.TransactionEntity
+import com.shawkikjoha.finora.domain.Bdt
+import com.shawkikjoha.finora.domain.FinanceOverview
+import com.shawkikjoha.finora.domain.LedgerCategory
+import com.shawkikjoha.finora.domain.LedgerEntry
+import com.shawkikjoha.finora.domain.LedgerError
+import com.shawkikjoha.finora.domain.LedgerViolation
+import com.shawkikjoha.finora.domain.PostedTransaction
+import com.shawkikjoha.finora.domain.TransactionRepository
+import java.time.Clock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+
+class RoomTransactionRepository(
+    private val db: FinoraDatabase,
+    private val clock: Clock? = null,
+) : TransactionRepository {
+    private val dao = db.transactions()
+
+    override suspend fun find(id: String): PostedTransaction? = dao.find(id)?.toModel()
+
+    override fun observeOverview(): Flow<FinanceOverview> =
+        db.invalidationTracker.createFlow("accounts", "categories", "transactions")
+            .conflate()
+            .map {
+                db.withTransaction {
+                    val accounts = db.accounts().all().map { it.toModel() }
+                    val categories = db.categories().initializedRows().map { it.toCategory() }
+                        .sortedBy { it.name.lowercase() }
+                    val history = dao.all().map { it.toModel() }
+                    val overview = accounts.overview(
+                        categories.map { LedgerCategory(it.id, it.kind, it.archived) },
+                        history.map { it.entry },
+                    )
+                    FinanceOverview(overview, categories, history)
+                }
+            }
+            .flowOn(Dispatchers.Default)
+
+    override fun observeAll() = dao.observeAll().toHistory()
+
+    override fun observeForAccount(accountId: String) = dao.observeForAccount(accountId).toHistory()
+
+    override fun observeBetween(fromInclusive: Long, toExclusive: Long) =
+        dao.observeBetween(fromInclusive, toExclusive).toHistory()
+
+    override suspend fun create(entry: LedgerEntry, description: String?): PostedTransaction =
+        write { localClock ->
+            val now = localClock.millis()
+            if (entry.occurredAtMillis > now) throw LedgerViolation(LedgerError.FUTURE_POSTING)
+            val posted = PostedTransaction(entry, description.normalized(), now, now)
+            db.ledger().readSnapshot().previewNew(entry, localClock.zone)
+            dao.insert(posted.toEntity())
+            posted
+        }
+
+    override suspend fun update(
+        original: PostedTransaction,
+        entry: LedgerEntry,
+        description: String?,
+    ): PostedTransaction = write { localClock ->
+        if (entry.id != original.entry.id) throw LedgerViolation(LedgerError.ENTRY_CHANGED)
+        requireCurrent(original)
+        val memo = description.normalized()
+        if (entry == original.entry && memo == original.description) return@write original
+
+        val now = localClock.millis()
+        if (entry.occurredAtMillis != original.entry.occurredAtMillis && entry.occurredAtMillis > now) {
+            throw LedgerViolation(LedgerError.FUTURE_POSTING)
+        }
+        db.ledger().readSnapshot().previewEdit(entry, localClock.zone)
+        // Keep versions distinct for two edits in one millisecond or a clock adjustment.
+        val updated = original.copy(
+            entry = entry,
+            description = memo,
+            updatedAtMillis = maxOf(now, Math.addExact(original.updatedAtMillis, 1L)),
+        )
+        check(dao.update(updated.toEntity()) == 1)
+        updated
+    }
+
+    override suspend fun delete(original: PostedTransaction) {
+        write {
+            requireCurrent(original)
+            check(dao.deleteById(original.entry.id) == 1)
+            // Removing a compensating debit or credit can overflow a previously valid balance.
+            // An exception here rolls back the deletion before any observer can see it.
+            db.ledger().readSnapshot().summary()
+        }
+    }
+
+    private suspend fun requireCurrent(original: PostedTransaction) {
+        if (find(original.entry.id) != original) throw LedgerViolation(LedgerError.ENTRY_CHANGED)
+    }
+
+    private suspend fun <T> write(block: suspend (Clock) -> T): T = try {
+        db.withTransaction { block(clock ?: Clock.systemDefaultZone()) }
+    } catch (_: ArithmeticException) {
+        throw LedgerViolation(LedgerError.OVERFLOW)
+    }
+}
+
+private fun String?.normalized(): String? {
+    val memo = this?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    if (memo.length > PostedTransaction.DESCRIPTION_LIMIT) {
+        throw LedgerViolation(LedgerError.DESCRIPTION_TOO_LONG)
+    }
+    return memo
+}
+
+private fun Flow<List<TransactionEntity>>.toHistory(): Flow<List<PostedTransaction>> =
+    map { rows -> rows.map { it.toModel() } }.flowOn(Dispatchers.Default)
+
+private fun TransactionEntity.toModel() = PostedTransaction(
+    entry = LedgerEntry(
+        id = id, accountId = accountId, kind = kind, amount = Bdt(amountMinor),
+        occurredAtMillis = occurredAtMillis, destinationAccountId = destinationAccountId,
+        categoryId = categoryId,
+    ),
+    description = description,
+    createdAtMillis = createdAtMillis,
+    updatedAtMillis = updatedAtMillis,
+)
+
+private fun PostedTransaction.toEntity() = TransactionEntity(
+    id = entry.id, accountId = entry.accountId, kind = entry.kind, amountMinor = entry.amount.poisha,
+    occurredAtMillis = entry.occurredAtMillis, destinationAccountId = entry.destinationAccountId,
+    categoryId = entry.categoryId, description = description,
+    createdAtMillis = createdAtMillis, updatedAtMillis = updatedAtMillis,
+)

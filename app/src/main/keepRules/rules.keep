@@ -1,12 +1,4 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
-
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# The optimized 0.2.0 build moved a Kotlin collections subclass out of its
+# package and crashed with IllegalAccessError during AndroidX Startup.
+# Keep package boundaries intact while still shrinking and optimizing code.
+-dontrepackage

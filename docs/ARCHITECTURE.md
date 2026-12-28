@@ -2,15 +2,78 @@
 
 Finora starts with one Android application module and a small Compose UI layer. M1 uses saveable selection state for top-level navigation without introducing dependencies. Navigation Compose can be introduced when nested transaction flows require it.
 
-M2 will introduce Room, repositories, ViewModels with StateFlow, and a small domain layer for ledger rules. DataStore is planned for nonfinancial preferences.
+M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. M2.3 connects the Accounts tab to `AccountsViewModel` and a Room-backed `AccountRepository`. M2.4 connects More → Categories to a Room-backed `CategoryRepository`. M2.5 adds a Room-backed `TransactionRepository` for ledger operations. DataStore is planned for nonfinancial preferences.
 
-## Ledger invariants (planned)
-- Store currency amounts as integer minor units, never floating point.
-- A transfer is a single atomic operation between two accounts, and is neither income nor expense.
-- Opening balances are not income. Derive account balances from opening balances and ledger entries.
-- Savings are account balances or designated allocations, not additional earned money.
-- Gold inventory is a separate asset (weight and units), not cash available to spend.
-- Use BDT initially, and avoid aggregating different currencies without conversion design.
+## Local database
+
+`FinoraApplication` owns a lazy, process-wide `FinoraDatabase`. Room opens the app-private `finora.db` on first use. An empty install starts with no accounts or transactions. Categories are initialized on first use of the category repository. The Accounts screen reads balances and writes account metadata. The transaction repository is available through `FinoraApplication.transactions`. Home and Activity share a transaction entry form and a live read model.
+
+| Table | Storage rules |
+| --- | --- |
+| `accounts` | Opening balance in poisha, BDT currency, account type and opening date as a local epoch day. Negative opening balances are allowed. |
+| `categories` | Income or expense classification. Archiving hides a category from active lists while keeping it accessible by ID. |
+| `transactions` | One row per entry. A transfer includes the sending account and a different receiving account. Other entries use a single account and may be uncategorized. |
+
+Supply a stable ID per record and reuse it for retries. Inserts abort on duplicate IDs. The Kotlin entities check amount and transfer shape before writes. SQLite foreign keys require existing accounts, restrict deletion of referenced rows and match any category to the transaction kind. Treat the stored enum names as part of the schema. Changes to them need a data migration.
+
+Use UTC epoch milliseconds for transaction, creation and edit times. History queries sort by event time and then ID, both descending. Report windows include the start and exclude the end, so a boundary entry appears in just one adjacent period. Use `withTransaction` for writes spanning multiple rows.
+
+### Schema changes
+
+The [version 1 snapshot](../app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/1.json) is the first database format. M1 had no database to migrate. For future versions, increment the version, add an explicit migration or a reviewed Room auto-migration, keep every historical JSON file and commit the new generated schema. Test the upgrade with existing records before merging. Missing migrations must fail without wiping data.
+
+### Verification
+
+Run `./gradlew :app:testDebugUnitTest :app:lintDebug` for local checks. Run `./gradlew :app:connectedDebugAndroidTest` with a connected emulator or device to exercise the actual SQLite implementation and existing UI tests. On Windows use `.\gradlew.bat` in PowerShell. Database tests use isolated in-memory databases or temporary files. The account and category editor tests use a dedicated in-memory Room instance.
+
+## Financial domain
+
+`Bdt` stores signed 64-bit poisha. Use `parseOrNull` for plain decimal input (Latin or Bengali digits, optional sign, up to two fractional digits), `decimal()` for editing and `format()` for display. Input with separators, currency symbols, excessive precision or overflow is rejected. Entry amounts must be positive. The entry kind determines the direction.
+
+`ledger.snapshot()` reads the three tables within one Room transaction. The projection omits descriptions, names and notes. Call `summary()` on a worker thread for all-time balances. Each calculation scans the snapshot once. Use a fresh snapshot after a committed change. A snapshot includes all posted rows, with no monthly or as-of filter.
+
+- Opening balances affect account totals only. Transfers subtract from the source and add to the destination once, including transfers back from savings.
+- Available funds cover active cash, bank, mobile wallet and other accounts. Active savings and deposit accounts form the savings total. Archived balances appear separately. The combined total includes all three groups.
+- Negative balances are allowed and exposed through `negativeAccountIds`. Wide integer accumulators keep the result independent of row order. Out-of-range final balances or totals throw `ArithmeticException` instead of wrapping.
+- `previewNew(entry, zone)` validates and calculates a proposed addition without saving it. It raises `LedgerViolation` with a typed reason for invalid entries. New postings require active accounts open on the local transaction date in the supplied zone. Categories are optional for income and expenses, must match the kind and must be active. Transfers cannot be categorized.
+- Existing entries survive archiving. We do not recheck historic dates against a different device time zone. Snapshot previews are advisory. The transaction repository validates against a fresh snapshot in the same database transaction as the write.
+
+## Account management
+
+The Accounts tab observes Room invalidations. Each refresh reads the account list, categories and posted transactions together in a database transaction. The shared Kotlin ledger calculates all displayed balances. An edit to the opening balance changes the starting point and leaves the transaction history intact.
+
+- The editor holds a stable submission ID and draft in an activity-scoped ViewModel during rotation. Saving checks the original account against the latest stored row to reject stale updates.
+- Names must be distinct across active and archived accounts after trimming and case-insensitive comparison. The name limit is 60 characters and the optional notes limit is 500.
+- The opening date defaults to today. It cannot be in the future or be moved beyond the first posting on either side of a transfer. The calendar picker converts UTC midnight directly to an epoch day.
+- Archiving preserves the balance and history. Restore before editing. Every write rechecks the ledger totals inside the same transaction and rolls back on overflow.
+- A missing custom icon follows the account type. A missing custom color follows the Material theme.
+
+## Category management
+
+The first observation or save inserts 8 income and 12 expense categories if the table is empty. The check and inserts share one Room transaction. Existing lists, including a fully archived list, are left intact. Starter names are editable stored data. Icons use stable string keys with a label icon as fallback. A null color follows the Material theme.
+
+- A category keeps its ID and kind. Renaming updates the displayed label for historical transactions without rewriting ledger entries.
+- Trimmed names must contain 1–60 characters without controls. Each kind reserves names case-insensitively across active and archived rows. The same name can belong to both groups.
+- Saving and archiving compare the original with the stored row inside a transaction. Restore archived categories before editing them. There is no permanent delete action.
+- For new entries, show only active categories of the matching kind. Transfers have no category.
+
+## Transaction operations
+
+`TransactionRepository` uses `LedgerEntry` for financial fields. A `PostedTransaction` adds an optional description and creation and update timestamps. `find` reads one record. `observeAll`, `observeForAccount` and `observeBetween` emit newest-first history, including archived references. Both participants see the same transfer ID.
+
+- **Create** — Allocate an ID once per submission and keep it for retries. Reusing a posted ID raises `DUPLICATE_ID`. Read the existing record with `find` before treating a retry as successful. Distinct submissions can have identical details.
+- **Update** — Pass the complete original and the replacement entry with the same ID. `previewEdit` calculates the final ledger by substituting the replacement once. It checks both accounts, category compatibility and final totals. A description-only edit can retain archived references. Financial changes require active references. An unchanged posting time keeps its original opening-date eligibility for retained accounts, even after a time zone change.
+- **Delete** — Pass the original version. The repository recomputes the remaining ledger before commit. Overflow rolls back the deletion. A transfer is removed from both accounts together.
+- **Conflicts** — Updates and deletes compare the complete stored row, including timestamps, within a Room transaction. A missing or changed original raises `ENTRY_CHANGED`. A no-op keeps the previous timestamp. Each real edit preserves creation time and advances update time by at least one millisecond.
+- **Input** — Use positive integer poisha. New or retimed entries cannot be in the future because every posting contributes to current balances. Blank descriptions become null after trimming. Descriptions are limited to 500 characters. Omitting the description on update preserves it and passing null clears it.
+
+Rejected writes raise `LedgerViolation` with a typed reason, including `OVERFLOW` when the result cannot be represented. Database errors and coroutine cancellation propagate. The full ledger is scanned for write validation. No parallel balance cache or schema migration is required.
+
+## Balances and transaction entry
+
+Home and Activity collect a single `FinanceOverview` from `TransactionRepository.observeOverview()`. Each invalidation reads the accounts, initialized categories and ordered postings in one Room transaction. Both the overview and Accounts use the same ledger calculation. History includes archived references. Home shows all-time cash flow and the three most recent rows. Activity lists the entire history with no edit actions.
+
+The editor holds a stable submission ID in a ViewModel, accepts Bengali or Latin decimal digits and requires a positive amount. A single active account is preselected. Switching types clears incompatible selections. The editor warns about negative balances and the repository validates inputs again before commit. Dates use the local calendar day and the local time at submission. Scheduled transactions are excluded. The history is currently read into memory on each refresh. Consider paging when expanding history in M3.
 
 ## Privacy
 No account or backend is required. System automatic backup is disabled and backup/extraction rules exclude application data. Manual backup and restore must be designed and tested before storing important financial data. Do not include real financial data in source control or test fixtures.

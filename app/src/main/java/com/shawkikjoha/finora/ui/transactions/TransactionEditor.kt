@@ -1,0 +1,189 @@
+package com.shawkikjoha.finora.ui.transactions
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.R
+import com.shawkikjoha.finora.domain.*
+import com.shawkikjoha.finora.ui.components.DayPicker
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+private enum class Picker { SOURCE, DESTINATION, CATEGORY, DATE }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model: FinanceViewModel) {
+    val draft = state.draft ?: return
+    val busy = state.saving
+    val active = data.accounts.rows.filterNot { it.account.archived }
+    val source = active.firstOrNull { it.account.id == draft.source }
+    val destinations = active.filterNot { it.account.id == draft.source }
+    val target = destinations.firstOrNull { it.account.id == draft.destination }
+    val transfer = draft.kind == TransactionKind.TRANSFER
+    val categoryKind = if (draft.kind == TransactionKind.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
+    val categories = data.categories.filter { !it.archived && it.kind == categoryKind }
+    val category = categories.firstOrNull { it.id == draft.category }
+    var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
+    var discard by rememberSaveable { mutableStateOf(false) }
+    val close: () -> Unit = {
+        if (!busy) {
+            if (draft == state.initial) model.dismiss() else discard = true
+        }
+    }
+    val sourceLabel = if (transfer) R.string.tx_from else R.string.tx_account
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.imePadding()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = close, enabled = !busy, modifier = Modifier.testTag("cancel-tx")) {
+                        Text(stringResource(android.R.string.cancel))
+                    }
+                    Button(onClick = model::submit, enabled = !busy && !state.loadFailed,
+                        modifier = Modifier.testTag("save-tx")) {
+                        Text(stringResource(if (busy) R.string.account_saving else R.string.save_account))
+                    }
+                }
+                val error = if (state.loadFailed) R.string.tx_load_failed else state.error
+                error?.let {
+                    Text(stringResource(it), Modifier.padding(horizontal = 20.dp).testTag("tx-error"),
+                        color = MaterialTheme.colorScheme.error)
+                }
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(stringResource(R.string.tx_add), style = MaterialTheme.typography.headlineSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (kind in listOf(TransactionKind.EXPENSE, TransactionKind.INCOME, TransactionKind.TRANSFER)) {
+                            FilterChip(
+                                selected = draft.kind == kind, label = { Text(stringResource(kind.label())) },
+                                onClick = { model.change { it.selectKind(kind) } }, enabled = !busy,
+                                modifier = Modifier.testTag("kind-" + kind.name),
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = draft.amount, onValueChange = { value -> model.change { it.copy(amount = value) } },
+                        modifier = Modifier.fillMaxWidth().testTag("tx-amount"),
+                        label = { Text(stringResource(R.string.tx_amount)) },
+                        prefix = { Text("৳ ") }, placeholder = { Text("0.00") },
+                        singleLine = true, enabled = !busy, isError = error == R.string.tx_amount_error,
+                        textStyle = MaterialTheme.typography.headlineSmall,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                    val amount = Bdt.parseOrNull(draft.amount)
+                    if (source != null && draft.kind != TransactionKind.INCOME && amount != null &&
+                        amount > Bdt.ZERO && amount > source.balance
+                    ) {
+                        Text(stringResource(R.string.tx_negative), color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Selection(sourceLabel, source?.display(), "tx-source", !busy) { picker = Picker.SOURCE }
+                    if (transfer) {
+                        if (active.size < 2) {
+                            Text(stringResource(R.string.tx_need_two), color = MaterialTheme.colorScheme.error)
+                        } else {
+                            Selection(R.string.tx_to, target?.display(), "tx-destination", !busy) { picker = Picker.DESTINATION }
+                        }
+                        Text(stringResource(R.string.tx_transfer_help), style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        Selection(R.string.tx_category, category?.name ?: stringResource(R.string.tx_none),
+                            "tx-category", !busy) { picker = Picker.CATEGORY }
+                    }
+                    Selection(R.string.tx_date, draft.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
+                        "tx-date", !busy) { picker = Picker.DATE }
+                    OutlinedTextField(
+                        value = draft.description,
+                        onValueChange = { value -> model.change { it.copy(description = value) } },
+                        label = { Text(stringResource(R.string.tx_note)) },
+                        modifier = Modifier.fillMaxWidth().testTag("tx-note"),
+                        minLines = 2, maxLines = 5, enabled = !busy, isError = error == R.string.invalid_notes,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
+        }
+
+        when (picker) {
+            Picker.SOURCE, Picker.DESTINATION -> {
+                val from = picker == Picker.SOURCE
+                val choices = if (from) active else destinations
+                Choices(if (from) sourceLabel else R.string.tx_to, choices.map { it.account.id to it.display() },
+                    { picker = null }) { id ->
+                    model.change { if (from) it.selectSource(id) else it.copy(destination = id) }
+                    picker = null
+                }
+            }
+            Picker.CATEGORY -> Choices(
+                R.string.tx_category,
+                listOf("" to stringResource(R.string.tx_none)) + categories.map { it.id to it.name },
+                { picker = null },
+            ) { id ->
+                model.change { it.copy(category = id.takeIf { value -> value.isNotEmpty() }) }
+                picker = null
+            }
+            Picker.DATE -> DayPicker(draft.date, { picker = null }) { selected ->
+                model.change { it.copy(date = selected) }
+                picker = null
+            }
+            null -> Unit
+        }
+        if (discard) AlertDialog(
+            onDismissRequest = { discard = false },
+            title = { Text(stringResource(R.string.discard_title)) },
+            confirmButton = { TextButton(onClick = model::dismiss) { Text(stringResource(R.string.discard)) } },
+            dismissButton = { TextButton(onClick = { discard = false }) { Text(stringResource(R.string.keep_editing)) } },
+        )
+    }
+}
+
+private fun AccountBalance.display() = account.name + " · " + balance.format()
+
+@Composable
+private fun Selection(label: Int, value: String?, tag: String, enabled: Boolean, choose: () -> Unit) {
+    OutlinedCard(onClick = choose, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag(tag)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(label), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary)
+                Text(value ?: stringResource(R.string.tx_choose))
+            }
+            Icon(painterResource(R.drawable.ic_category_next), null)
+        }
+    }
+}
+
+@Composable
+private fun Choices(label: Int, items: List<Pair<String, String>>, close: () -> Unit, choose: (String) -> Unit) {
+    AlertDialog(
+        onDismissRequest = close, title = { Text(stringResource(label)) },
+        text = {
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp).testTag("tx-options")) {
+                items(items, key = { it.first }) { (id, name) ->
+                    TextButton(onClick = { choose(id) }, modifier = Modifier.fillMaxWidth().testTag("option-" + id)) {
+                        Text(name, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = close) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}

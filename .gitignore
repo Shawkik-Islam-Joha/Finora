@@ -17,7 +17,6 @@ local.properties
 *.jks
 *.keystore
 key.properties
-local.properties
 .env
 
 # Personal financial data
@@ -32,6 +31,7 @@ local.properties
 *.db
 *.db-wal
 *.db-shm
+*.db-journal
 *.sqlite
 *.sqlite3
 /private-data/

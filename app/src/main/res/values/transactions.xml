@@ -1,0 +1,32 @@
+<resources>
+    <string name="tx_add">Add transaction</string>
+    <string name="tx_saved">Transaction saved</string>
+    <string name="tx_expense">Expense</string>
+    <string name="tx_transfer">Transfer</string>
+    <string name="tx_all_time">Cash flow · All time</string>
+    <string name="tx_amount">Amount (BDT)</string>
+    <string name="tx_account">Account</string>
+    <string name="tx_from">From account</string>
+    <string name="tx_to">To account</string>
+    <string name="tx_choose">Choose an account</string>
+    <string name="tx_category">Category (optional)</string>
+    <string name="tx_none">Uncategorized</string>
+    <string name="tx_date">Date</string>
+    <string name="tx_note">Description (optional)</string>
+    <string name="tx_route">%1$s → %2$s</string>
+    <string name="tx_negative">This will leave the account with a negative balance.</string>
+    <string name="tx_need_two">A transfer needs two active accounts. Add or restore another account in Accounts.</string>
+    <string name="tx_transfer_help">Moving money between accounts keeps total funds, income and expenses unchanged.</string>
+    <string name="tx_open_accounts">Go to Accounts</string>
+    <string name="tx_setup">Add your first account to track balances and record transactions.</string>
+    <string name="tx_restore">Add or restore an account to record new transactions.</string>
+    <string name="tx_amount_error">Enter a positive amount without commas and with up to two decimal places.</string>
+    <string name="tx_account_error">Choose an active account.</string>
+    <string name="tx_destination_error">Choose a different active account as the destination.</string>
+    <string name="tx_opening_error">Choose a date on or after each account opened.</string>
+    <string name="tx_category_error">Select an active category for this type or choose Uncategorized.</string>
+    <string name="tx_future_error">Choose today or an earlier date.</string>
+    <string name="tx_duplicate">This transaction already exists. Check Activity before trying again.</string>
+    <string name="tx_save_failed">Could not save the transaction. Try again.</string>
+    <string name="tx_load_failed">Could not load your balances and transactions.</string>
+</resources>

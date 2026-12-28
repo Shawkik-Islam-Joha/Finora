@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# CI only. This temporary copy is signed with the runner's disposable debug key.
+set -euo pipefail
+[[ "$GITHUB_ACTIONS" == true && "$(adb -e shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+tools="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+apk="$RUNNER_TEMP/finora-smoke.apk"
+"$tools" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey \
+    --ks-pass pass:android --key-pass pass:android --out "$apk" app/build/outputs/apk/release/app-release-unsigned.apk
+"$tools" verify "$apk"
+permissions="$("$(dirname "$tools")/aapt" dump permissions "$apk")"
+if grep -q 'android.permission.INTERNET' <<< "$permissions"; then
+    echo "Unexpected Internet permission in release"
+    exit 1
+fi
+
+package=com.shawkikjoha.finora
+adb -e install --no-incremental -r "$apk"
+screen=/data/local/tmp/finora-home.xml
+adb -e shell wm dismiss-keyguard
+for mode in no yes; do
+    adb -e shell cmd uimode night "$mode"
+    adb -e shell am start -S -W -n "$package/.MainActivity"
+    ready=false
+    for attempt in {1..6}; do
+        adb -e shell rm -f "$screen"
+        if adb -e shell uiautomator dump "$screen" &&
+            adb -e exec-out cat "$screen" > "$RUNNER_TEMP/home.xml" &&
+            grep -Fq "package=\"$package\"" "$RUNNER_TEMP/home.xml" &&
+            grep -Fq 'Your finances' "$RUNNER_TEMP/home.xml"; then
+            ready=true
+            break
+        fi
+        sleep 1
+    done
+    if [[ "$ready" != true ]]; then
+        echo "Home content did not appear"
+        adb -e shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+        grep -oE 'text="[^"]+"' "$RUNNER_TEMP/home.xml" | head -25 || true
+        adb -e logcat -d -b crash -t 60
+        exit 1
+    fi
+    echo "Release smoke passed (night mode: $mode)"
+done
