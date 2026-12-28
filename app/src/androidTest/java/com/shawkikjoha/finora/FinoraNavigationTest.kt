@@ -3,6 +3,7 @@ package com.shawkikjoha.finora
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -27,6 +28,12 @@ class FinoraNavigationTest {
         compose.onNodeWithTag("nav-insights").performClick()
         compose.onNodeWithText("No insights yet").assertIsDisplayed()
         compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithText("Finora features").assertIsDisplayed()
+        compose.onNodeWithText("Categories").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Expenses").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Back to More").performClick()
         compose.onNodeWithText("Finora features").assertIsDisplayed()
         compose.onNodeWithTag("nav-home").performClick()
         compose.onNodeWithText("Your finances").assertIsDisplayed()

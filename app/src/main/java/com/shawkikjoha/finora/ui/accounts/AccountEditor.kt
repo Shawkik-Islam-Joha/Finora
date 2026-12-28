@@ -1,6 +1,5 @@
 package com.shawkikjoha.finora.ui.accounts
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -13,7 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -26,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.shawkikjoha.finora.R
+import com.shawkikjoha.finora.ui.components.ColorPicker
 import com.shawkikjoha.finora.domain.AccountIssue
 import com.shawkikjoha.finora.domain.AccountType
 import com.shawkikjoha.finora.domain.Bdt
@@ -181,28 +180,7 @@ private fun Appearance(draft: AccountDraft, change: (AccountDraft) -> Unit) {
                 }
             }
         }
-        Text(stringResource(R.string.account_color), style = MaterialTheme.typography.titleSmall)
-        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            accents.forEach { (argb, labelId) ->
-                val selected = argb == draft.color
-                val label = stringResource(labelId)
-                Box(
-                    Modifier.size(48.dp).selectable(selected, role = Role.RadioButton) {
-                        change(draft.copy(color = argb))
-                    }.semantics { contentDescription = label },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Surface(
-                        modifier = Modifier.size(38.dp), shape = CircleShape,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        color = argb?.let { Color(it) } ?: MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = if (argb == null) MaterialTheme.colorScheme.onPrimaryContainer else Color.White,
-                    ) {
-                        if (selected) Icon(painterResource(R.drawable.ic_account_check), null, Modifier.padding(7.dp))
-                    }
-                }
-            }
-        }
+        ColorPicker(draft.color) { change(draft.copy(color = it)) }
     }
 }
 

@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CategoryDao {
+    @Query("SELECT * FROM categories")
+    suspend fun all(): List<CategoryEntity>
+
     @Insert
     suspend fun insert(row: CategoryEntity)
 

@@ -2,6 +2,12 @@
 
 ## Unreleased (0.2.0-dev)
 
+### M2.4 · Category management
+
+- Add More → Categories with eight income and twelve expense categories on first use.
+- Create and edit categories with custom icons and colors. Archive and restore them without losing transaction links.
+- Prevent duplicate names within each group and protect edits against conflicting writes.
+
 ### M2.3 · Account management
 - Create and edit six account types with opening balances and dates, custom icons, colors and notes.
 - Show current funds, available balances, savings and archived amounts in Accounts.

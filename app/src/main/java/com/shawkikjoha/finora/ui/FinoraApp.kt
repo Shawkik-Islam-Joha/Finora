@@ -15,7 +15,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.AccountRepository
+import com.shawkikjoha.finora.domain.CategoryRepository
 import com.shawkikjoha.finora.ui.accounts.AccountsRoute
+import com.shawkikjoha.finora.ui.categories.CategoriesRoute
 
 private enum class Destination(val label: Int, val icon: Int) {
     HOME(R.string.nav_home, R.drawable.ic_home),
@@ -27,23 +29,43 @@ private enum class Destination(val label: Int, val icon: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FinoraApp(accounts: AccountRepository) {
+fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository) {
     var selectedName by rememberSaveable { mutableStateOf(Destination.HOME.name) }
+    var showCategories by rememberSaveable { mutableStateOf(false) }
     val selected = Destination.valueOf(selectedName)
-    BackHandler(enabled = selected != Destination.HOME) { selectedName = Destination.HOME.name }
+    BackHandler(enabled = selected != Destination.HOME) {
+        if (showCategories) showCategories = false else selectedName = Destination.HOME.name
+    }
 
     Scaffold(
         topBar = {
-            TopAppBar(title = {
-                Text(stringResource(if (selected == Destination.HOME) R.string.app_name else selected.label))
-            })
+            TopAppBar(
+                title = {
+                    val title = when {
+                        showCategories -> R.string.categories
+                        selected == Destination.HOME -> R.string.app_name
+                        else -> selected.label
+                    }
+                    Text(stringResource(title))
+                },
+                navigationIcon = {
+                    if (showCategories) {
+                        IconButton(onClick = { showCategories = false }) {
+                            Icon(painterResource(R.drawable.ic_category_back), stringResource(R.string.back_to_more))
+                        }
+                    }
+                },
+            )
         },
         bottomBar = {
             NavigationBar {
                 Destination.entries.forEach { destination ->
                     NavigationBarItem(
                         selected = selected == destination,
-                        onClick = { selectedName = destination.name },
+                        onClick = {
+                            showCategories = false
+                            selectedName = destination.name
+                        },
                         icon = { Icon(painterResource(destination.icon), contentDescription = null) },
                         label = { Text(stringResource(destination.label)) },
                         modifier = Modifier.testTag("nav-" + destination.name.lowercase(java.util.Locale.ROOT))
@@ -52,6 +74,10 @@ fun FinoraApp(accounts: AccountRepository) {
             }
         }
     ) { insets ->
+        if (showCategories) {
+            CategoriesRoute(categories, Modifier.fillMaxSize().padding(insets))
+            return@Scaffold
+        }
         if (selected == Destination.ACCOUNTS) {
             AccountsRoute(accounts, Modifier.fillMaxSize().padding(insets))
             return@Scaffold
@@ -69,7 +95,7 @@ fun FinoraApp(accounts: AccountRepository) {
                 Destination.ACTIVITY -> EmptyScreen(R.drawable.ic_activity, R.string.empty_activity, R.string.empty_activity_detail)
                 Destination.ACCOUNTS -> Unit
                 Destination.INSIGHTS -> EmptyScreen(R.drawable.ic_insights, R.string.empty_insights, R.string.empty_insights_detail)
-                Destination.MORE -> MoreScreen()
+                Destination.MORE -> MoreScreen { showCategories = true }
             }
         }
     }
@@ -130,8 +156,17 @@ private fun EmptyScreen(icon: Int, title: Int, detail: Int) {
 }
 
 @Composable
-private fun MoreScreen() {
+private fun MoreScreen(onCategories: () -> Unit) {
     Text(stringResource(R.string.more_heading), style = MaterialTheme.typography.headlineSmall)
+    Card(onClick = onCategories, modifier = Modifier.fillMaxWidth()) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.categories)) },
+            supportingContent = { Text(stringResource(R.string.categories_detail)) },
+            leadingContent = { Icon(painterResource(R.drawable.ic_category_tag), null) },
+            trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        )
+    }
     EmptyScreen(R.drawable.ic_accounts, R.string.savings_assets, R.string.savings_assets_detail)
     EmptyScreen(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)
     Text(stringResource(R.string.foundation_version), style = MaterialTheme.typography.bodySmall,

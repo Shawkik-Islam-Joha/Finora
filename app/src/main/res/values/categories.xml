@@ -1,0 +1,36 @@
+<resources>
+    <string name="categories">Categories</string>
+    <string name="categories_detail">Organize income and expenses</string>
+    <string name="back_to_more">Back to More</string>
+    <string name="category_load_failed">Could not load categories.</string>
+    <string name="category_empty">No categories here yet. Add one or restore an archived category.</string>
+    <string name="category_empty_archive">No archived categories in this group.</string>
+    <string name="add_category">Add category</string>
+    <string name="edit_category">Edit category</string>
+    <string name="category_name">Category name</string>
+    <string name="income_label">Income category</string>
+    <string name="expense_label">Expense category</string>
+    <string name="category_archive_action">Archive %1$s</string>
+    <string name="category_restore_action">Restore %1$s</string>
+    <string name="category_archive_message">Archive “%1$s”? It will be hidden from new entries. Past transactions will keep this category.</string>
+    <string name="category_restore_message">Return “%1$s” to your active categories?</string>
+    <string name="category_invalid">Enter a name between 1 and 60 characters.</string>
+    <string name="category_duplicate">That name is already used in this group. Check archived categories too.</string>
+    <string name="category_changed">This category changed. Close the dialog and try again.</string>
+    <string name="category_icon_tag">Label</string>
+    <string name="category_icon_work">Work</string>
+    <string name="category_icon_book">Book</string>
+    <string name="category_icon_food">Dining</string>
+    <string name="category_icon_bus">Bus</string>
+    <string name="category_icon_bag">Shopping</string>
+    <string name="category_icon_bolt">Electricity</string>
+    <string name="category_icon_health">Health</string>
+    <string name="category_icon_gift">Gift</string>
+    <string name="category_icon_heart">Heart</string>
+    <string name="category_icon_play">Play</string>
+    <string name="category_icon_money">Money</string>
+    <string name="category_icon_bank">Bank</string>
+    <string name="category_icon_home">House</string>
+    <string name="category_archive_title">Archive category?</string>
+    <string name="category_restore_title">Restore category?</string>
+</resources>

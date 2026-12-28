@@ -30,15 +30,6 @@ internal fun AccountType.style() = AccountStyle.valueOf(name)
 internal fun iconFor(key: String?, type: AccountType): AccountStyle =
     AccountStyle.entries.firstOrNull { it.key == key } ?: type.style()
 
-internal val accents = listOf(
-    null to R.string.accent_auto,
-    0xFF006B58.toInt() to R.string.accent_teal,
-    0xFF355CAD.toInt() to R.string.accent_blue,
-    0xFF7647A7.toInt() to R.string.accent_violet,
-    0xFFA03762.toInt() to R.string.accent_rose,
-    0xFF945006.toInt() to R.string.accent_amber,
-)
-
 @Composable
 internal fun AccountAvatar(style: AccountStyle, accent: Int?) {
     Surface(

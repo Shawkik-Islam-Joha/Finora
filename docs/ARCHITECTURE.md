@@ -2,11 +2,11 @@
 
 Finora starts with one Android application module and a small Compose UI layer. M1 uses saveable selection state for top-level navigation without introducing dependencies. Navigation Compose can be introduced when nested transaction flows require it.
 
-M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. M2.3 connects the Accounts tab to `AccountsViewModel` and a Room-backed `AccountRepository`. DataStore is planned for nonfinancial preferences.
+M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. M2.3 connects the Accounts tab to `AccountsViewModel` and a Room-backed `AccountRepository`. M2.4 connects More → Categories to a Room-backed `CategoryRepository`. DataStore is planned for nonfinancial preferences.
 
 ## Local database
 
-`FinoraApplication` owns a lazy, process-wide `FinoraDatabase`. Room opens the app-private `finora.db` on first use. An empty install has no accounts, categories or transactions. The Accounts screen reads balances and writes account metadata. Transaction entry is still pending.
+`FinoraApplication` owns a lazy, process-wide `FinoraDatabase`. Room opens the app-private `finora.db` on first use. An empty install starts with no accounts or transactions. Categories are initialized on first use of the category repository. The Accounts screen reads balances and writes account metadata. Transaction entry is still pending.
 
 | Table | Storage rules |
 | --- | --- |
@@ -24,7 +24,7 @@ The [version 1 snapshot](../app/schemas/com.shawkikjoha.finora.data.local.databa
 
 ### Verification
 
-Run `./gradlew :app:testDebugUnitTest :app:lintDebug` for local checks. Run `./gradlew :app:connectedDebugAndroidTest` with a connected emulator or device to exercise the actual SQLite implementation and existing UI tests. On Windows use `.\gradlew.bat` in PowerShell. Database tests use isolated in-memory databases or temporary files. The account editor tests use a dedicated in-memory Room instance.
+Run `./gradlew :app:testDebugUnitTest :app:lintDebug` for local checks. Run `./gradlew :app:connectedDebugAndroidTest` with a connected emulator or device to exercise the actual SQLite implementation and existing UI tests. On Windows use `.\gradlew.bat` in PowerShell. Database tests use isolated in-memory databases or temporary files. The account and category editor tests use a dedicated in-memory Room instance.
 
 ## Financial domain
 
@@ -47,6 +47,15 @@ The Accounts tab observes Room invalidations. Each refresh reads the account lis
 - The opening date defaults to today. It cannot be in the future or be moved beyond the first posting on either side of a transfer. The calendar picker converts UTC midnight directly to an epoch day.
 - Archiving preserves the balance and history. Restore before editing. Every write rechecks the ledger totals inside the same transaction and rolls back on overflow.
 - A missing custom icon follows the account type. A missing custom color follows the Material theme.
+
+## Category management
+
+The first observation or save inserts 8 income and 12 expense categories if the table is empty. The check and inserts share one Room transaction. Existing lists, including a fully archived list, are left intact. Starter names are editable stored data. Icons use stable string keys with a label icon as fallback. A null color follows the Material theme.
+
+- A category keeps its ID and kind. Renaming updates the displayed label for historical transactions without rewriting ledger entries.
+- Trimmed names must contain 1–60 characters without controls. Each kind reserves names case-insensitively across active and archived rows. The same name can belong to both groups.
+- Saving and archiving compare the original with the stored row inside a transaction. Restore archived categories before editing them. There is no permanent delete action.
+- For new entries, show only active categories of the matching kind. Transfers have no category.
 
 ## Privacy
 No account or backend is required. System automatic backup is disabled and backup/extraction rules exclude application data. Manual backup and restore must be designed and tested before storing important financial data. Do not include real financial data in source control or test fixtures.

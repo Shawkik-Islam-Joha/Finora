@@ -1,0 +1,89 @@
+package com.shawkikjoha.finora.ui.categories
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
+import com.shawkikjoha.finora.data.local.database.FinoraDatabase
+import com.shawkikjoha.finora.data.repository.RoomCategoryRepository
+import com.shawkikjoha.finora.domain.CategoryKind
+import com.shawkikjoha.finora.ui.theme.FinoraTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+class CategoriesScreenTest {
+    @get:Rule val compose = createComposeRule()
+    private val db = Room.inMemoryDatabaseBuilder(
+        InstrumentationRegistry.getInstrumentation().targetContext, FinoraDatabase::class.java,
+    ).build()
+    private val repository = RoomCategoryRepository(db)
+
+    @Before fun render() {
+        compose.setContent {
+            FinoraTheme { CategoriesRoute(repository, Modifier.fillMaxSize()) }
+        }
+        waitFor(hasText("Add category"))
+    }
+
+    @After fun close() = db.close()
+
+    private fun waitFor(matcher: SemanticsMatcher) {
+        compose.waitUntil(10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun createCustomizeEditArchiveAndRestore() {
+        compose.onNodeWithText("Add category").performClick()
+        compose.onNodeWithTag("category-name").performTextReplacement("A test")
+        compose.onNodeWithTag("category-icon-food").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Teal").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
+        waitFor(hasContentDescription("Archive A test"))
+        val row = runBlocking { repository.observe().first().single { it.name == "A test" } }
+        assertEquals(CategoryKind.EXPENSE, row.kind)
+        assertEquals("food", row.iconKey)
+        assertEquals(0xFF006B58.toInt(), row.colorArgb ?: 0)
+
+        compose.onNodeWithText("A test").performClick()
+        compose.onNodeWithTag("category-name").performTextReplacement("A changed")
+        compose.onNodeWithText("Save").performClick()
+        waitFor(hasContentDescription("Archive A changed"))
+        compose.onNodeWithContentDescription("Archive A changed").performClick()
+        compose.onNodeWithText("Archive").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithContentDescription("Archive A changed").fetchSemanticsNodes().isEmpty() &&
+                compose.onAllNodesWithText("Archive").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithText("Archived").performClick()
+        waitFor(hasContentDescription("Restore A changed"))
+        compose.onNodeWithContentDescription("Restore A changed").performClick()
+        compose.onNodeWithText("Restore").performClick()
+        waitFor(hasText("No archived categories in this group."))
+        compose.onNodeWithText("Archived").performClick()
+        waitFor(hasContentDescription("Archive A changed"))
+        assertEquals(row.copy(name = "A changed"), runBlocking {
+            repository.observe().first().single { it.id == row.id }
+        })
+    }
+
+    @Test fun incomeRejectsDuplicateAndAllowsCorrection() {
+        compose.onNodeWithText("Income").performClick()
+        compose.onNodeWithText("Add category").performClick()
+        compose.onNodeWithTag("category-name").performTextReplacement(" salary ")
+        compose.onNodeWithText("Save").performClick()
+        waitFor(hasText("That name is already used", substring = true))
+        compose.onNodeWithTag("category-name").performTextReplacement("A bonus")
+        compose.onNodeWithText("Save").performClick()
+        waitFor(hasContentDescription("Archive A bonus"))
+        compose.onNodeWithText("Expenses").performClick()
+        compose.onNodeWithText("A bonus").assertDoesNotExist()
+        val row = runBlocking { repository.observe().first().single { it.name == "A bonus" } }
+        assertEquals(CategoryKind.INCOME, row.kind)
+    }
+}
