@@ -2,11 +2,11 @@
 
 Finora starts with one Android application module and a small Compose UI layer. M1 uses saveable selection state for top-level navigation without introducing dependencies. Navigation Compose can be introduced when nested transaction flows require it.
 
-M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. Later segments will connect writes and ViewModels. DataStore is planned for nonfinancial preferences.
+M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. M2.3 connects the Accounts tab to `AccountsViewModel` and a Room-backed `AccountRepository`. DataStore is planned for nonfinancial preferences.
 
 ## Local database
 
-`FinoraApplication` owns a lazy, process-wide `FinoraDatabase`. Room opens the app-private `finora.db` on first use. An empty install has no accounts, categories or transactions. The M1 screens do not read or write the ledger yet.
+`FinoraApplication` owns a lazy, process-wide `FinoraDatabase`. Room opens the app-private `finora.db` on first use. An empty install has no accounts, categories or transactions. The Accounts screen reads balances and writes account metadata. Transaction entry is still pending.
 
 | Table | Storage rules |
 | --- | --- |
@@ -24,7 +24,7 @@ The [version 1 snapshot](../app/schemas/com.shawkikjoha.finora.data.local.databa
 
 ### Verification
 
-Run `./gradlew :app:testDebugUnitTest :app:lintDebug` for local checks. Run `./gradlew :app:connectedDebugAndroidTest` with a connected emulator or device to exercise the actual SQLite implementation and existing UI tests. On Windows use `.\gradlew.bat` in PowerShell. Each database test opens a separate temporary file and removes it after the test.
+Run `./gradlew :app:testDebugUnitTest :app:lintDebug` for local checks. Run `./gradlew :app:connectedDebugAndroidTest` with a connected emulator or device to exercise the actual SQLite implementation and existing UI tests. On Windows use `.\gradlew.bat` in PowerShell. Database tests use isolated in-memory databases or temporary files. The account editor tests use a dedicated in-memory Room instance.
 
 ## Financial domain
 
@@ -37,6 +37,16 @@ Run `./gradlew :app:testDebugUnitTest :app:lintDebug` for local checks. Run `./g
 - Negative balances are allowed and exposed through `negativeAccountIds`. Wide integer accumulators keep the result independent of row order. Out-of-range final balances or totals throw `ArithmeticException` instead of wrapping.
 - `previewNew(entry, zone)` validates and calculates a proposed addition without saving it. It raises `LedgerViolation` with a typed reason for invalid entries. New postings require active accounts open on the local transaction date in the supplied zone. Categories are optional for income and expenses, must match the kind and must be active. Transfers cannot be categorized.
 - Existing entries survive archiving. We do not recheck historic dates against a different device time zone. Snapshot previews are advisory. When writes arrive in M2.5, validate against the latest state in the same database transaction as the write and reuse the submission ID on retries.
+
+## Account management
+
+The Accounts tab observes Room invalidations. Each refresh reads the account list, categories and posted transactions together in a database transaction. The shared Kotlin ledger calculates all displayed balances. An edit to the opening balance changes the starting point and leaves the transaction history intact.
+
+- The editor holds a stable submission ID and draft in an activity-scoped ViewModel during rotation. Saving checks the original account against the latest stored row to reject stale updates.
+- Names must be distinct across active and archived accounts after trimming and case-insensitive comparison. The name limit is 60 characters and the optional notes limit is 500.
+- The opening date defaults to today. It cannot be in the future or be moved beyond the first posting on either side of a transfer. The calendar picker converts UTC midnight directly to an epoch day.
+- Archiving preserves the balance and history. Restore before editing. Every write rechecks the ledger totals inside the same transaction and rolls back on overflow.
+- A missing custom icon follows the account type. A missing custom color follows the Material theme.
 
 ## Privacy
 No account or backend is required. System automatic backup is disabled and backup/extraction rules exclude application data. Manual backup and restore must be designed and tested before storing important financial data. Do not include real financial data in source control or test fixtures.

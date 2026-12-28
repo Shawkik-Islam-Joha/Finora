@@ -2,6 +2,12 @@
 
 ## Unreleased (0.2.0-dev)
 
+### M2.3 · Account management
+- Create and edit six account types with opening balances and dates, custom icons, colors and notes.
+- Show current funds, available balances, savings and archived amounts in Accounts.
+- Preserve history when archiving or restoring. Reject duplicate names, stale edits, invalid dates and balance overflow.
+- Add account validation, Room integration and Compose interaction tests.
+
 ### M2.2 · Financial domain engine
 - Parse and format BDT amounts and check arithmetic for overflow.
 - Calculate income, expenses, account balances and total funds from a consistent Room snapshot.

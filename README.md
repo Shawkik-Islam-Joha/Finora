@@ -2,7 +2,7 @@
 
 An offline-first personal finance manager for Android, built with Kotlin, Jetpack Compose and Material You.
 
-**Status:** v0.2.0-dev · The financial engine calculates balances and validates proposed entries using local Room data. The screens still show empty states. Transaction entry and manual backups are planned.
+**Status:** v0.2.0-dev · Create, edit, archive and restore accounts in **Accounts**. Balances use BDT and are stored locally. Transaction entry, the connected Home dashboard and manual backups are still in development. Use test data until backup and restore are available.
 
 ## Planned capabilities
 - Income, expenses, accounts and transfers
