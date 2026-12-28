@@ -45,11 +45,12 @@ class AccountsScreenTest {
 
     @Test
     fun createCustomizeEditArchiveAndRestore() {
-        compose.onNodeWithTag("account-name").performTextReplacement("My wallet")
-        compose.onNodeWithTag("type-MOBILE_WALLET").performScrollTo().performClick()
-        compose.onNodeWithTag("opening-amount").performTextReplacement("102.50")
-        compose.onNodeWithTag("icon-savings").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Teal").performScrollTo().performClick()
+        // Keep the keyboard closed while tapping controls in the scrollable editor.
+        compose.onNodeWithTag("type-MOBILE_WALLET").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("icon-savings").performScrollTo().assertIsDisplayed().performClick().assertIsSelected()
+        compose.onNodeWithContentDescription("Teal").performScrollTo().assertIsDisplayed().performClick().assertIsSelected()
+        compose.onNodeWithTag("account-name").performScrollTo().performTextReplacement("My wallet")
+        compose.onNodeWithTag("opening-amount").performScrollTo().performTextReplacement("102.50")
         compose.onNodeWithTag("account-notes").performScrollTo().performTextReplacement("Personal")
         compose.onNodeWithTag("save-account").performClick()
         waitFor(hasTestTag("account-total"))

@@ -58,6 +58,8 @@ class CategoriesScreenTest {
         assertEquals(0xFF006B58.toInt(), row.colorArgb ?: 0)
 
         compose.onNodeWithText("A test").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("category-icon-food").assertIsSelected()
+        compose.onNodeWithContentDescription("Teal").assertIsSelected()
         compose.onNodeWithTag("category-name").performTextReplacement("A changed")
         compose.onNodeWithTag("confirm-category").performClick()
         waitFor(hasContentDescription("Archive A changed"))

@@ -37,18 +37,33 @@ class LedgerLifecycleTest {
         db = FinoraDatabase.open(context, file)
     }
 
+    // Independent checkpoints from docs/M2-QA.md, all in poisha.
+    private suspend fun checkFunds(available: Long, savings: Long, total: Long): LedgerSummary {
+        val summary = postings.observeOverview().first().accounts.summary
+        assertEquals(Bdt(available), summary.available)
+        assertEquals(Bdt(savings), summary.savings)
+        assertEquals(Bdt.ZERO, summary.archived)
+        assertEquals(Bdt(total), summary.total)
+        assertEquals(summary, accounts.observe().first().summary)
+        return summary
+    }
+
     @Test fun editedAndArchivedHistoryMatchesTheAccountsScreenAfterReopening() = runBlocking {
         accounts.save(cash)
         accounts.save(reserve)
+        checkFunds(100_000, 20_000, 120_000)
         val categories = RoomCategoryRepository(db)
         val food = categories.observe().first().single { it.name == "Food & dining" }
         val time = clock.millis()
         postings.create(LedgerEntry("salary", cash.id, TransactionKind.INCOME, Bdt(50_025), time - 3))
+        checkFunds(150_025, 20_000, 170_025)
         val lunch = postings.create(LedgerEntry("lunch", cash.id, TransactionKind.EXPENSE,
             Bdt(10_000), time - 2, categoryId = food.id), "দুপুর")
         val correction = postings.update(lunch, lunch.entry.copy(amount = Bdt(12_075)))
+        checkFunds(137_950, 20_000, 157_950)
         postings.create(LedgerEntry("save", cash.id, TransactionKind.TRANSFER, Bdt(30_000),
             time - 1, destinationAccountId = reserve.id))
+        checkFunds(107_950, 50_000, 157_950)
         val extra = postings.create(LedgerEntry("void", cash.id, TransactionKind.EXPENSE, Bdt(1), time))
         postings.delete(extra)
         val renamed = food.copy(name = "Meals")
@@ -71,9 +86,7 @@ class LedgerLifecycleTest {
         assertEquals(Bdt(157_950), summary.total)
         accounts.setArchived(reserve.copy(archived = true), false)
         reopen()
-        val restored = postings.observeOverview().first().accounts.summary
-        assertEquals(Bdt(50_000), restored.savings)
-        assertEquals(summary.total, restored.total)
+        val restored = checkFunds(107_950, 50_000, 157_950)
         assertEquals(Bdt(50_025), restored.income)
         assertEquals(Bdt(12_075), restored.expenses)
     }
@@ -118,6 +131,7 @@ class LedgerLifecycleTest {
         }
         archive.await()
         val committed = transfer.await()
+        reopen()
         val result = postings.observeOverview().first()
         assertEquals(if (committed) listOf(entry) else emptyList(), result.history.map { it.entry })
         val delta = if (committed) entry.amount else Bdt.ZERO

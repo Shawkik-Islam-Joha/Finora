@@ -7,9 +7,10 @@ Target version code 2, Room schema 1. Use synthetic records on a test device. Do
 | Coverage | Check |
 | --- | --- |
 | Ledger | Reconcile 20,000 mixed postings in two orders against independently accumulated balances. Check 10,000 decimal round trips and the existing one-poisha transfer test. |
-| Persistence | Close and reopen a named temporary database after correcting amounts, deleting a posting, renaming a category and archiving an account. Reopen again after restoring. |
-| Concurrency | Submit 64 distinct transfers concurrently. Verify exact amounts and IDs after reopening. Race an archive against a transfer and accept either valid commit order. |
-| Regression | Verify navigation after activity recreation, entry and discard, archived references, overflow rollback, duplicate submissions and unchanged Room schema. |
+| Persistence | Compare Home and Accounts balances at each step of the sample ledger below. Reopen the database after corrections, deletion, rename and archive. Reopen again after restoring. |
+| Concurrency | Submit 64 distinct transfers concurrently. Verify exact amounts and IDs after reopening. Race an archive against a transfer and verify either valid commit order after reopening. |
+| Regression | Check navigation, the version in More, entry and discard, archived references, overflow rollback, duplicate submissions and unchanged Room schema. |
+| Editors | Tap the icon and color before typing, then check the saved values. Also type a category name first, dismiss the keyboard, select Teal and verify the draft survives activity recreation. |
 | Compatibility | Run connected tests on API 26, 30 and 35. Run the JVM suite on debug and lint both build types. |
 | Release | Verify the APK signature on a disposable CI copy, check permissions and launch the optimized app in light and dark modes on API 35. No production signing key is used. |
 
@@ -43,6 +44,7 @@ Start with a fresh test profile and airplane mode enabled. Add Cash with ৳1,00
 - [ ] Verify exactly three Activity rows, including a single Cash → Reserve transfer. Restart the app offline and verify the same rows and balances.
 - [ ] Try zero and 1.234. Confirm that neither saves. Discard the draft.
 - [ ] Rotate during entry. Check the draft, keyboard and Save button. Try large text and both color modes.
+- [ ] In More → Categories, type a name, dismiss the keyboard, choose the Food icon and Teal, save and reopen the category. Verify both selections.
 - [ ] Verify More shows 0.2.0. Record the Android version and tested commit with the result.
 
 ## Release boundaries
