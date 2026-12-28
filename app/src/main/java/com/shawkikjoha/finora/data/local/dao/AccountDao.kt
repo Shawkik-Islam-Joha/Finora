@@ -21,6 +21,15 @@ interface AccountDao {
     @Query("SELECT * FROM accounts WHERE id = :id")
     suspend fun find(id: String): AccountEntity?
 
+    @Query("SELECT * FROM accounts ORDER BY name COLLATE NOCASE, id")
+    suspend fun all(): List<AccountEntity>
+
+    @Query("""
+        SELECT MIN(occurredAtMillis) FROM transactions
+        WHERE accountId = :id OR destinationAccountId = :id
+    """)
+    suspend fun firstPostingMillis(id: String): Long?
+
     @Query("""
         SELECT * FROM accounts
         WHERE :includeArchived OR isArchived = 0

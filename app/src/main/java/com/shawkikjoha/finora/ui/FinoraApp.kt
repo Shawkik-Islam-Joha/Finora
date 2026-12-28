@@ -14,6 +14,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shawkikjoha.finora.R
+import com.shawkikjoha.finora.domain.AccountRepository
+import com.shawkikjoha.finora.ui.accounts.AccountsRoute
 
 private enum class Destination(val label: Int, val icon: Int) {
     HOME(R.string.nav_home, R.drawable.ic_home),
@@ -25,7 +27,7 @@ private enum class Destination(val label: Int, val icon: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FinoraApp() {
+fun FinoraApp(accounts: AccountRepository) {
     var selectedName by rememberSaveable { mutableStateOf(Destination.HOME.name) }
     val selected = Destination.valueOf(selectedName)
     BackHandler(enabled = selected != Destination.HOME) { selectedName = Destination.HOME.name }
@@ -50,6 +52,10 @@ fun FinoraApp() {
             }
         }
     ) { insets ->
+        if (selected == Destination.ACCOUNTS) {
+            AccountsRoute(accounts, Modifier.fillMaxSize().padding(insets))
+            return@Scaffold
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -61,7 +67,7 @@ fun FinoraApp() {
             when (selected) {
                 Destination.HOME -> HomeScreen { selectedName = Destination.ACTIVITY.name }
                 Destination.ACTIVITY -> EmptyScreen(R.drawable.ic_activity, R.string.empty_activity, R.string.empty_activity_detail)
-                Destination.ACCOUNTS -> EmptyScreen(R.drawable.ic_accounts, R.string.empty_accounts, R.string.empty_accounts_detail)
+                Destination.ACCOUNTS -> Unit
                 Destination.INSIGHTS -> EmptyScreen(R.drawable.ic_insights, R.string.empty_insights, R.string.empty_insights_detail)
                 Destination.MORE -> MoreScreen()
             }

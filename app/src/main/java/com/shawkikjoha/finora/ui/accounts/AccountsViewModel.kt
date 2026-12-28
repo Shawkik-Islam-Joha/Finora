@@ -1,0 +1,119 @@
+package com.shawkikjoha.finora.ui.accounts
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.shawkikjoha.finora.domain.Account
+import com.shawkikjoha.finora.domain.AccountException
+import com.shawkikjoha.finora.domain.AccountIssue
+import com.shawkikjoha.finora.domain.AccountOverview
+import com.shawkikjoha.finora.domain.AccountRepository
+import com.shawkikjoha.finora.domain.AccountType
+import com.shawkikjoha.finora.domain.Bdt
+import java.time.LocalDate
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+internal data class AccountDraft(
+    val original: Account?,
+    val id: String = original?.id ?: UUID.randomUUID().toString(),
+    val name: String = original?.name.orEmpty(),
+    val type: AccountType = original?.type ?: AccountType.CASH,
+    val amount: String = original?.opening?.decimal().orEmpty(),
+    val openedOn: LocalDate = original?.openedOn ?: LocalDate.now(),
+    val notes: String = original?.notes.orEmpty(),
+    val icon: String? = original?.iconKey,
+    val color: Int? = original?.colorArgb,
+) {
+    fun toAccount(): Account {
+        val opening = if (amount.isBlank() && original == null) Bdt.ZERO
+            else Bdt.parseOrNull(amount) ?: throw AccountException(AccountIssue.AMOUNT)
+        return Account(id, name, type, openedOn, opening, notes, icon, color)
+    }
+}
+
+internal data class AccountsState(
+    val overview: AccountOverview? = null,
+    val loadFailed: Boolean = false,
+    val archived: Boolean = false,
+    val editor: AccountDraft? = null,
+    val pendingArchive: Account? = null,
+    val saving: Boolean = false,
+    val issue: AccountIssue? = null,
+)
+
+internal class AccountsViewModel(private val repository: AccountRepository) : ViewModel() {
+    private val current = MutableStateFlow(AccountsState())
+    val state = current.asStateFlow()
+    private var loading: Job? = null
+
+    init { load() }
+
+    fun load() {
+        loading?.cancel()
+        current.update { it.copy(loadFailed = false) }
+        loading = viewModelScope.launch {
+            try {
+                repository.observe().collect { data ->
+                    current.update { it.copy(overview = data) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                current.update { it.copy(loadFailed = true, overview = null) }
+            }
+        }
+    }
+
+    fun showArchived(value: Boolean) = current.update { it.copy(archived = value) }
+
+    fun edit(account: Account?) {
+        if (current.value.saving || account?.archived == true) return
+        current.update { it.copy(editor = AccountDraft(account), issue = null) }
+    }
+
+    fun change(draft: AccountDraft) {
+        if (!current.value.saving) current.update { it.copy(editor = draft, issue = null) }
+    }
+
+    fun confirmArchive(account: Account) = current.update {
+        it.copy(pendingArchive = account, issue = null)
+    }
+
+    fun dismiss() {
+        if (!current.value.saving) current.update {
+            it.copy(editor = null, pendingArchive = null, issue = null)
+        }
+    }
+
+    fun submit() {
+        val state = current.value
+        if (state.saving) return
+        val target = state.pendingArchive
+        val draft = state.editor
+        if (target == null && draft == null) return
+        current.update { it.copy(saving = true, issue = null) }
+        viewModelScope.launch {
+            try {
+                if (target != null) {
+                    repository.setArchived(target, !target.archived)
+                } else {
+                    val form = requireNotNull(draft)
+                    repository.save(form.toAccount(), form.original)
+                }
+                current.update {
+                    it.copy(saving = false, editor = null, pendingArchive = null, archived = false)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                val issue = (failure as? AccountException)?.issue ?: AccountIssue.STORAGE
+                current.update { it.copy(saving = false, issue = issue) }
+            }
+        }
+    }
+}

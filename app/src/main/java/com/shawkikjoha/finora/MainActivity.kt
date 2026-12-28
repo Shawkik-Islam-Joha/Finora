@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             FinoraTheme {
-                FinoraApp()
+                FinoraApp((application as FinoraApplication).accounts)
             }
         }
     }
