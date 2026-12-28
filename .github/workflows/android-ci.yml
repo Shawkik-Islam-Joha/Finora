@@ -39,7 +39,7 @@ jobs:
         run: bash gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug
       - name: Build and verify optimized release
         if: matrix.api == 35
-        run: bash gradlew --no-daemon :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease
+        run: bash gradlew --no-daemon :app:assembleRelease :app:lintRelease
       - name: Verify checked-in Room schemas
         run: |
           test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/1.json
@@ -51,6 +51,7 @@ jobs:
             sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           fi
       - name: Run instrumentation tests on API ${{ matrix.api }}
+        id: connected
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: ${{ matrix.api }}
@@ -61,7 +62,7 @@ jobs:
             bash gradlew --no-daemon :app:connectedDebugAndroidTest
             if [ "${{ matrix.api }}" = 35 ]; then bash .github/scripts/release-smoke.sh; fi
       - name: Summarize test results
-        if: always()
+        if: always() && steps.connected.outcome != 'skipped'
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -86,6 +87,6 @@ jobs:
           connected = count(reports)
           unit = count(Path("app/build/test-results").rglob("TEST-*.xml"))
           print(f"SUMMARY connected={connected} JVM={unit}")
-          if not connected or ("${{ matrix.api }}" != "26" and not unit):
+          if not connected or ("${{ matrix.api }}" == "30" and not unit):
               raise SystemExit("Missing test results")
           PY

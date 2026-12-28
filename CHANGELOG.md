@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased (0.2.0-dev)
+## 0.2.0 · Offline financial engine
+
+Create local accounts, customize categories and record income, expenses and transfers. Home and Accounts show live balances in BDT. Activity shows read-only history. Use sample data until manual backup and restore are available.
+
+### M2.7 · QA and release preparation
+
+- Reconcile mixed postings, test exact BDT conversions and exercise concurrent writes against temporary Room databases.
+- Verify persisted corrections, transfers, category labels and archived balances after reopening.
+- Check activity recreation, automatic backup and Internet permission settings.
+- Run the Android suite on APIs 26, 30 and 35 and check the optimized build on API 35.
+- Display the build version in More.
 
 ### M2.6 · Balances and UI integration
 
@@ -13,7 +23,6 @@
 - Add local repository operations to create, read, edit and delete income, expenses and transfers.
 - Expose ordered history for the ledger, individual accounts and date ranges. A transfer appears once in the ledger and on both accounts.
 - Protect against duplicate submissions, stale writes, invalid references and balance overflow. Verify edits and rollbacks with JVM and Android database tests.
-- Transaction entry and Activity integration follow in M2.6.
 
 ### M2.4 · Category management
 
@@ -37,12 +46,11 @@
 - Add Room storage for accounts, categories and transactions with a versioned schema.
 - Store transfers as single rows with two account references. Keep archived accounts and categories available for historical records.
 - Check schema changes and run database and navigation tests on an Android emulator in CI.
-- Keep the existing UI until the management screens and ledger integration are ready.
 
 ## 0.1.0 foundation
 - Native Material 3 navigation with five destinations and empty states.
 - Wallpaper-based dynamic colors and light/dark green fallback palette.
-- Automatic backup disabled; privacy-oriented backup and device-transfer rules.
+- Automatic backup disabled with exclusions for backup and device transfer.
 - Project documentation and initial navigation tests.
 
 No transaction storage, savings calculations or manual backups are implemented in this milestone.

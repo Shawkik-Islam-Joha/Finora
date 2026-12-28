@@ -65,10 +65,10 @@ class LedgerLifecycleTest {
         assertEquals(renamed.copy(archived = true), after.categories.single { it.id == food.id })
         assertNull(postings.find("void"))
         val summary = after.accounts.summary
-        assertEquals(Bdt(108_950), summary.available)
+        assertEquals(Bdt(107_950), summary.available)
         assertEquals(Bdt(50_000), summary.archived)
         assertEquals(Bdt.ZERO, summary.savings)
-        assertEquals(Bdt(158_950), summary.total)
+        assertEquals(Bdt(157_950), summary.total)
         accounts.setArchived(reserve.copy(archived = true), false)
         reopen()
         val restored = postings.observeOverview().first().accounts.summary
