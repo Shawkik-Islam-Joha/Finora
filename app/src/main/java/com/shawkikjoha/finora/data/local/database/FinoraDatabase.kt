@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.shawkikjoha.finora.data.local.dao.AccountDao
 import com.shawkikjoha.finora.data.local.dao.CategoryDao
+import com.shawkikjoha.finora.data.local.dao.LedgerDao
 import com.shawkikjoha.finora.data.local.dao.TransactionDao
 import com.shawkikjoha.finora.data.local.entity.AccountEntity
 import com.shawkikjoha.finora.data.local.entity.CategoryEntity
@@ -20,6 +21,7 @@ abstract class FinoraDatabase : RoomDatabase() {
     abstract fun accounts(): AccountDao
     abstract fun categories(): CategoryDao
     abstract fun transactions(): TransactionDao
+    abstract fun ledger(): LedgerDao
 
     companion object {
         fun open(context: Context, name: String = "finora.db"): FinoraDatabase =

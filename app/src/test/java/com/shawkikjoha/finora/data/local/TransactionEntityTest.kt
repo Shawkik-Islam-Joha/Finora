@@ -1,7 +1,7 @@
 package com.shawkikjoha.finora.data.local
 
 import com.shawkikjoha.finora.data.local.entity.TransactionEntity
-import com.shawkikjoha.finora.data.local.entity.TransactionKind
+import com.shawkikjoha.finora.domain.TransactionKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test

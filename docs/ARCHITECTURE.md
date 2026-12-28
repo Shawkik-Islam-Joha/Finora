@@ -2,7 +2,7 @@
 
 Finora starts with one Android application module and a small Compose UI layer. M1 uses saveable selection state for top-level navigation without introducing dependencies. Navigation Compose can be introduced when nested transaction flows require it.
 
-M2.1 adds [Room storage](#local-database) under `data/local`. Later segments will add repositories, ledger rules and ViewModels with StateFlow. DataStore is planned for nonfinancial preferences.
+M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. Later segments will connect writes and ViewModels. DataStore is planned for nonfinancial preferences.
 
 ## Local database
 
@@ -26,13 +26,17 @@ The [version 1 snapshot](../app/schemas/com.shawkikjoha.finora.data.local.databa
 
 Run `./gradlew :app:testDebugUnitTest :app:lintDebug` for local checks. Run `./gradlew :app:connectedDebugAndroidTest` with a connected emulator or device to exercise the actual SQLite implementation and existing UI tests. On Windows use `.\gradlew.bat` in PowerShell. Each database test opens a separate temporary file and removes it after the test.
 
-## Ledger invariants (planned)
-- Store currency amounts as integer minor units, never floating point.
-- A transfer is a single atomic operation between two accounts, and is neither income nor expense.
-- Opening balances are not income. Derive account balances from opening balances and ledger entries.
-- Savings are account balances or designated allocations, not additional earned money.
-- Gold inventory is a separate asset (weight and units), not cash available to spend.
-- Use BDT initially, and avoid aggregating different currencies without conversion design.
+## Financial domain
+
+`Bdt` stores signed 64-bit poisha. Use `parseOrNull` for plain decimal input (Latin or Bengali digits, optional sign, up to two fractional digits), `decimal()` for editing and `format()` for display. Input with separators, currency symbols, excessive precision or overflow is rejected. Entry amounts must be positive. The entry kind determines the direction.
+
+`ledger.snapshot()` reads the three tables within one Room transaction. The projection omits descriptions, names and notes. Call `summary()` on a worker thread for all-time balances. Each calculation scans the snapshot once. Use a fresh snapshot after a committed change. A snapshot includes all posted rows, with no monthly or as-of filter.
+
+- Opening balances affect account totals only. Transfers subtract from the source and add to the destination once, including transfers back from savings.
+- Available funds cover active cash, bank, mobile wallet and other accounts. Active savings and deposit accounts form the savings total. Archived balances appear separately. The combined total includes all three groups.
+- Negative balances are allowed and exposed through `negativeAccountIds`. Wide integer accumulators keep the result independent of row order. Out-of-range final balances or totals throw `ArithmeticException` instead of wrapping.
+- `previewNew(entry, zone)` validates and calculates a proposed addition without saving it. It raises `LedgerViolation` with a typed reason for invalid entries. New postings require active accounts open on the local transaction date in the supplied zone. Categories are optional for income and expenses, must match the kind and must be active. Transfers cannot be categorized.
+- Existing entries survive archiving. We do not recheck historic dates against a different device time zone. Snapshot previews are advisory. When writes arrive in M2.5, validate against the latest state in the same database transaction as the write and reuse the submission ID on retries.
 
 ## Privacy
 No account or backend is required. System automatic backup is disabled and backup/extraction rules exclude application data. Manual backup and restore must be designed and tested before storing important financial data. Do not include real financial data in source control or test fixtures.

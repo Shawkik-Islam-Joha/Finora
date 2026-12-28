@@ -2,9 +2,7 @@ package com.shawkikjoha.finora.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-
-// Room persists the enum names. Changing an existing name requires a migration.
-enum class AccountType { CASH, BANK, MOBILE_WALLET, SAVINGS, DEPOSIT, OTHER }
+import com.shawkikjoha.finora.domain.AccountType
 
 @Entity(tableName = "accounts")
 data class AccountEntity(

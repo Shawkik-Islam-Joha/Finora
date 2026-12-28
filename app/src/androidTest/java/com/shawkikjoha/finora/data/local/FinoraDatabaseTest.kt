@@ -7,11 +7,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.data.local.entity.AccountEntity
-import com.shawkikjoha.finora.data.local.entity.AccountType
 import com.shawkikjoha.finora.data.local.entity.CategoryEntity
-import com.shawkikjoha.finora.data.local.entity.CategoryKind
 import com.shawkikjoha.finora.data.local.entity.TransactionEntity
-import com.shawkikjoha.finora.data.local.entity.TransactionKind
+import com.shawkikjoha.finora.data.repository.RoomLedgerRepository
+import com.shawkikjoha.finora.domain.AccountType
+import com.shawkikjoha.finora.domain.Bdt
+import com.shawkikjoha.finora.domain.CategoryKind
+import com.shawkikjoha.finora.domain.TransactionKind
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -67,6 +69,30 @@ class FinoraDatabaseTest {
         } catch (_: SQLiteConstraintException) {
             // Only the expected integrity error counts as a successful rejection.
         }
+    }
+
+    @Test
+    fun repositoryRecomputesFromCommittedRowsAndKeepsOldSnapshotsStable() = runBlocking {
+        seed()
+        val repository = RoomLedgerRepository(db)
+        val before = repository.snapshot()
+        db.transactions().insert(expense)
+        db.transactions().insert(transfer)
+        db.accounts().setArchived(bank.id, true)
+        db.categories().setArchived(food.id, true)
+        val posted = repository.snapshot().summary()
+        assertEquals(Bdt(10_001), before.summary().total)
+        assertEquals(Bdt(-240_149), posted.balances[cash.id])
+        assertEquals(Bdt(125_075), posted.archived)
+        assertEquals(Bdt(125_075), posted.expenses)
+        assertEquals(Bdt.ZERO, posted.income)
+        assertEquals(Bdt(-115_074), posted.total)
+        db.transactions().update(expense.copy(amountMinor = 1))
+        assertEquals(Bdt(10_000), repository.snapshot().summary().total)
+        db.transactions().deleteById(transfer.id)
+        val after = repository.snapshot().summary()
+        assertEquals(Bdt.ZERO, after.archived)
+        assertEquals(Bdt(10_000), after.available)
     }
 
     @Test

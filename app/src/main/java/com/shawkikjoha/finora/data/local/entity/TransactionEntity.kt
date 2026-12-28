@@ -4,8 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
-
-enum class TransactionKind { INCOME, EXPENSE, TRANSFER }
+import com.shawkikjoha.finora.domain.TransactionKind
 
 @Entity(
     tableName = "transactions",

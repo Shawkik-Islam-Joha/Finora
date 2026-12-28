@@ -2,6 +2,12 @@
 
 ## Unreleased (0.2.0-dev)
 
+### M2.2 · Financial domain engine
+- Parse and format BDT amounts and check arithmetic for overflow.
+- Calculate income, expenses, account balances and total funds from a consistent Room snapshot.
+- Preview a new entry, reject invalid references and report negative balances.
+- Test the engine on the JVM and exercise edits and deletions through Room on Android.
+
 ### M2.1 · Database foundation
 - Add Room storage for accounts, categories and transactions with a versioned schema.
 - Store transfers as single rows with two account references. Keep archived accounts and categories available for historical records.

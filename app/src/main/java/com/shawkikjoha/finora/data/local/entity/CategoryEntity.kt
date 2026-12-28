@@ -3,8 +3,7 @@ package com.shawkikjoha.finora.data.local.entity
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-
-enum class CategoryKind { INCOME, EXPENSE }
+import com.shawkikjoha.finora.domain.CategoryKind
 
 @Entity(
     tableName = "categories",
