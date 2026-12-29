@@ -75,7 +75,11 @@ class AccountsScreenTest {
         compose.onNodeWithTag("account-name").performTextReplacement("Updated")
         compose.onNodeWithTag("opening-amount").performTextReplacement("-1.25")
         compose.onNodeWithTag("save-account").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("save-account").fetchSemanticsNodes().isEmpty() }
+        // Notes may have scrolled the name and balance out of the lazy list.
+        compose.onNodeWithTag("account-details").performScrollToIndex(0)
         waitFor(hasText("Updated") and hasTestTag("detail-name"))
+        compose.onNodeWithTag("detail-balance").assertTextEquals("-৳1.25")
         compose.onNodeWithTag("account-back").performClick()
         waitFor(hasText("Updated") and hasTestTag("account-" + row.id))
         compose.onNodeWithTag("account-total").assertTextEquals("-৳1.25")
