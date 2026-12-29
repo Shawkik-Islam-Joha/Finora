@@ -2,7 +2,7 @@
 
 **Target v0.4.0 (version code 4)** · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md)
 
-**Status — M4.1 through M4.4 verified. M4.5 implemented on the development branch, verification in progress.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
+**Status — M4.1 through M4.5 implemented and verified on the development branch.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
 
 ## Progress
 
@@ -10,7 +10,7 @@
 - [x] [M4.2 — Savings management](#m42)
 - [x] [M4.3 — Financial goals](#m43)
 - [x] [M4.4 — DPS and fixed deposits](#m44)
-- [ ] [M4.5 — Gold and precious metals](#m45)
+- [x] [M4.5 — Gold and precious metals](#m45)
 - [ ] [M4.6 — Other assets and investments](#m46)
 - [ ] [M4.7 — Debt, loans and personal lending](#m47)
 - [ ] [M4.8 — Net worth and wealth dashboard](#m48)
@@ -90,6 +90,8 @@ See [metal accounting and corrections](M4-ARCHITECTURE.md#m45-gold-and-precious-
 - Support opening holdings, gifts, purchases, partial and full sales, loss and damage. Maintain dated manual prices by metal, purity and unit. Flag stale or missing prices and show optional resale deductions.
 
 **Pass when** two bhori at a matching purity rate of ৳150,000 per bhori show ৳300,000 before deductions. Do not apply purity twice. Reject overselling and preserve the remaining cost basis after partial sales.
+
+[Android CI #56](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52519451135) passed on `e3a2d6d` with 77 JVM tests, 86 connected tests each on API 26, 30 and 35, both previous release upgrades, schema checks, debug and optimized builds, lint and both startup themes. The Compose test enters two bhori in Bangla digits and verifies ৳300,000. Physical device and large-font review remains pending.
 
 <a id="m46"></a>
 ## M4.6 — Other assets and investments
