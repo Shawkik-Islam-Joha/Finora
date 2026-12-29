@@ -6,12 +6,17 @@ import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal class TransactionNotice(val message: Int, val undo: UndoDeletion? = null)
 
@@ -19,6 +24,7 @@ internal data class FinanceState(
     val selected: PostedTransaction? = null,
     val notice: TransactionNotice? = null,
     val overview: FinanceOverview? = null,
+    val results: ActivityResults? = null,
     val loadFailed: Boolean = false,
     val draft: TransactionDraft? = null,
     val initial: TransactionDraft? = null,
@@ -33,6 +39,27 @@ internal class FinanceViewModel(private val repository: TransactionRepository) :
     private val current = MutableStateFlow(FinanceState())
     val state = current.asStateFlow()
     private var loading: Job? = null
+    private val calendar = MutableStateFlow(ActivityCalendar())
+    private val criteria = MutableStateFlow(ActivityQuery())
+    val query = criteria.asStateFlow()
+    private val pending = MutableStateFlow<ActivityFilters?>(null)
+    val filterDraft = pending.asStateFlow()
+
+    fun refreshDate() { calendar.value = ActivityCalendar() }
+
+    fun search(value: String) = criteria.update { it.copy(search = value) }
+
+    fun sort(order: ActivitySort) = criteria.update { it.copy(sort = order) }
+
+    fun editFilters(value: ActivityFilters?) { pending.value = value }
+
+    fun filter(value: ActivityFilters) {
+        if (!value.validAmounts || !value.validDates) return
+        criteria.update { it.copy(filters = value) }
+        pending.value = null
+    }
+
+    fun clearFilters() = criteria.update { ActivityQuery(sort = it.sort) }
 
     init { load() }
 
@@ -41,7 +68,18 @@ internal class FinanceViewModel(private val repository: TransactionRepository) :
         current.update { it.copy(loadFailed = false) }
         loading = viewModelScope.launch {
             try {
-                repository.observeOverview().collect { data -> current.update { it.copy(overview = data) } }
+                val index = combine(repository.observeOverview(), calendar) { data, day ->
+                    ActivityIndex(data, day)
+                }.flowOn(Dispatchers.Default)
+                combine(index, criteria) { snapshot, query -> snapshot to query }
+                    .collectLatest { (snapshot, query) ->
+                        val previous = current.value.results
+                        if (previous != null && query.search.isNotEmpty() && query.search != previous.query.search) {
+                            delay(120)
+                        }
+                        val results = withContext(Dispatchers.Default) { snapshot.run(query) }
+                        current.update { it.copy(overview = snapshot.data, results = results) }
+                    }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {

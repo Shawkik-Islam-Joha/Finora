@@ -12,18 +12,20 @@ data class Bdt(val poisha: Long) : Comparable<Bdt> {
     fun decimal(): String = BigDecimal.valueOf(poisha, 2).toPlainString()
 
     /** Taka sign, Bangladeshi digit grouping and two decimal places. */
-    fun format(): String {
-        val digits = decimal().removePrefix("-")
-        val whole = digits.substringBefore('.')
-        val grouped = if (whole.length <= 3) whole else {
-            val prefix = whole.dropLast(3).reversed().chunked(2).joinToString(",").reversed()
-            prefix + "," + whole.takeLast(3)
-        }
-        val sign = if (poisha < 0) "-" else ""
-        return sign + "৳" + grouped + "." + digits.substringAfter('.')
-    }
+    fun format(): String = formatPoisha(poisha.toBigInteger())
 
     companion object {
+        internal fun formatPoisha(poisha: java.math.BigInteger): String {
+            val digits = BigDecimal(poisha, 2).toPlainString().removePrefix("-")
+            val whole = digits.substringBefore('.')
+            val grouped = if (whole.length <= 3) whole else {
+                val prefix = whole.dropLast(3).reversed().chunked(2).joinToString(",").reversed()
+                prefix + "," + whole.takeLast(3)
+            }
+            val sign = if (poisha.signum() < 0) "-" else ""
+            return sign + "৳" + grouped + "." + digits.substringAfter('.')
+        }
+
         val ZERO = Bdt(0)
         private val plainAmount = Regex("""[+-]?[0-9]+(?:\.[0-9]{1,2})?""")
 

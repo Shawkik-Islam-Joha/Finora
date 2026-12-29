@@ -2,6 +2,7 @@ package com.shawkikjoha.finora.ui.transactions
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +31,7 @@ import java.time.format.FormatStyle
 @Composable
 internal fun FinanceRoute(
     repository: TransactionRepository,
+    activityList: LazyListState,
     home: Boolean,
     onActivity: () -> Unit,
     onAccounts: () -> Unit,
@@ -58,10 +60,9 @@ internal fun FinanceRoute(
                 TextButton(onClick = model::load) { Text(stringResource(R.string.retry_load)) }
             }
             data == null -> CircularProgressIndicator()
-            else -> key(home) {
-                OverviewList(data, home, state.saved, model::acknowledged, model::start, onActivity, onAccounts,
-                    snackbar, model::open)
-            }
+            home -> OverviewList(data, state.saved, model::acknowledged, model::start, onActivity, onAccounts,
+                snackbar, model::open)
+            else -> ActivityList(data, requireNotNull(state.results), state.saved, model, activityList, snackbar, onAccounts)
         }
     }
     if (data != null && state.draft != null) {
@@ -74,7 +75,6 @@ internal fun FinanceRoute(
 @Composable
 private fun OverviewList(
     data: FinanceOverview,
-    home: Boolean,
     saved: PostedTransaction?,
     acknowledged: () -> Unit,
     add: () -> Unit,
@@ -87,13 +87,9 @@ private fun OverviewList(
     val categories = remember(data.categories) { data.categories.associateBy { it.id } }
     val canPost = accounts.values.any { !it.archived }
     val list = rememberLazyListState()
-    // Wait for the committed version before scrolling an edited or backdated entry.
-    val index = remember(saved, data.history) {
-        if (saved == null) -1 else data.history.indexOf(saved)
-    }
-    LaunchedEffect(saved, index) {
-        if (index >= 0) {
-            list.scrollToItem(if (home) 0 else if (canPost) index else index + 1)
+    LaunchedEffect(saved, data.history) {
+        if (saved != null && saved in data.history) {
+            list.scrollToItem(0)
             acknowledged()
         }
     }
@@ -103,21 +99,10 @@ private fun OverviewList(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (home) {
-                item { Text(stringResource(R.string.overview), style = MaterialTheme.typography.headlineSmall) }
-                if (accounts.isNotEmpty()) item { Totals(data.accounts) }
-            }
-            if (!canPost) item {
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(if (accounts.isEmpty()) R.string.tx_setup else R.string.tx_restore))
-                        Button(onClick = onAccounts, modifier = Modifier.testTag("go-accounts")) {
-                            Text(stringResource(R.string.tx_open_accounts))
-                        }
-                    }
-                }
-            }
-            if (home) item {
+            item { Text(stringResource(R.string.overview), style = MaterialTheme.typography.headlineSmall) }
+            if (accounts.isNotEmpty()) item { Totals(data.accounts) }
+            if (!canPost) item { SetupCard(accounts.isEmpty(), onAccounts) }
+            item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.recent_activity), style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f))
@@ -127,8 +112,20 @@ private fun OverviewList(
             if (data.history.isEmpty()) item {
                 EmptyPanel(R.drawable.ic_activity, R.string.empty_activity, R.string.empty_activity_detail)
             }
-            items(if (home) data.history.take(3) else data.history, key = { it.entry.id }) { row ->
+            items(data.history.take(3), key = { it.entry.id }) { row ->
                 HistoryRow(row, accounts, row.entry.categoryId?.let { categories[it] }) { open(row) }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SetupCard(empty: Boolean, onAccounts: () -> Unit) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(if (empty) R.string.tx_setup else R.string.tx_restore))
+            Button(onClick = onAccounts, modifier = Modifier.testTag("go-accounts")) {
+                Text(stringResource(R.string.tx_open_accounts))
             }
         }
     }
@@ -158,7 +155,13 @@ internal fun TransactionKind.label() = when (this) {
 }
 
 @Composable
-private fun HistoryRow(posted: PostedTransaction, accounts: Map<String, Account>, category: Category?, open: () -> Unit) {
+internal fun HistoryRow(
+    posted: PostedTransaction,
+    accounts: Map<String, Account>,
+    category: Category?,
+    grouped: Boolean = false,
+    open: () -> Unit,
+) {
     val entry = posted.entry
     val source = accounts.getValue(entry.accountId)
     val target = entry.destinationAccountId?.let { accounts.getValue(it) }
@@ -166,8 +169,9 @@ private fun HistoryRow(posted: PostedTransaction, accounts: Map<String, Account>
     val headline = category?.name ?: kind
     val route = if (target == null) source.name else stringResource(R.string.tx_route, source.name, target.name)
     val archived = source.archived || target?.archived == true || category?.archived == true
-    val date = Instant.ofEpochMilli(entry.occurredAtMillis).atZone(ZoneId.systemDefault())
-        .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    val stamp = Instant.ofEpochMilli(entry.occurredAtMillis).atZone(ZoneId.systemDefault())
+    val date = stamp.format(if (grouped) DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+        else DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     val money = entry.amount.format()
     val amount = when (entry.kind) {
         TransactionKind.INCOME -> "+$money"

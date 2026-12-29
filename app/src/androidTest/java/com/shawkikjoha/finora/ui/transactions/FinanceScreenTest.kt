@@ -126,6 +126,7 @@ class FinanceScreenTest {
         assertEquals("income.salary", rows.last().entry.categoryId)
         assertEquals("Sample", rows.last().description)
         compose.onNodeWithTag("tx-amount-" + rows.first().entry.id, useUnmergedTree = true).assertTextEquals("−৳10.01")
+        compose.onNodeWithTag("finance-list").performScrollToNode(hasText("Salary"))
         compose.onNodeWithText("Salary").assertExists()
         tap("nav-accounts")
         total("account-total", "৳140.04")
@@ -272,5 +273,77 @@ class FinanceScreenTest {
         tap("cancel-tx")
         compose.onNodeWithText("Discard").performClick()
         assertEquals(listOf(newer), saved())
+    }
+
+    private fun activityWithHistory() {
+        runBlocking {
+            accounts.save(cash)
+            accounts.save(savings)
+            val time = System.currentTimeMillis() - 1000
+            transactions.create(LedgerEntry("fee", cash.id, TransactionKind.EXPENSE, Bdt(1050), time), "চা\nTea")
+            transactions.create(LedgerEntry("move", cash.id, TransactionKind.TRANSFER, Bdt(5000), time + 1, savings.id))
+        }
+        render()
+        tap("nav-activity")
+        waitFor(hasText("Matches · 2"))
+    }
+
+    @Test fun activitySearchSurvivesNavigationAndEditingRefreshesMatches() {
+        activityWithHistory()
+        compose.onNodeWithTag("activity-search").performTextReplacement("চা TEA")
+        waitFor(hasText("Matches · 1"))
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        tap("nav-home")
+        total("home-total", "৳89.50")
+        tap("nav-activity")
+        compose.onNodeWithTag("activity-search").assertTextContains("চা TEA")
+        compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-fee"))
+        tap("tx-fee")
+        tap("edit-tx")
+        compose.onNodeWithTag("tx-note").performScrollTo().performTextReplacement("Coffee")
+        tap("save-tx")
+        waitFor(hasText("No matching transactions"))
+        tap("reset-activity")
+        waitFor(hasText("Matches · 2"))
+        assertEquals("Coffee", saved().single { it.entry.id == "fee" }.description)
+    }
+
+    @Test fun activityFiltersValidateLimitsShowTransferTotalsAndClearIndividually() {
+        activityWithHistory()
+        val original = saved()
+        tap("activity-filters")
+        tap("filter-kind-TRANSFER")
+        compose.onNodeWithTag("filter-min").performScrollTo().performTextReplacement("৫০")
+        compose.onNodeWithTag("filter-max").performScrollTo().performTextReplacement("49")
+        compose.onNodeWithTag("apply-filters").assertIsNotEnabled()
+        compose.onNodeWithTag("filter-max").performTextReplacement("50")
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        tap("filter-account-save")
+        tap("apply-filters")
+        waitFor(hasText("Matches · 1"))
+        compose.onNodeWithTag("activity-summary").assertTextContains("৳50.00").assertTextContains("৳0.00")
+        tap("remove-kind")
+        compose.onNodeWithTag("remove-kind").assertDoesNotExist()
+        tap("clear-filters")
+        waitFor(hasText("Matches · 2"))
+        assertEquals(original, saved())
+    }
+
+    @Test fun activitySortReordersRowsAndCancelledChangesLeaveResultsAlone() {
+        activityWithHistory()
+        tap("activity-sort")
+        tap("sort-LOWEST")
+        waitFor(hasText("Lowest amount first"))
+        val fee = compose.onNodeWithTag("tx-fee").fetchSemanticsNode().boundsInRoot
+        val move = compose.onNodeWithTag("tx-move").fetchSemanticsNode().boundsInRoot
+        assertTrue(fee.top < move.top)
+        tap("activity-filters")
+        tap("filter-kind-INCOME")
+        tap("cancel-filters")
+        compose.onNodeWithTag("activity-summary").assertTextContains("Matches · 2")
+        compose.onNodeWithTag("activity-search").performTextReplacement("RESERVE")
+        waitFor(hasText("Matches · 1"))
+        tap("clear-search")
+        waitFor(hasText("Matches · 2"))
     }
 }

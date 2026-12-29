@@ -2,6 +2,7 @@ package com.shawkikjoha.finora.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -36,6 +37,7 @@ fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository, trans
     var selectedName by rememberSaveable { mutableStateOf(Destination.HOME.name) }
     var showCategories by rememberSaveable { mutableStateOf(false) }
     val selected = Destination.valueOf(selectedName)
+    val activityList = rememberLazyListState()
     BackHandler(enabled = selected != Destination.HOME) {
         if (showCategories) showCategories = false else selectedName = Destination.HOME.name
     }
@@ -84,6 +86,7 @@ fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository, trans
         if (selected == Destination.HOME || selected == Destination.ACTIVITY) {
             FinanceRoute(
                 repository = transactions,
+                activityList = activityList,
                 home = selected == Destination.HOME,
                 onActivity = { selectedName = Destination.ACTIVITY.name },
                 onAccounts = { selectedName = Destination.ACCOUNTS.name },

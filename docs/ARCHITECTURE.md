@@ -78,3 +78,13 @@ The editor holds a stable submission ID in a ViewModel, accepts Bengali or Latin
 
 ## Privacy
 No account or backend is required. System automatic backup is disabled and backup/extraction rules exclude application data. Manual backup and restore must be designed and tested before storing important financial data. Do not include real financial data in source control or test fixtures.
+
+## Activity search and filters
+
+Activity keeps the applied query and any uncommitted filter choices in the finance ViewModel. The app owns the list position across tab changes and configuration changes. Search text and filters are not persisted to Room. Home always uses the original unfiltered overview.
+
+- Search uses Unicode normalization, case folding, Bengali digit conversion and ungrouped amounts. All terms must match the same posting, possibly across fields. Account names on both sides of a transfer are included.
+- Selected accounts form a union, as do selected categories. Other conditions intersect. Account status and account ID must match the same participant. An archived reference is searchable. Transfers are neither categorized nor uncategorized.
+- Date limits are inclusive local days. Weeks start on the device locale’s first weekday. Rolling ranges include today. Chronological sorts group by date. Amount sorts span the full result set, breaking ties by newest posting time then descending ID.
+- Matching income minus expenses gives net cash flow. Each transfer contributes once to separate turnover, which can exceed a signed 64-bit balance. The totals card expands automatically for a filtered list.
+- Indexing, filtering and sorting run off the UI thread. The index belongs to a single committed overview and local calendar. Text is normalized on first search. A new snapshot or calendar change replaces the index. The list renders only visible rows.
