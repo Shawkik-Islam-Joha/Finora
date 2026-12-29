@@ -78,7 +78,7 @@ Open **Accounts → DPS and fixed deposits** with one active Deposit account per
 
 ## M4.5 Gold and precious metals
 
-Open **Accounts → Gold and precious metals**. Each acquisition creates one independently identifiable lot. Schema 5 adds `metal_details` linked to holdings and shared, indexed `metal_prices` through Room auto-migration 4 → 5. Existing holdings without metal details keep their original valuation path. No earlier entry is reclassified.
+Open **More → Gold and precious metals**. Each acquisition creates one independently identifiable lot. Schema 5 adds `metal_details` linked to holdings and shared, indexed `metal_prices` through Room auto-migration 4 → 5. Existing holdings without metal details keep their original valuation path. No earlier entry is reclassified.
 
 ### Weight and price
 

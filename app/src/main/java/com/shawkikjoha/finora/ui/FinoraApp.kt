@@ -146,14 +146,14 @@ private fun FinoraContent(
             when (selected) {
                 Destination.HOME, Destination.ACTIVITY, Destination.ACCOUNTS -> Unit
                 Destination.INSIGHTS -> EmptyPanel(R.drawable.ic_insights, R.string.empty_insights, R.string.empty_insights_detail)
-                Destination.MORE -> MoreScreen { showCategories = true }
+                Destination.MORE -> MoreScreen(transactions) { showCategories = true }
             }
         }
     }
 }
 
 @Composable
-private fun MoreScreen(onCategories: () -> Unit) {
+private fun MoreScreen(transactions: TransactionRepository, onCategories: () -> Unit) {
     Text(stringResource(R.string.more_heading), style = MaterialTheme.typography.headlineSmall)
     Card(onClick = onCategories, modifier = Modifier.fillMaxWidth()) {
         ListItem(
@@ -163,6 +163,20 @@ private fun MoreScreen(onCategories: () -> Unit) {
             trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
         )
+    }
+    var metals by rememberSaveable { mutableStateOf(false) }
+    Card(onClick = { metals = true }, modifier = Modifier.fillMaxWidth().testTag("metals")) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.metals_title)) },
+            supportingContent = { Text(stringResource(R.string.metals_detail)) },
+            leadingContent = { Icon(painterResource(R.drawable.ic_accounts), null) },
+            trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        )
+    }
+    if (metals) {
+        val app = LocalContext.current.applicationContext as com.shawkikjoha.finora.FinoraApplication
+        com.shawkikjoha.finora.ui.accounts.MetalScreen(app.metals, transactions) { metals = false }
     }
     EmptyPanel(R.drawable.ic_accounts, R.string.savings_assets, R.string.savings_assets_detail)
     EmptyPanel(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)

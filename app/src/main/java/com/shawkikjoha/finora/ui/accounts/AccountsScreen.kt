@@ -39,7 +39,6 @@ internal fun AccountsRoute(
     val model = viewModel<AccountsViewModel> { AccountsViewModel(repository) }
     var savings by rememberSaveable { mutableStateOf(false) }
     var goals by rememberSaveable { mutableStateOf(false) }
-    var metals by rememberSaveable { mutableStateOf(false) }
     var deposits by rememberSaveable { mutableStateOf(false) }
     val state by model.state.collectAsStateWithLifecycle()
     val data = state.overview
@@ -83,9 +82,6 @@ internal fun AccountsRoute(
                                 }
                                 OutlinedButton({ deposits = true }, Modifier.testTag("deposits")) {
                                     Text(stringResource(R.string.deposits_title))
-                                }
-                                OutlinedButton({ metals = true }, Modifier.testTag("metals")) {
-                                    Text(stringResource(R.string.metals_title))
                                 }
                                 FilledTonalButton({ goals = true }, Modifier.testTag("goals")) {
                                     Text(stringResource(R.string.financial_goals))
@@ -140,10 +136,6 @@ internal fun AccountsRoute(
         }
     }
 
-    if (metals) {
-        val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.shawkikjoha.finora.FinoraApplication
-        MetalScreen(app.metals, transactions) { metals = false }
-    }
     if (deposits) {
         val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.shawkikjoha.finora.FinoraApplication
         DepositScreen(app.deposits, transactions) { deposits = false }

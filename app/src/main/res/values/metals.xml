@@ -2,5 +2,6 @@
     <string name="metals_title">Gold and precious metals</string>
     <string name="metal_buy">Metal purchase</string>
     <string name="metal_sale">Metal sale</string>
-    <string name="metal_manage">Manage this posting in Accounts → Gold and precious metals.</string>
+    <string name="metal_manage">Manage this posting in More → Gold and precious metals.</string>
+    <string name="metals_detail">Track holdings, record sales and update local prices.</string>
 </resources>
