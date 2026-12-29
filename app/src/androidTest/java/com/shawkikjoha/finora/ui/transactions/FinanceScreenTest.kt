@@ -346,4 +346,105 @@ class FinanceScreenTest {
         tap("clear-search")
         waitFor(hasText("Matches · 2"))
     }
+
+    private fun openAccount(id: String) {
+        waitFor(hasTestTag("account-list"))
+        compose.onNodeWithTag("account-list").performScrollToNode(hasTestTag("account-$id"))
+        tap("account-$id")
+        waitFor(hasTestTag("detail-balance"))
+    }
+
+    private fun viewHistory() {
+        compose.onNodeWithTag("account-details").performScrollToNode(hasTestTag("account-history"))
+        tap("account-history")
+        waitFor(hasTestTag("activity-search"))
+    }
+
+    @Test fun accountQuickActionsPrefillTheSourceAndSaveOnlyOnce() {
+        render(cash, savings)
+        tap("nav-accounts")
+        openAccount("cash")
+        for (kind in listOf("INCOME", "TRANSFER", "EXPENSE")) {
+            tap("quick-$kind")
+            compose.onNodeWithTag("kind-$kind").assertIsSelected()
+            compose.onNodeWithTag("tx-source").assertTextContains("Cash", substring = true)
+            if (kind != "EXPENSE") tap("cancel-tx")
+        }
+        compose.onNodeWithTag("tx-amount").performTextReplacement("১২.২৫")
+        tap("save-tx")
+        total("detail-balance", "৳87.75")
+        assertEquals("cash", saved().single().entry.accountId)
+        tap("account-back")
+        total("account-total", "৳87.75")
+    }
+
+    @Test fun accountHistoryKeepsRunningBalancesAndDoesNotReplaceActivitySearch() {
+        activityWithHistory()
+        compose.onNodeWithTag("activity-search").performTextReplacement("Tea")
+        waitFor(hasText("Matches · 1"))
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        tap("nav-accounts")
+        openAccount("cash")
+        total("detail-balance", "৳39.50")
+        compose.onNodeWithTag("account-details").performScrollToNode(hasTestTag("detail-out"))
+        compose.onNodeWithTag("detail-out").assertTextEquals("৳50.00")
+        compose.onNodeWithTag("detail-expenses").assertTextEquals("৳10.50")
+        viewHistory()
+        waitFor(hasText("Matches · 2"))
+        tap("activity-filters")
+        compose.onNodeWithTag("filter-account-save").assertDoesNotExist()
+        tap("filter-kind-TRANSFER")
+        tap("apply-filters")
+        waitFor(hasText("Matches · 1"))
+        compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-move"))
+        compose.onNodeWithTag("tx-move").assertTextContains("Transfer out").assertTextContains("−৳50.00")
+            .assertTextContains("Balance after · ৳39.50")
+        tap("tx-move")
+        compose.onNodeWithTag("edit-tx").assertExists()
+        tap("close-tx")
+        tap("account-back")
+        tap("account-back")
+        tap("nav-activity")
+        compose.onNodeWithTag("activity-search").assertTextContains("Tea")
+        waitFor(hasText("Matches · 1"))
+    }
+
+    @Test fun archivedDestinationShowsIncomingTransferAndCannotPostOrRestoreOnTap() {
+        activityWithHistory()
+        runBlocking { accounts.setArchived(savings, true) }
+        tap("nav-accounts")
+        waitFor(hasText("Archived · 1"))
+        tap("archived-filter")
+        openAccount("save")
+        total("detail-balance", "৳50.00")
+        compose.onNodeWithTag("quick-TRANSFER").assertDoesNotExist()
+        compose.onNodeWithTag("confirm-status").assertDoesNotExist()
+        viewHistory()
+        waitFor(hasText("Matches · 1"))
+        compose.onNodeWithTag("tx-move").assertTextContains("Transfer in").assertTextContains("+৳50.00")
+            .assertTextContains("Balance after · ৳50.00")
+        compose.onNodeWithTag("add-tx").assertDoesNotExist()
+        compose.onNodeWithTag("activity-search").performTextReplacement("Tea")
+        waitFor(hasText("No matching transactions"))
+        tap("reset-activity")
+        waitFor(hasText("Matches · 1"))
+        assertTrue(runBlocking { accounts.observe().first().rows.single { it.account.id == "save" }.account.archived })
+    }
+
+    @Test fun hidingZeroBalanceAccountsKeepsCountsAndProvidesRecovery() {
+        render(savings)
+        tap("nav-accounts")
+        waitFor(hasText("Active · 1"))
+        tap("organize-accounts")
+        tap("hide-zero")
+        waitFor(hasTestTag("show-zero"))
+        compose.onNodeWithTag("account-save").assertDoesNotExist()
+        compose.onNodeWithTag("active-filter").assertTextContains("Active · 1")
+        tap("show-zero")
+        tap("organize-accounts")
+        tap("group-accounts")
+        waitFor(hasTestTag("group-SAVINGS"))
+        compose.onNodeWithTag("account-save").assertExists()
+        total("account-total", "৳0.00")
+    }
 }

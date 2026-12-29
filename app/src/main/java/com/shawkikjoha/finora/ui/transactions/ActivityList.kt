@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
+import com.shawkikjoha.finora.ui.accounts.AccountHistory
 import com.shawkikjoha.finora.ui.components.*
 import com.shawkikjoha.finora.ui.theme.LocalFinanceColors
 import com.shawkikjoha.finora.ui.theme.onSurfaceOf
@@ -39,12 +40,15 @@ internal fun ActivityList(
     list: LazyListState,
     snackbar: SnackbarHostState,
     onAccounts: () -> Unit,
+    controls: HistoryControls = model.activity,
+    history: AccountHistory? = null,
 ) {
     val accounts = remember(data.accounts) { data.accounts.rows.associate { it.account.id to it.account } }
     val categories = remember(data.categories) { data.categories.associateBy { it.id } }
-    val canPost = accounts.values.any { !it.archived }
-    val query by model.query.collectAsStateWithLifecycle()
-    val draft by model.filterDraft.collectAsStateWithLifecycle()
+    val canPost = history == null && accounts.values.any { !it.archived }
+    val setup = history == null && !canPost
+    val query by controls.query.collectAsStateWithLifecycle()
+    val draft by controls.filterDraft.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     LifecycleResumeEffect(model) {
         model.refreshDate()
@@ -66,7 +70,7 @@ internal fun ActivityList(
         }
         if (saved != null && saved in data.history) {
             val index = results.rows.indexOf(saved)
-            if (index >= 0) list.scrollToItem(index + 1 + if (canPost) 0 else 1)
+            if (index >= 0) list.scrollToItem(index + 1 + if (setup) 1 else 0)
             model.acknowledged()
         }
     }
@@ -76,22 +80,22 @@ internal fun ActivityList(
         model.start()
     }, snackbar) {
         Column(Modifier.fillMaxSize()) {
-            ActivityToolbar(query, model)
+            ActivityToolbar(query, controls)
             if (query.filters.active) {
-                ActiveFilters(query.filters, accounts, categories, model::filter, model::clearFilters)
+                ActiveFilters(query.filters, accounts, categories, controls::filter, controls::clearFilters)
             }
             LazyColumn(
                 state = list, modifier = Modifier.fillMaxWidth().weight(1f).testTag("finance-list"),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (!canPost) item { SetupCard(accounts.isEmpty(), onAccounts) }
+                if (setup) item { SetupCard(accounts.isEmpty(), onAccounts) }
                 if (results.rows.isEmpty()) {
                     item {
                         if (results.query.filtered) {
                             EmptyPanel(R.drawable.ic_activity_search, R.string.activity_no_results,
                                 R.string.activity_no_results_help)
-                            TextButton(model::clearFilters, modifier = Modifier.testTag("reset-activity")) {
+                            TextButton(controls::clearFilters, modifier = Modifier.testTag("reset-activity")) {
                                 Text(stringResource(R.string.activity_clear))
                             }
                         } else EmptyPanel(R.drawable.ic_activity, R.string.empty_activity, R.string.empty_activity_detail)
@@ -104,7 +108,7 @@ internal fun ActivityList(
                                 DayHeading(day, results.calendar.today, totals)
                             }
                             HistoryRow(row, accounts, row.entry.categoryId?.let { categories[it] },
-                                grouped = results.days.isNotEmpty()) {
+                                grouped = results.days.isNotEmpty(), history = history) {
                                 focus.clearFocus()
                                 model.open(row)
                             }
@@ -114,11 +118,11 @@ internal fun ActivityList(
             }
         }
     }
-    draft?.let { ActivityFilterDialog(data, it, model::editFilters, model::filter) }
+    draft?.let { ActivityFilterDialog(data, it, controls::editFilters, controls::filter, history == null) }
 }
 
 @Composable
-private fun ActivityToolbar(query: ActivityQuery, model: FinanceViewModel) {
+private fun ActivityToolbar(query: ActivityQuery, model: HistoryControls) {
     var sorting by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 4.dp),

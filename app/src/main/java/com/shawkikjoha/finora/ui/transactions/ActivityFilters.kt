@@ -84,6 +84,7 @@ internal fun ActivityFilterDialog(
     f: ActivityFilters,
     update: (ActivityFilters?) -> Unit,
     apply: (ActivityFilters) -> Unit,
+    showAccounts: Boolean,
 ) {
     val close = { update(null) }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -128,18 +129,20 @@ internal fun ActivityFilterDialog(
                     LimitField(R.string.activity_minimum, "min", f.minimum, !f.validAmounts) { update(f.copy(minimum = it)) }
                     LimitField(R.string.activity_maximum, "max", f.maximum, !f.validAmounts) { update(f.copy(maximum = it)) }
                     if (!f.validAmounts) Text(stringResource(R.string.activity_amount_error), color = MaterialTheme.colorScheme.error)
-                    Options(R.string.nav_accounts) {
-                        AccountScope.entries.forEach { scope ->
-                            Option(stringResource(scope.label()), "scope-" + scope.name, f.accountScope == scope) {
-                                update(f.copy(accountScope = scope))
+                    if (showAccounts) {
+                        Options(R.string.nav_accounts) {
+                            AccountScope.entries.forEach { scope ->
+                                Option(stringResource(scope.label()), "scope-" + scope.name, f.accountScope == scope) {
+                                    update(f.copy(accountScope = scope))
+                                }
                             }
                         }
-                    }
-                    Options {
-                        data.accounts.rows.forEach { row ->
-                            val account = row.account
-                            Option(markedName(account.name, account.archived), "account-" + account.id, account.id in f.accounts) {
-                                update(f.copy(accounts = f.accounts.toggle(account.id)))
+                        Options {
+                            data.accounts.rows.forEach { row ->
+                                val account = row.account
+                                Option(markedName(account.name, account.archived), "account-" + account.id, account.id in f.accounts) {
+                                    update(f.copy(accounts = f.accounts.toggle(account.id)))
+                                }
                             }
                         }
                     }

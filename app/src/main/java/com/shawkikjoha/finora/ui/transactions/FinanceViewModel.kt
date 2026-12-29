@@ -35,17 +35,11 @@ internal data class FinanceState(
     val editing: PostedTransaction? get() = selected?.takeIf { it.entry.id == draft?.id }
 }
 
-internal class FinanceViewModel(private val repository: TransactionRepository) : ViewModel() {
-    private val current = MutableStateFlow(FinanceState())
-    val state = current.asStateFlow()
-    private var loading: Job? = null
-    private val calendar = MutableStateFlow(ActivityCalendar())
+internal class HistoryControls {
     private val criteria = MutableStateFlow(ActivityQuery())
     val query = criteria.asStateFlow()
     private val pending = MutableStateFlow<ActivityFilters?>(null)
     val filterDraft = pending.asStateFlow()
-
-    fun refreshDate() { calendar.value = ActivityCalendar() }
 
     fun search(value: String) = criteria.update { it.copy(search = value) }
 
@@ -61,6 +55,21 @@ internal class FinanceViewModel(private val repository: TransactionRepository) :
 
     fun clearFilters() = criteria.update { ActivityQuery(sort = it.sort) }
 
+    fun reset() {
+        pending.value = null
+        criteria.value = ActivityQuery()
+    }
+}
+
+internal class FinanceViewModel(private val repository: TransactionRepository) : ViewModel() {
+    private val current = MutableStateFlow(FinanceState())
+    val state = current.asStateFlow()
+    private var loading: Job? = null
+    private val calendar = MutableStateFlow(ActivityCalendar())
+    val activity = HistoryControls()
+
+    fun refreshDate() { calendar.value = ActivityCalendar() }
+
     init { load() }
 
     fun load() {
@@ -71,7 +80,7 @@ internal class FinanceViewModel(private val repository: TransactionRepository) :
                 val index = combine(repository.observeOverview(), calendar) { data, day ->
                     ActivityIndex(data, day)
                 }.flowOn(Dispatchers.Default)
-                combine(index, criteria) { snapshot, query -> snapshot to query }
+                combine(index, activity.query) { snapshot, query -> snapshot to query }
                     .collectLatest { (snapshot, query) ->
                         val previous = current.value.results
                         if (previous != null && query.search.isNotEmpty() && query.search != previous.query.search) {
@@ -99,6 +108,13 @@ internal class FinanceViewModel(private val repository: TransactionRepository) :
         val active = rows.filterNot { it.account.archived }
         if (active.isEmpty() || current.value.selected != null) return
         begin(TransactionDraft(source = active.singleOrNull()?.account?.id))
+    }
+
+    fun startFor(accountId: String, kind: TransactionKind) {
+        val state = current.value
+        val rows = state.overview?.accounts?.rows ?: return
+        if (state.selected != null || rows.none { it.account.id == accountId && !it.account.archived }) return
+        begin(TransactionDraft(source = accountId, kind = kind))
     }
 
     fun edit(duplicate: Boolean) {

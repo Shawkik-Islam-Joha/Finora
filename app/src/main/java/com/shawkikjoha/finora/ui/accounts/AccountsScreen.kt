@@ -2,7 +2,7 @@ package com.shawkikjoha.finora.ui.accounts
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,12 +21,17 @@ import com.shawkikjoha.finora.domain.AccountOverview
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.AccountType
 import com.shawkikjoha.finora.domain.Bdt
+import com.shawkikjoha.finora.domain.TransactionRepository
 import com.shawkikjoha.finora.ui.components.*
 import com.shawkikjoha.finora.ui.theme.*
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AccountsRoute(repository: AccountRepository, modifier: Modifier = Modifier) {
+internal fun AccountsRoute(
+    repository: AccountRepository,
+    transactions: TransactionRepository,
+    modifier: Modifier = Modifier,
+) {
     val model = viewModel<AccountsViewModel> { AccountsViewModel(repository) }
     val state by model.state.collectAsStateWithLifecycle()
     val data = state.overview
@@ -40,33 +45,59 @@ internal fun AccountsRoute(repository: AccountRepository, modifier: Modifier = M
             data == null -> CircularProgressIndicator()
             data.rows.isEmpty() -> EmptyAccounts { model.edit(null) }
             else -> {
-                val rows = data.rows.filter { it.account.archived == state.archived }
+                val rows = remember(data.rows, state.options, state.archived) {
+                    state.options.rows(data.rows, state.archived)
+                }
+                val archivedCount = data.rows.count { it.account.archived }
+                val activeCount = data.rows.size - archivedCount
                 ActionList(R.string.add_account, "add-account", true, { model.edit(null) }, snackbar) {
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().testTag("account-list"),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         item { Overview(data) }
                         item {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilterChip(
                                     selected = !state.archived, onClick = { model.showArchived(false) },
-                                    label = { Text(stringResource(R.string.active_accounts)) },
+                                    label = { Text(stringResource(R.string.account_count,
+                                        stringResource(R.string.active_accounts), activeCount)) },
+                                    modifier = Modifier.testTag("active-filter"),
                                 )
                                 FilterChip(
                                     selected = state.archived, onClick = { model.showArchived(true) },
-                                    label = { Text(stringResource(R.string.archived_accounts)) },
+                                    label = { Text(stringResource(R.string.account_count,
+                                        stringResource(R.string.archived_accounts), archivedCount)) },
                                     modifier = Modifier.testTag("archived-filter"),
                                 )
+                                OrganizeMenu(state.options, model::organize)
                             }
                         }
                         if (rows.isEmpty()) item {
-                            EmptyPanel(R.drawable.ic_account_wallet,
-                                if (state.archived) R.string.no_archived else R.string.no_active)
+                            if ((if (state.archived) archivedCount else activeCount) > 0) {
+                                Column {
+                                    Text(stringResource(R.string.account_zeros_hidden))
+                                    TextButton({ model.organize(state.options.copy(hideZero = false)) },
+                                        modifier = Modifier.testTag("show-zero")) {
+                                        Text(stringResource(R.string.account_show_zero))
+                                    }
+                                }
+                            } else {
+                                EmptyPanel(R.drawable.ic_account_wallet,
+                                    if (state.archived) R.string.no_archived else R.string.no_active)
+                            }
                         }
-                        items(rows, key = { it.account.id }) { row ->
-                            AccountCard(row, { model.confirmArchive(row.account) }, { model.edit(row.account) })
+                        itemsIndexed(rows, key = { _, row -> row.account.id }) { index, row ->
+                            Column {
+                                if (state.options.group && rows.getOrNull(index - 1)?.account?.type != row.account.type) {
+                                    Text(stringResource(row.account.type.style().label),
+                                        Modifier.padding(vertical = 8.dp).testTag("group-" + row.account.type.name),
+                                        style = MaterialTheme.typography.titleMedium)
+                                }
+                                AccountCard(row, { model.open(row.account) },
+                                    { model.confirmArchive(row.account) }, { model.edit(row.account) })
+                            }
                         }
                     }
                 }
@@ -74,6 +105,9 @@ internal fun AccountsRoute(repository: AccountRepository, modifier: Modifier = M
         }
     }
 
+    state.detailsId?.let { id ->
+        AccountDetails(id, transactions, model)
+    }
     state.editor?.let {
         AccountEditor(it, state.issue, state.saving, model::change, model::dismiss, model::submit)
     }
@@ -146,7 +180,7 @@ private fun Overview(data: AccountOverview) {
 }
 
 @Composable
-private fun AccountCard(row: AccountBalance, changeStatus: () -> Unit, edit: () -> Unit) {
+private fun AccountCard(row: AccountBalance, open: () -> Unit, changeStatus: () -> Unit, edit: () -> Unit) {
     val account = row.account
     var expanded by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -157,9 +191,8 @@ private fun AccountCard(row: AccountBalance, changeStatus: () -> Unit, edit: () 
         account.type == AccountType.SAVINGS || account.type == AccountType.DEPOSIT -> palette.savings
         else -> colors.onSurface
     }
-    // Until account details arrive, archived cards open the menu, never a restore dialog.
     Card(
-        onClick = { if (account.archived) expanded = true else edit() },
+        onClick = open,
         modifier = Modifier.fillMaxWidth().testTag("account-" + account.id),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = surface),
@@ -194,6 +227,54 @@ private fun AccountCard(row: AccountBalance, changeStatus: () -> Unit, edit: () 
                         onClick = { expanded = false; changeStatus() })
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun OrganizeMenu(options: AccountOptions, change: (AccountOptions) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.testTag("organize-accounts")) {
+            Icon(painterResource(R.drawable.ic_activity_sort), stringResource(R.string.account_options),
+                tint = if (options == AccountOptions()) LocalContentColor.current else MaterialTheme.colorScheme.primary)
+        }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+            AccountOrder.entries.forEach { order ->
+                val label = when (order) {
+                    AccountOrder.NAME -> R.string.account_name_order
+                    AccountOrder.HIGH -> R.string.account_high
+                    AccountOrder.LOW -> R.string.account_low
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    leadingIcon = { RadioButton(selected = order == options.order, onClick = null) },
+                    modifier = Modifier.testTag("order-" + order.name),
+                    onClick = {
+                        change(options.copy(order = order))
+                        expanded = false
+                    },
+                )
+            }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.account_group)) },
+                leadingIcon = { Checkbox(checked = options.group, onCheckedChange = null) },
+                modifier = Modifier.testTag("group-accounts"),
+                onClick = {
+                    change(options.copy(group = !options.group))
+                    expanded = false
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.account_hide_zero)) },
+                leadingIcon = { Checkbox(checked = options.hideZero, onCheckedChange = null) },
+                modifier = Modifier.testTag("hide-zero"),
+                onClick = {
+                    change(options.copy(hideZero = !options.hideZero))
+                    expanded = false
+                },
+            )
         }
     }
 }

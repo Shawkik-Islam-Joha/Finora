@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
+import com.shawkikjoha.finora.ui.accounts.AccountHistory
 import com.shawkikjoha.finora.ui.categories.symbol
 import com.shawkikjoha.finora.ui.components.*
 import com.shawkikjoha.finora.ui.theme.*
@@ -36,6 +37,19 @@ internal fun FinanceRoute(
     onActivity: () -> Unit,
     onAccounts: () -> Unit,
     modifier: Modifier = Modifier,
+) {
+    FinanceHost(repository, modifier) { data, state, model, snackbar ->
+        if (home) OverviewList(data, state.saved, model::acknowledged, model::start, onActivity, onAccounts,
+            snackbar, model::open)
+        else ActivityList(data, requireNotNull(state.results), state.saved, model, activityList, snackbar, onAccounts)
+    }
+}
+
+@Composable
+internal fun FinanceHost(
+    repository: TransactionRepository,
+    modifier: Modifier,
+    content: @Composable (FinanceOverview, FinanceState, FinanceViewModel, SnackbarHostState) -> Unit,
 ) {
     val model = viewModel<FinanceViewModel> { FinanceViewModel(repository) }
     val state by model.state.collectAsStateWithLifecycle()
@@ -60,9 +74,7 @@ internal fun FinanceRoute(
                 TextButton(onClick = model::load) { Text(stringResource(R.string.retry_load)) }
             }
             data == null -> CircularProgressIndicator()
-            home -> OverviewList(data, state.saved, model::acknowledged, model::start, onActivity, onAccounts,
-                snackbar, model::open)
-            else -> ActivityList(data, requireNotNull(state.results), state.saved, model, activityList, snackbar, onAccounts)
+            else -> content(data, state, model, snackbar)
         }
     }
     if (data != null && state.draft != null) {
@@ -160,13 +172,18 @@ internal fun HistoryRow(
     accounts: Map<String, Account>,
     category: Category?,
     grouped: Boolean = false,
+    history: AccountHistory? = null,
+    showBalance: Boolean = grouped,
     open: () -> Unit,
 ) {
     val entry = posted.entry
     val source = accounts.getValue(entry.accountId)
     val target = entry.destinationAccountId?.let { accounts.getValue(it) }
     val kind = stringResource(entry.kind.label())
-    val headline = category?.name ?: kind
+    val incoming = entry.destinationAccountId == history?.account?.id
+    val headline = if (target != null && history != null) {
+        stringResource(if (incoming) R.string.account_transfer_in else R.string.account_transfer_out)
+    } else category?.name ?: kind
     val route = if (target == null) source.name else stringResource(R.string.tx_route, source.name, target.name)
     val archived = source.archived || target?.archived == true || category?.archived == true
     val stamp = Instant.ofEpochMilli(entry.occurredAtMillis).atZone(ZoneId.systemDefault())
@@ -176,7 +193,11 @@ internal fun HistoryRow(
     val amount = when (entry.kind) {
         TransactionKind.INCOME -> "+$money"
         TransactionKind.EXPENSE -> "−$money"
-        TransactionKind.TRANSFER -> money
+        TransactionKind.TRANSFER -> when {
+            history == null -> money
+            incoming -> "+$money"
+            else -> "−$money"
+        }
     }
     val colors = MaterialTheme.colorScheme
     val accent = category?.colorArgb
@@ -205,6 +226,11 @@ internal fun HistoryRow(
                 Text(route, style = MaterialTheme.typography.bodyMedium)
                 posted.description?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                if (history != null && showBalance) {
+                    Text(stringResource(R.string.account_balance_after,
+                        Bdt.formatPoisha(history.balances.getValue(entry.id))),
+                        style = MaterialTheme.typography.labelMedium, modifier = Modifier.testTag("after-" + entry.id))
                 }
                 val details = listOfNotNull(date, if (category != null) kind else null,
                     if (archived) stringResource(R.string.archived_accounts) else null)

@@ -88,3 +88,12 @@ Activity keeps the applied query and any uncommitted filter choices in the finan
 - Date limits are inclusive local days. Weeks start on the device locale’s first weekday. Rolling ranges include today. Chronological sorts group by date. Amount sorts span the full result set, breaking ties by newest posting time then descending ID.
 - Matching income minus expenses gives net cash flow. Each transfer contributes once to separate turnover, which can exceed a signed 64-bit balance. The totals card expands automatically for a filtered list.
 - Indexing, filtering and sorting run off the UI thread. The index belongs to a single committed overview and local calendar. Text is normalized on first search. A new snapshot or calendar change replaces the index. The list renders only visible rows.
+
+## Account details and history
+
+Both active and archived cards open details. Edit and status changes have explicit controls. Archive and restore always require confirmation. Active accounts can start an income, expense or transfer draft with the selected account prefilled. The repository checks archive status again at commit.
+
+- Details use the account and postings from one committed finance overview. Each transfer is outgoing on its source and incoming on its destination. Separate totals preserve the distinction between transfers and cash flow.
+- Running balances use the opening amount and every posting in ascending time and ID order. They use wide integer poisha because a historical balance or total transfer volume can exceed the final balance storage range. Filtering leaves each posting’s original balance intact. Amount sorts omit the running balance.
+- Account history restricts the source rows before applying its own search and filters. Clearing filters stays within that account. The main Activity query remains independent. Tapping a posting opens the shared transaction details.
+- Sort by name or balance, optionally within account type. Hiding zeros only affects visible rows. Counts and total funds include hidden accounts. These display options last for the current app session.

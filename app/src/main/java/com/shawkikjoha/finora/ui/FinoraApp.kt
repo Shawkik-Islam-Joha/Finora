@@ -95,7 +95,7 @@ fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository, trans
             return@Scaffold
         }
         if (selected == Destination.ACCOUNTS) {
-            AccountsRoute(accounts, Modifier.fillMaxSize().padding(insets))
+            AccountsRoute(accounts, transactions, Modifier.fillMaxSize().padding(insets))
             return@Scaffold
         }
         Column(
