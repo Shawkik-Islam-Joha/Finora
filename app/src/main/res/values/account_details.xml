@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_details">Account details</string>
+    <string name="account_history">Account history</string>
+    <string name="account_current">Current balance</string>
+    <string name="account_transfer_in">Transfer in</string>
+    <string name="account_transfer_out">Transfer out</string>
+    <string name="account_received">Transfers in</string>
+    <string name="account_sent">Transfers out</string>
+    <string name="account_balance_after">Balance after · %1$s</string>
+    <string name="account_notes_heading">Notes</string>
+    <string name="account_add_income">Add income</string>
+    <string name="account_add_expense">Add expense</string>
+    <string name="account_transfer">Transfer money</string>
+    <string name="account_view_history">View history</string>
+    <string name="account_count">%1$s · %2$d</string>
+    <string name="account_options">Organize accounts</string>
+    <string name="account_name_order">Name (A–Z)</string>
+    <string name="account_high">Highest balance first</string>
+    <string name="account_low">Lowest balance first</string>
+    <string name="account_group">Group by type</string>
+    <string name="account_hide_zero">Hide zero balances</string>
+    <string name="account_zeros_hidden">All accounts here have a zero balance.</string>
+    <string name="account_show_zero">Show zero balances</string>
+    <string name="account_archived_hint">Restore this account to edit it or record new transactions.</string>
+    <string name="account_back">Back to accounts</string>
+    <string name="account_back_details">Back to account details</string>
+</resources>

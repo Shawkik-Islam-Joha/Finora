@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.categories
 
+import com.shawkikjoha.finora.ui.theme.onSurfaceOf
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,6 +9,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.shawkikjoha.finora.domain.TransactionRepository
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,11 +24,14 @@ import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.Category
 import com.shawkikjoha.finora.domain.CategoryKind
 import com.shawkikjoha.finora.domain.CategoryRepository
+import com.shawkikjoha.finora.ui.components.*
 
 @Composable
-internal fun CategoriesRoute(repository: CategoryRepository, modifier: Modifier = Modifier) {
+internal fun CategoriesRoute(repository: CategoryRepository, transactions: TransactionRepository, modifier: Modifier = Modifier) {
     val model = viewModel<CategoriesViewModel> { CategoriesViewModel(repository) }
     val state by model.state.collectAsStateWithLifecycle()
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    selected?.let { CategoryHistory(it, transactions) { selected = null } }
     val data = state.rows
     Box(modifier, contentAlignment = Alignment.Center) {
         when {
@@ -35,7 +41,7 @@ internal fun CategoriesRoute(repository: CategoryRepository, modifier: Modifier 
             }
             data == null -> CircularProgressIndicator()
             else -> CategoryList(
-                state, data.filter { it.kind == state.kind && it.archived == state.archived }, model,
+                state, data.filter { it.kind == state.kind && it.archived == state.archived }, model, { selected = it },
             )
         }
     }
@@ -46,8 +52,9 @@ internal fun CategoriesRoute(repository: CategoryRepository, modifier: Modifier 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CategoryList(state: CategoriesState, rows: List<Category>, model: CategoriesViewModel) {
-    Box(Modifier.fillMaxSize()) {
+private fun CategoryList(state: CategoriesState, rows: List<Category>, model: CategoriesViewModel, history: (String) -> Unit) {
+    val snackbar = rememberSaveFeedback(model.feedback)
+    ActionList(R.string.add_category, "add-category", !state.archived, { model.edit(null) }, snackbar) { endSpace ->
         Column {
             FlowRow(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -85,15 +92,16 @@ private fun CategoryList(state: CategoriesState, rows: List<Category>, model: Ca
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().testTag("category-list"),
-                    contentPadding = PaddingValues(bottom = 96.dp),
+                    contentPadding = PaddingValues(bottom = 12.dp + endSpace),
                 ) {
                     if (rows.isEmpty()) item {
                         val message = if (state.archived) R.string.category_empty_archive else R.string.category_empty
-                        Text(stringResource(message), Modifier.padding(24.dp))
+                        Box(Modifier.padding(16.dp)) { EmptyPanel(R.drawable.ic_category_tag, message) }
                     }
                     items(rows, key = { it.id }) { category ->
                         CategoryRow(
                             category,
+                            history = { history(category.id) },
                             edit = { model.edit(category) },
                             archive = { model.show(CategoryAction.Archive(category)) },
                         )
@@ -101,19 +109,11 @@ private fun CategoryList(state: CategoriesState, rows: List<Category>, model: Ca
                 }
             }
         }
-        if (!state.archived) {
-            ExtendedFloatingActionButton(
-                onClick = { model.edit(null) },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("add-category"),
-                icon = { Icon(painterResource(R.drawable.ic_account_plus), null) },
-                text = { Text(stringResource(R.string.add_category)) },
-            )
-        }
     }
 }
 
 @Composable
-private fun CategoryRow(category: Category, edit: () -> Unit, archive: () -> Unit) {
+private fun CategoryRow(category: Category, history: () -> Unit, edit: () -> Unit, archive: () -> Unit) {
     val action = if (category.archived) R.string.category_restore_action else R.string.category_archive_action
     val icon = if (category.archived) R.drawable.ic_category_restore else R.drawable.ic_category_archive
     ListItem(
@@ -122,19 +122,27 @@ private fun CategoryRow(category: Category, edit: () -> Unit, archive: () -> Uni
             onClick = if (category.archived) archive else edit,
         ),
         headlineContent = { Text(category.name) },
-        leadingContent = {
-            Surface(
-                shape = CircleShape,
-                color = category.colorArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.primaryContainer,
-                contentColor = if (category.colorArgb == null) MaterialTheme.colorScheme.onPrimaryContainer else Color.White,
-            ) {
-                Icon(painterResource(category.symbol().icon), null, Modifier.padding(10.dp))
-            }
-        },
+        leadingContent = { CategoryAvatar(category) },
         trailingContent = {
-            IconButton(onClick = archive) {
-                Icon(painterResource(icon), stringResource(action, category.name))
+            Row {
+                IconButton(onClick = history, modifier = Modifier.testTag("category-history-" + category.id)) {
+                    Icon(painterResource(R.drawable.ic_activity), stringResource(R.string.category_history, category.name))
+                }
+                IconButton(onClick = archive) {
+                    Icon(painterResource(icon), stringResource(action, category.name))
+                }
             }
         },
     )
+}
+
+@Composable
+internal fun CategoryAvatar(category: Category) {
+    Surface(
+        shape = CircleShape,
+        color = category.colorArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.primaryContainer,
+        contentColor = if (category.colorArgb == null) MaterialTheme.colorScheme.onPrimaryContainer else Color.White.onSurfaceOf(Color(category.colorArgb)),
+    ) {
+        Icon(painterResource(category.symbol().icon), null, Modifier.padding(10.dp))
+    }
 }

@@ -2,6 +2,7 @@ package com.shawkikjoha.finora.ui.categories
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.Category
 import com.shawkikjoha.finora.domain.CategoryException
 import com.shawkikjoha.finora.domain.CategoryIssue
@@ -10,7 +11,9 @@ import com.shawkikjoha.finora.domain.CategoryRepository
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,6 +37,8 @@ internal data class CategoriesState(
 internal class CategoriesViewModel(private val repository: CategoryRepository) : ViewModel() {
     private val current = MutableStateFlow(CategoriesState())
     val state = current.asStateFlow()
+    private val messages = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val feedback = messages.asSharedFlow()
     private var loading: Job? = null
 
     init { load() }
@@ -85,6 +90,11 @@ internal class CategoriesViewModel(private val repository: CategoryRepository) :
                 }
                 val saved = (action as? CategoryAction.Edit)?.draft?.normalized()
                 current.update { it.copy(saving = false, action = null, reveal = saved) }
+                messages.tryEmit(when (action) {
+                    is CategoryAction.Edit -> R.string.category_saved
+                    is CategoryAction.Archive -> if (action.category.archived) R.string.category_restored
+                        else R.string.category_archived
+                })
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

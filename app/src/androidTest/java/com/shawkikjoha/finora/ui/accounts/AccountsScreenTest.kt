@@ -8,6 +8,7 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.data.repository.RoomAccountRepository
+import com.shawkikjoha.finora.data.repository.RoomTransactionRepository
 import com.shawkikjoha.finora.domain.AccountType
 import com.shawkikjoha.finora.domain.Bdt
 import com.shawkikjoha.finora.ui.theme.FinoraTheme
@@ -26,10 +27,11 @@ class AccountsScreenTest {
         InstrumentationRegistry.getInstrumentation().targetContext, FinoraDatabase::class.java,
     ).build()
     private val repository = RoomAccountRepository(db)
+    private val transactions = RoomTransactionRepository(db)
 
     @Before fun render() {
         compose.setContent {
-            FinoraTheme { AccountsRoute(repository, Modifier.fillMaxSize()) }
+            FinoraTheme { AccountsRoute(repository, transactions, Modifier.fillMaxSize()) }
         }
         waitFor(hasText("Add account"))
         compose.onNodeWithText("Add account").performClick()
@@ -63,19 +65,41 @@ class AccountsScreenTest {
         compose.onNodeWithTag("account-total").assertTextEquals("৳102.50")
 
         compose.onNodeWithTag("account-" + row.id).performClick()
+        waitFor(hasTestTag("detail-balance"))
+        compose.onNodeWithTag("detail-balance").assertTextEquals("৳102.50")
+        compose.onNodeWithTag("account-name").assertDoesNotExist()
+        compose.onNodeWithTag("account-details").performScrollToNode(hasTestTag("detail-notes"))
+        compose.onNodeWithTag("detail-notes").assertTextEquals("Personal")
+        compose.onNodeWithTag("account-details").performScrollToNode(hasTestTag("detail-edit"))
+        compose.onNodeWithTag("detail-edit").performClick()
         compose.onNodeWithTag("account-name").performTextReplacement("Updated")
         compose.onNodeWithTag("opening-amount").performTextReplacement("-1.25")
         compose.onNodeWithTag("save-account").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("save-account").fetchSemanticsNodes().isEmpty() }
+        // Notes may have scrolled the name and balance out of the lazy list.
+        compose.onNodeWithTag("account-details").performScrollToIndex(0)
+        waitFor(hasText("Updated") and hasTestTag("detail-name"))
+        compose.onNodeWithTag("detail-balance").assertTextEquals("-৳1.25")
+        compose.onNodeWithTag("account-back").performClick()
         waitFor(hasText("Updated") and hasTestTag("account-" + row.id))
         compose.onNodeWithTag("account-total").assertTextEquals("-৳1.25")
-        compose.onNodeWithTag("archive-" + row.id).performScrollTo().performClick()
+        compose.onNodeWithText("Negative balance").assertExists()
+        compose.onNodeWithTag("actions-" + row.id).performScrollTo().performClick()
+        compose.onNodeWithTag("archive-" + row.id).assertIsDisplayed().performClick()
         compose.onNodeWithTag("confirm-status").performClick()
         waitFor(hasText("No active accounts.", substring = true))
         compose.onNodeWithTag("account-total").assertTextEquals("-৳1.25")
         compose.onNodeWithTag("archived-filter").performClick()
-        compose.onNodeWithTag("account-" + row.id).performClick()
+        compose.onNodeWithTag("account-" + row.id).performScrollTo().performClick()
+        waitFor(hasTestTag("detail-status"))
+        compose.onNodeWithTag("confirm-status").assertDoesNotExist()
+        compose.onNodeWithTag("quick-INCOME").assertDoesNotExist()
+        compose.onNodeWithTag("detail-edit").assertDoesNotExist()
+        compose.onNodeWithTag("detail-status").assertIsDisplayed().performClick()
+        assertEquals(true, savedAccount().archived)
         compose.onNodeWithTag("confirm-status").performClick()
-        waitFor(hasTestTag("archive-" + row.id))
+        waitFor(hasTestTag("archived-filter") and isNotSelected())
+        waitFor(hasTestTag("actions-" + row.id))
         assertEquals(row.copy(name = "Updated", opening = Bdt(-125)), savedAccount())
     }
 

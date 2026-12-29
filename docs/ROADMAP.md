@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | M1 | Compose foundation, theme, navigation, documentation, CI | 0.1.0 |
 | M2 | Local transaction ledger, accounts, categories, transfers, balances | 0.2.0 |
-| M3 | Real dashboard, transaction CRUD, search and filters | 0.3.0 |
+| M3 | [Smart dashboard, transaction management, history, search, projections and accessibility](M3-QA.md) | 0.3.0 |
 | M4 | Savings, DPS, goals and gold(or something else) inventory | 0.4.0 |
 | M5 | Budgets, analytics and reports(Generateable) | 0.5.0 |
 | M6 | Reminders, privacy lock, user-controlled backup/restore and import/export | 0.9.0 |

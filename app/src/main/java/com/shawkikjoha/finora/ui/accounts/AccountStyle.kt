@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.onSurfaceOf
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,7 +36,7 @@ internal fun AccountAvatar(style: AccountStyle, accent: Int?) {
     Surface(
         shape = CircleShape,
         color = accent?.let { Color(it) } ?: MaterialTheme.colorScheme.primaryContainer,
-        contentColor = if (accent == null) MaterialTheme.colorScheme.onPrimaryContainer else Color.White,
+        contentColor = if (accent == null) MaterialTheme.colorScheme.onPrimaryContainer else Color.White.onSurfaceOf(Color(accent)),
     ) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
             Icon(painterResource(style.icon), contentDescription = null)

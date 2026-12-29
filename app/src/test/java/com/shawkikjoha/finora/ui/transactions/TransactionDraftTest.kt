@@ -8,7 +8,7 @@ import org.junit.Test
 class TransactionDraftTest {
     private val now = ZonedDateTime.parse("2026-01-10T00:01:02+06:00[Asia/Dhaka]")
     private val draft = TransactionDraft(
-        source = "cash", date = now.toLocalDate(), amount = "১২৩.০৫", category = "food",
+        source = "cash", anchor = now, amount = "১২৩.০৫", category = "food",
     )
 
     @Test fun keepsExactPoishaPostingDateAndSubmissionId() {
@@ -43,5 +43,69 @@ class TransactionDraftTest {
         assertEquals(LedgerError.FUTURE_POSTING, assertThrows(LedgerViolation::class.java) {
             draft.copy(date = draft.date.plusDays(1)).entry(now)
         }.reason)
+    }
+
+    @Test fun duplicateEveryKindCopiesInputsAndAllocatesOneNewIdPerDraft() {
+        for (kind in TransactionKind.entries) {
+            val old = draft.selectKind(kind).copy(
+                destination = if (kind == TransactionKind.TRANSFER) "bank" else null,
+                category = if (kind == TransactionKind.INCOME) "salary" else if (kind == TransactionKind.EXPENSE) "food" else null,
+                date = draft.date.minusDays(4),
+            ).entry(now)
+            val posted = PostedTransaction(old, "খাবার\nLunch", 1, 2)
+            val copy = TransactionDraft.from(posted, true, now)
+            assertNotEquals(old.id, copy.id)
+            assertNotEquals(copy.id, TransactionDraft.from(posted, true, now).id)
+            assertEquals(posted.description, copy.description)
+            assertEquals(old.copy(id = copy.id, occurredAtMillis = now.toInstant().toEpochMilli()), copy.entry(now.plusHours(1)))
+            assertEquals(copy.id, copy.copy(amount = "৫০").entry(now).id)
+        }
+    }
+
+    @Test fun editsKeepExactPostingAcrossZonesAndRejectFutureTimesAndSkippedHours() {
+        val old = draft.entry(now).copy(occurredAtMillis = now.toInstant().toEpochMilli() - 123)
+        val posted = PostedTransaction(old, null, 1, 2)
+        val edit = TransactionDraft.from(posted, false, now)
+        assertEquals(old, edit.entry(now.withZoneSameInstant(java.time.ZoneOffset.UTC)))
+        val earlier = edit.copy(time = java.time.LocalTime.MIDNIGHT)
+        assertEquals(now.toLocalDate().atStartOfDay(now.zone).toInstant().toEpochMilli(), earlier.entry(now).occurredAtMillis)
+        assertEquals(LedgerError.FUTURE_POSTING, assertThrows(LedgerViolation::class.java) {
+            edit.copy(time = java.time.LocalTime.NOON).entry(now)
+        }.reason)
+        val spring = ZonedDateTime.parse("2026-03-08T12:00:00-04:00[America/New_York]")
+        assertThrows(LedgerViolation::class.java) {
+            draft.copy(anchor = spring, date = spring.toLocalDate(), time = java.time.LocalTime.of(2, 30)).entry(spring)
+        }
+    }
+
+    private fun ledger(opening: Bdt, vararg history: PostedTransaction): PreviewLedger {
+        val cash = Account("cash", "Cash", AccountType.CASH, now.toLocalDate(), opening)
+        val accounts = listOf(cash, cash.copy(id = "save", opening = Bdt.ZERO))
+        val summary = LedgerSnapshot(accounts.map { LedgerAccount(it.id, it.type, it.openedOn, it.opening) },
+            emptyList(), history.map { it.entry }).summary()
+        val rows = accounts.map { AccountBalance(it, summary.balances.getValue(it.id)) }
+        return PreviewLedger(FinanceOverview(AccountOverview(rows, summary), emptyList(), history.toList()))
+    }
+
+    @Test fun previewUsesExactMixedDigitsAndRespondsToNewBalances() {
+        val expense = draft.copy(category = null, amount = ".৫0")
+        assertEquals(Bdt(50), expense.entry(now).amount)
+        assertEquals(Bdt(-50), ledger(Bdt.ZERO).preview(expense, null, now).changes.single().after)
+        assertEquals(Bdt(25), ledger(Bdt(75)).preview(expense, null, now).changes.single().after)
+        val income = expense.selectKind(TransactionKind.INCOME)
+        assertEquals(Bdt(125), ledger(Bdt(75)).preview(income, null, now).changes.single().after)
+        assertEquals(LedgerError.OVERFLOW, ledger(Bdt(Long.MAX_VALUE)).preview(income, null, now).error)
+    }
+
+    @Test fun reversingTransferOrChangingKindRestoresOldSidesExactlyOnce() {
+        val move = draft.selectKind(TransactionKind.TRANSFER).copy(destination = "save")
+        val old = PostedTransaction(move.entry(now), null, 1, 2)
+        val ledger = ledger(old.entry.amount, old)
+        fun preview(edit: TransactionDraft) = ledger.preview(edit, old, now).changes.associate { it.row.account.id to it.after }
+        assertEquals(mapOf("cash" to Bdt.ZERO, "save" to old.entry.amount), preview(move))
+        val reversed = move.copy(source = "save", destination = "cash", amount = "1")
+        assertEquals(mapOf("cash" to Bdt(12405), "save" to Bdt(-100)), preview(reversed))
+        assertEquals(mapOf("cash" to Bdt(12305), "save" to Bdt(100)), preview(reversed.selectKind(TransactionKind.INCOME)))
+        assertEquals(LedgerError.ENTRY_CHANGED, ledger.preview(move, old.copy(updatedAtMillis = 3), now).error)
     }
 }

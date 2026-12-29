@@ -23,6 +23,7 @@ import com.shawkikjoha.finora.domain.Category
 import com.shawkikjoha.finora.domain.CategoryIssue
 import com.shawkikjoha.finora.domain.CategoryKind
 import com.shawkikjoha.finora.ui.components.ColorPicker
+import com.shawkikjoha.finora.ui.components.DiscardDialog
 
 internal data class CategorySymbol(val key: String, val icon: Int, val label: Int)
 
@@ -107,14 +108,7 @@ internal fun CategoryDialog(
             TextButton(onClick = close, enabled = !saving) { Text(stringResource(android.R.string.cancel)) }
         },
     )
-    if (discard) {
-        AlertDialog(
-            onDismissRequest = { discard = false },
-            title = { Text(stringResource(R.string.discard_title)) },
-            confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.discard)) } },
-            dismissButton = { TextButton(onClick = { discard = false }) { Text(stringResource(R.string.keep_editing)) } },
-        )
-    }
+    if (discard) DiscardDialog(dismiss) { discard = false }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

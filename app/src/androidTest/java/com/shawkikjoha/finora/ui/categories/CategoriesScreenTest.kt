@@ -27,7 +27,7 @@ class CategoriesScreenTest {
 
     @Before fun render() {
         compose.setContent {
-            FinoraTheme { CategoriesRoute(repository, Modifier.fillMaxSize()) }
+            FinoraTheme { CategoriesRoute(repository, com.shawkikjoha.finora.data.repository.RoomTransactionRepository(db), Modifier.fillMaxSize()) }
         }
         waitFor(hasTestTag("add-category"))
     }

@@ -2,7 +2,7 @@ package com.shawkikjoha.finora.ui.accounts
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,13 +19,34 @@ import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.AccountBalance
 import com.shawkikjoha.finora.domain.AccountOverview
 import com.shawkikjoha.finora.domain.AccountRepository
+import com.shawkikjoha.finora.domain.AccountType
 import com.shawkikjoha.finora.domain.Bdt
+import com.shawkikjoha.finora.domain.TransactionRepository
+import com.shawkikjoha.finora.ui.components.*
+import com.shawkikjoha.finora.ui.theme.*
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AccountsRoute(repository: AccountRepository, modifier: Modifier = Modifier) {
+internal fun AccountsRoute(
+    repository: AccountRepository,
+    transactions: TransactionRepository,
+    modifier: Modifier = Modifier,
+    previewId: String? = null,
+    consumed: () -> Unit = {},
+) {
     val model = viewModel<AccountsViewModel> { AccountsViewModel(repository) }
     val state by model.state.collectAsStateWithLifecycle()
     val data = state.overview
+    val snackbar = rememberSaveFeedback(model.feedback)
+    LaunchedEffect(previewId, data) {
+        if (previewId != null && data != null) {
+            data.rows.firstOrNull { it.account.id == previewId }?.let {
+                model.showArchived(it.account.archived)
+                model.open(it.account)
+            }
+            consumed()
+        }
+    }
     Box(modifier, contentAlignment = Alignment.Center) {
         when {
             state.loadFailed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -36,46 +56,69 @@ internal fun AccountsRoute(repository: AccountRepository, modifier: Modifier = M
             data == null -> CircularProgressIndicator()
             data.rows.isEmpty() -> EmptyAccounts { model.edit(null) }
             else -> {
-                val rows = data.rows.filter { it.account.archived == state.archived }
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 112.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item { Overview(data) }
-                    item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = !state.archived, onClick = { model.showArchived(false) },
-                                label = { Text(stringResource(R.string.active_accounts)) },
-                            )
-                            FilterChip(
-                                selected = state.archived, onClick = { model.showArchived(true) },
-                                label = { Text(stringResource(R.string.archived_accounts)) },
-                                modifier = Modifier.testTag("archived-filter"),
-                            )
+                val rows = remember(data.rows, state.options, state.archived) {
+                    state.options.rows(data.rows, state.archived)
+                }
+                val archivedCount = data.rows.count { it.account.archived }
+                val activeCount = data.rows.size - archivedCount
+                ActionList(R.string.add_account, "add-account", true, { model.edit(null) }, snackbar) { endSpace ->
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize().testTag("account-list"),
+                        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 12.dp + endSpace),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        item { Overview(data) }
+                        item {
+                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = !state.archived, onClick = { model.showArchived(false) },
+                                    label = { Text(stringResource(R.string.account_count,
+                                        stringResource(R.string.active_accounts), activeCount)) },
+                                    modifier = Modifier.testTag("active-filter"),
+                                )
+                                FilterChip(
+                                    selected = state.archived, onClick = { model.showArchived(true) },
+                                    label = { Text(stringResource(R.string.account_count,
+                                        stringResource(R.string.archived_accounts), archivedCount)) },
+                                    modifier = Modifier.testTag("archived-filter"),
+                                )
+                                OrganizeMenu(state.options, model::organize)
+                            }
                         }
-                    }
-                    if (rows.isEmpty()) item {
-                        Text(stringResource(if (state.archived) R.string.no_archived else R.string.no_active))
-                    }
-                    items(rows, key = { it.account.id }) { row ->
-                        AccountCard(row, onArchive = { model.confirmArchive(row.account) }) {
-                            if (row.account.archived) model.confirmArchive(row.account)
-                            else model.edit(row.account)
+                        if (rows.isEmpty()) item {
+                            if ((if (state.archived) archivedCount else activeCount) > 0) {
+                                Column {
+                                    Text(stringResource(R.string.account_zeros_hidden))
+                                    TextButton({ model.organize(state.options.copy(hideZero = false)) },
+                                        modifier = Modifier.testTag("show-zero")) {
+                                        Text(stringResource(R.string.account_show_zero))
+                                    }
+                                }
+                            } else {
+                                EmptyPanel(R.drawable.ic_account_wallet,
+                                    if (state.archived) R.string.no_archived else R.string.no_active)
+                            }
+                        }
+                        itemsIndexed(rows, key = { _, row -> row.account.id }) { index, row ->
+                            Column {
+                                if (state.options.group && rows.getOrNull(index - 1)?.account?.type != row.account.type) {
+                                    Text(stringResource(row.account.type.style().label),
+                                        Modifier.padding(vertical = 8.dp).testTag("group-" + row.account.type.name),
+                                        style = MaterialTheme.typography.titleMedium)
+                                }
+                                AccountCard(row, { model.open(row.account) },
+                                    { model.confirmArchive(row.account) }, { model.edit(row.account) })
+                            }
                         }
                     }
                 }
-                ExtendedFloatingActionButton(
-                    onClick = { model.edit(null) },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-                    icon = { Icon(painterResource(R.drawable.ic_account_plus), null) },
-                    text = { Text(stringResource(R.string.add_account)) },
-                )
             }
         }
     }
 
+    state.detailsId?.let { id ->
+        AccountDetails(id, transactions, model)
+    }
     state.editor?.let {
         AccountEditor(it, state.issue, state.saving, model::change, model::dismiss, model::submit)
     }
@@ -137,58 +180,112 @@ private fun EmptyAccounts(onAdd: () -> Unit) {
 @Composable
 private fun Overview(data: AccountOverview) {
     val summary = data.summary
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        shape = MaterialTheme.shapes.extraLarge) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.total_funds), style = MaterialTheme.typography.labelLarge)
-            Text(summary.total.format(), style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("account-total"))
-            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = LocalContentColor.current.copy(alpha = .2f))
-            SummaryLine(R.string.available_balance, summary.available)
-            SummaryLine(R.string.savings, summary.savings)
-            if (data.rows.any { it.account.archived }) SummaryLine(R.string.archived_accounts, summary.archived)
+    val palette = LocalFinanceColors.current
+    BalancePanel(R.string.total_funds, summary.total, "account-total") {
+        BalanceLine(R.string.available_balance, summary.available, "account-available")
+        BalanceLine(R.string.savings, summary.savings, "account-savings", palette.savings)
+        if (data.rows.any { it.account.archived }) {
+            BalanceLine(R.string.archived_accounts, summary.archived, "account-archived", palette.archived)
         }
     }
 }
 
 @Composable
-private fun SummaryLine(label: Int, amount: Bdt) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(label), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(amount.format(), modifier = Modifier.weight(1.25f), textAlign = TextAlign.End,
-            style = MaterialTheme.typography.titleSmall)
+private fun AccountCard(row: AccountBalance, open: () -> Unit, changeStatus: () -> Unit, edit: () -> Unit) {
+    val account = row.account
+    var expanded by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val palette = LocalFinanceColors.current
+    val surface = colors.surfaceContainerLow
+    val role = when {
+        account.archived -> palette.archived
+        account.type == AccountType.SAVINGS || account.type == AccountType.DEPOSIT -> palette.savings
+        else -> colors.onSurface
+    }
+    Card(
+        onClick = open,
+        modifier = Modifier.fillMaxWidth().testTag("account-" + account.id),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = surface),
+    ) {
+        Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            AccountAvatar(iconFor(account.iconKey, account.type), account.colorArgb)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                AmountLine(account.name, row.balance.format(), balanceColor(row.balance, surface, role),
+                    Modifier.testTag("balance-" + account.id), emphasized = true)
+                Text(stringResource(account.type.style().label), style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant)
+                if (row.balance < Bdt.ZERO) {
+                    Text(stringResource(R.string.negative_balance), style = MaterialTheme.typography.labelMedium,
+                        color = palette.expense.onSurfaceOf(surface))
+                }
+            }
+            Box {
+                IconButton(onClick = { expanded = true }, modifier = Modifier.testTag("actions-" + account.id)) {
+                    Icon(painterResource(R.drawable.ic_more), stringResource(R.string.account_actions, account.name))
+                }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    if (!account.archived) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.edit_short)) },
+                            onClick = { expanded = false; edit() })
+                    }
+                    val label = if (account.archived) R.string.restore_account else R.string.archive_account
+                    val tag = if (account.archived) "restore-" else "archive-"
+                    DropdownMenuItem(text = { Text(stringResource(label)) },
+                        modifier = Modifier.testTag(tag + account.id),
+                        onClick = { expanded = false; changeStatus() })
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun AccountCard(row: AccountBalance, onArchive: () -> Unit, onAction: () -> Unit) {
-    val account = row.account
-    Card(
-        onClick = onAction, modifier = Modifier.fillMaxWidth().testTag("account-" + account.id),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AccountAvatar(iconFor(account.iconKey, account.type), account.colorArgb)
-                Column(Modifier.weight(1f)) {
-                    Text(account.name, style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(account.type.style().label), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun OrganizeMenu(options: AccountOptions, change: (AccountOptions) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.testTag("organize-accounts")) {
+            Icon(painterResource(R.drawable.ic_activity_sort), stringResource(R.string.account_options),
+                tint = if (options == AccountOptions()) LocalContentColor.current else MaterialTheme.colorScheme.primary)
+        }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+            AccountOrder.entries.forEach { order ->
+                val label = when (order) {
+                    AccountOrder.NAME -> R.string.account_name_order
+                    AccountOrder.HIGH -> R.string.account_high
+                    AccountOrder.LOW -> R.string.account_low
                 }
-                Text(stringResource(if (account.archived) R.string.restore_account else R.string.edit_short),
-                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    leadingIcon = { RadioButton(selected = order == options.order, onClick = null) },
+                    modifier = Modifier.testTag("order-" + order.name),
+                    onClick = {
+                        change(options.copy(order = order))
+                        expanded = false
+                    },
+                )
             }
-            Text(row.balance.format(), style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Medium)
-            if (row.balance < Bdt.ZERO) {
-                Text(stringResource(R.string.negative_balance), color = MaterialTheme.colorScheme.error)
-            }
-            if (!account.archived) {
-                TextButton(onClick = onArchive, modifier = Modifier.testTag("archive-" + account.id)) {
-                    Text(stringResource(R.string.archive_account))
-                }
-            }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.account_group)) },
+                leadingIcon = { Checkbox(checked = options.group, onCheckedChange = null) },
+                modifier = Modifier.testTag("group-accounts"),
+                onClick = {
+                    change(options.copy(group = !options.group))
+                    expanded = false
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.account_hide_zero)) },
+                leadingIcon = { Checkbox(checked = options.hideZero, onCheckedChange = null) },
+                modifier = Modifier.testTag("hide-zero"),
+                onClick = {
+                    change(options.copy(hideZero = !options.hideZero))
+                    expanded = false
+                },
+            )
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.data.repository
 
+import androidx.room.withTransaction
+import com.shawkikjoha.finora.data.local.entity.TransactionEntity
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
@@ -132,7 +134,7 @@ class RoomTransactionRepositoryTest {
     }
 
     @Test fun simultaneousRetriesPostOnceAndCompetingEditsHaveOneWinner() = runBlocking {
-        val attempts = List(4) { async {
+        val attempts = List(100) { async {
             try {
                 repository.create(income)
                 null
@@ -141,7 +143,7 @@ class RoomTransactionRepositoryTest {
             }
         } }.awaitAll()
         assertEquals(1, attempts.count { it == null })
-        assertEquals(3, attempts.count { it == LedgerError.DUPLICATE_ID })
+        assertEquals(99, attempts.count { it == LedgerError.DUPLICATE_ID })
         val original = repository.observeAll().first().single()
         val edits = listOf(1L, 2L).map { value -> async {
             try {
@@ -239,5 +241,66 @@ class RoomTransactionRepositoryTest {
             assertEquals(Bdt(2_000), totals.await().savings)
             assertEquals(Bdt(10_000), totals.await().total)
         }
+    }
+
+    @Test fun undoRestoresBothSidesOnceAndInvalidatesOldEditors() = runBlocking {
+        val posted = repository.create(transfer, "সঞ্চয়\nReserve")
+        db.accounts().setArchived(savings.id, true)
+        val before = summary()
+        val undo = repository.delete(posted)
+        assertEquals(Bdt.ZERO, summary().archived)
+        val restored = undo.restore()
+        assertEquals(before, summary())
+        assertTrue(restored.updatedAtMillis > posted.updatedAtMillis)
+        assertEquals(posted.copy(updatedAtMillis = restored.updatedAtMillis), restored)
+        rejects(LedgerError.ENTRY_CHANGED) { repository.update(posted, description = "Old") }
+        repository.delete(restored)
+        rejects(LedgerError.ENTRY_CHANGED) { undo.restore() }
+        assertNull(repository.find(transfer.id))
+    }
+
+    @Test fun undoRechecksReferencesAndNeverOverwritesAnotherRow() = runBlocking {
+        val movement = repository.delete(repository.create(transfer))
+        db.accounts().setArchived(savings.id, true)
+        rejects(LedgerError.ENTRY_CHANGED) { movement.restore() }
+        val meal = repository.delete(repository.create(expense))
+        db.categories().setArchived("food", true)
+        rejects(LedgerError.ENTRY_CHANGED) { meal.restore() }
+        val credit = repository.delete(repository.create(income))
+        val newer = repository.create(income.copy(amount = Bdt(1)))
+        rejects(LedgerError.ENTRY_CHANGED) { credit.restore() }
+        assertEquals(listOf(newer), repository.observeAll().first())
+    }
+
+    @Test fun undoRollsBackIfAnotherDepositWouldCauseOverflow() = runBlocking {
+        val undo = repository.delete(repository.create(income))
+        val other = repository.create(income.copy(id = "other", amount = Bdt(Long.MAX_VALUE - 10_000)))
+        rejects(LedgerError.OVERFLOW) { undo.restore() }
+        assertEquals(listOf(other), repository.observeAll().first())
+        assertEquals(Bdt(Long.MAX_VALUE), summary().total)
+    }
+
+    @Test fun tenThousandPostingsAcrossTiedPageBoundariesRemainOrderedAndComplete() = runBlocking {
+        db.withTransaction {
+            repeat(10_000) { i ->
+                db.transactions().insert(TransactionEntity("row-$i", cash.id, TransactionKind.INCOME,
+                    1L, first + i / 800, first))
+            }
+        }
+        val overview = repository.observeOverview().first()
+        assertEquals(10_000, overview.history.size)
+        assertEquals(10_000, overview.history.map { it.entry.id }.toSet().size)
+        assertEquals(Bdt(20_000), overview.accounts.summary.total)
+        assertEquals(repository.observeAll().first(), overview.history)
+        val plan = db.openHelper.readableDatabase.query(
+            "EXPLAIN QUERY PLAN SELECT * FROM transactions WHERE occurredAtMillis <= 123 " +
+                "AND (occurredAtMillis < 123 OR id < 'x') ORDER BY occurredAtMillis DESC, id DESC LIMIT 512"
+        ).use { cursor ->
+            buildString { while (cursor.moveToNext()) append(cursor.getString(3)) }
+        }
+        assertTrue(plan, plan.contains("index_transactions_occurredAtMillis_id"))
+        assertFalse(plan, plan.contains("TEMP B-TREE"))
+        repository.create(income)
+        assertEquals(Bdt(23_000), summary().total)
     }
 }

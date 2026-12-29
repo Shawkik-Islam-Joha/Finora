@@ -55,17 +55,52 @@ class FinanceScreenTest {
     }
 
     private fun start(kind: TransactionKind, amount: String) {
-        compose.onNodeWithTag("add-tx").assertIsDisplayed().performClick()
-        tap("kind-" + kind.name)
+        if (compose.onAllNodesWithTag("home-customize").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("home-quick-" + kind.name))
+            tap("home-quick-" + kind.name)
+            compose.onNodeWithTag("kind-" + kind.name).assertIsSelected()
+        } else {
+            compose.onNodeWithTag("add-tx").assertIsDisplayed().performClick()
+            tap("kind-" + kind.name)
+        }
         compose.onNodeWithTag("tx-amount").performTextReplacement(amount)
     }
 
     private fun total(tag: String, text: String) {
+        if (tag == "home-income" || tag == "home-expenses") {
+            waitFor(hasTestTag("home-customize"))
+            compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag(tag))
+        }
         waitFor(hasTestTag(tag) and hasText(text))
         compose.onNodeWithTag(tag).assertTextEquals(text)
     }
 
     private fun saved() = runBlocking { transactions.observeAll().first() }
+
+    @Test fun lastTransactionAndDescriptionClearTheAddButton() {
+        runBlocking {
+            accounts.save(cash)
+            val time = System.currentTimeMillis() - 100
+            repeat(14) { index ->
+                transactions.create(LedgerEntry("item-$index", cash.id, TransactionKind.EXPENSE,
+                    Bdt(1), time + index), "Note $index")
+            }
+        }
+        render()
+        tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
+        compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-item-0"))
+        // Scroll through the trailing action clearance, even if the final row is already composed.
+        compose.onNodeWithTag("finance-list").performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        val row = compose.onNodeWithTag("tx-item-0").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val add = compose.onNodeWithTag("add-tx").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithText("Note 0").assertIsDisplayed()
+        compose.onNodeWithTag("tx-amount-item-0", useUnmergedTree = true).assertTextEquals("−৳0.01")
+        val viewport = compose.onNodeWithTag("finance-list").fetchSemanticsNode().boundsInRoot
+        assertTrue(viewport.bottom > add.bottom)
+        assertTrue(row.bottom <= add.top)
+    }
 
     @Test fun emptyAndArchivedAccountsKeepHistoryWithoutOfferingNewEntries() {
         render()
@@ -82,8 +117,9 @@ class FinanceScreenTest {
         total("home-available", "৳0.00")
         compose.onNodeWithTag("add-tx").assertDoesNotExist()
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         waitFor(hasTestTag("tx-old"))
-        compose.onNodeWithTag("tx-amount-old").assertTextEquals("+৳1.20")
+        compose.onNodeWithTag("tx-amount-old", useUnmergedTree = true).assertTextEquals("+৳1.20")
     }
 
     @Test fun recordsIncomeAndExpenseWithExactAmountsAndMatchingCategories() {
@@ -93,20 +129,22 @@ class FinanceScreenTest {
         select("tx-category", "income.salary")
         compose.onNodeWithTag("tx-note").performScrollTo().performTextReplacement("Sample")
         tap("save-tx")
-        total("home-income", "৳50.05")
         total("home-total", "৳150.05")
+        total("home-income", "৳50.05")
         start(TransactionKind.EXPENSE, "10.01")
         select("tx-category", "expense.food")
         tap("save-tx")
-        total("home-expenses", "৳10.01")
         total("home-available", "৳140.04")
+        total("home-expenses", "৳10.01")
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         val rows = saved()
         assertEquals(2, rows.size)
         assertEquals("expense.food", rows.first().entry.categoryId)
         assertEquals("income.salary", rows.last().entry.categoryId)
         assertEquals("Sample", rows.last().description)
-        compose.onNodeWithTag("tx-amount-" + rows.first().entry.id).assertTextEquals("−৳10.01")
+        compose.onNodeWithTag("tx-amount-" + rows.first().entry.id, useUnmergedTree = true).assertTextEquals("−৳10.01")
+        compose.onNodeWithTag("finance-list").performScrollToNode(hasText("Salary"))
         compose.onNodeWithText("Salary").assertExists()
         tap("nav-accounts")
         total("account-total", "৳140.04")
@@ -115,6 +153,7 @@ class FinanceScreenTest {
     @Test fun transferFromActivityUpdatesBalancesWithoutCountingIncomeOrExpenses() {
         render(cash, savings)
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         compose.onNodeWithText("No transactions yet").assertExists()
         start(TransactionKind.TRANSFER, "25.75")
         compose.onNodeWithTag("tx-category").assertDoesNotExist()
@@ -123,6 +162,9 @@ class FinanceScreenTest {
         waitFor(hasTestTag("tx-error"))
         assertTrue(saved().isEmpty())
         select("tx-destination", "save")
+        total("projected-cash", "৳100.00 → ৳74.25")
+        total("projected-save", "৳0.00 → ৳25.75")
+        assertTrue(saved().isEmpty())
         tap("save-tx")
         waitFor(hasText("Cash → Reserve"))
         assertEquals(1, saved().size)
@@ -146,5 +188,370 @@ class FinanceScreenTest {
         compose.onNodeWithTag("tx-amount").assertDoesNotExist()
         assertTrue(saved().isEmpty())
         total("home-total", "৳100.00")
+    }
+
+    @Test fun homeEditsInPlaceAndActivityDuplicatesOnlyOnExplicitSave() {
+        val original = runBlocking {
+            accounts.save(cash)
+            transactions.create(LedgerEntry("meal", cash.id, TransactionKind.EXPENSE, Bdt(125),
+                System.currentTimeMillis() - 60_000), "Lunch")
+        }
+        render()
+        compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-meal"))
+        tap("tx-meal")
+        tap("edit-tx")
+        compose.onNodeWithTag("tx-time").assertExists()
+        compose.onNodeWithTag("tx-amount").performTextReplacement("২.৫০")
+        compose.onNodeWithTag("tx-note").performScrollTo().performTextReplacement("খাবার\nLunch")
+        tap("save-tx")
+        total("home-total", "৳97.50")
+        val edited = saved().single()
+        assertEquals(original.entry.copy(amount = Bdt(250)), edited.entry)
+        assertEquals("খাবার\nLunch", edited.description)
+        tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
+        tap("tx-meal")
+        compose.onNodeWithText("Last modified").assertExists()
+        tap("duplicate-tx")
+        compose.onNodeWithTag("tx-amount").assertTextContains("2.50")
+        compose.onNodeWithTag("tx-note").assertTextContains("খাবার\nLunch")
+        assertEquals(listOf(edited), saved())
+        compose.onNodeWithTag("tx-amount").performTextReplacement("5")
+        tap("save-tx")
+        waitFor(hasText("−৳5.00"))
+        val (copy, retained) = saved()
+        assertEquals(edited, retained)
+        assertNotEquals(edited.entry.id, copy.entry.id)
+        assertEquals(Bdt(500), copy.entry.amount)
+        assertEquals(edited.description, copy.description)
+        tap("nav-home")
+        total("home-total", "৳92.50")
+    }
+
+    @Test fun transferDeletionShowsBothBalancesAndSupportsCancelAndUndo() {
+        val move = runBlocking {
+            accounts.save(cash)
+            accounts.save(savings)
+            transactions.create(LedgerEntry("move", cash.id, TransactionKind.TRANSFER,
+                Bdt(2575), System.currentTimeMillis(), savings.id))
+        }
+        render()
+        tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
+        tap("tx-move")
+        tap("delete-tx")
+        compose.onNodeWithText("৳74.25 → ৳100.00").assertExists()
+        compose.onNodeWithText("৳25.75 → ৳0.00").assertExists()
+        tap("cancel-delete-tx")
+        assertEquals(listOf(move), saved())
+        tap("delete-tx")
+        tap("confirm-delete-tx")
+        waitFor(hasText("Undo"))
+        assertTrue(saved().isEmpty())
+        compose.onNodeWithText("Undo").performSemanticsAction(SemanticsActions.OnClick)
+        waitFor(hasTestTag("tx-move"))
+        assertEquals(move.entry, saved().single().entry)
+        tap("nav-home")
+        total("home-available", "৳74.25")
+        total("home-savings", "৳25.75")
+    }
+
+    @Test fun copyingAnArchivedCategoryRequiresAnExplicitChoice() {
+        runBlocking {
+            accounts.save(cash)
+            val food = categories.observe().first().single { it.id == "expense.food" }
+            transactions.create(LedgerEntry("old", cash.id, TransactionKind.EXPENSE,
+                Bdt(25), System.currentTimeMillis() - 60_000, categoryId = food.id))
+            categories.setArchived(food, true)
+        }
+        render()
+        tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
+        tap("tx-old")
+        tap("duplicate-tx")
+        tap("save-tx")
+        waitFor(hasTestTag("tx-error"))
+        assertEquals(1, saved().size)
+        select("tx-category", "")
+        tap("save-tx")
+        waitFor(hasText("Transaction saved"))
+        val rows = saved()
+        assertEquals(2, rows.size)
+        assertNull(rows.first().entry.categoryId)
+        assertEquals("expense.food", rows.last().entry.categoryId)
+    }
+
+    @Test fun staleEditorKeepsDraftAndCannotOverwriteNewerChanges() {
+        val original = runBlocking {
+            accounts.save(cash)
+            transactions.create(LedgerEntry("old", cash.id, TransactionKind.EXPENSE, Bdt(25), System.currentTimeMillis()))
+        }
+        render()
+        tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
+        tap("tx-old")
+        tap("edit-tx")
+        compose.onNodeWithTag("tx-amount").performTextReplacement("11")
+        val newer = runBlocking { transactions.update(original, description = "Changed elsewhere") }
+        tap("save-tx")
+        waitFor(hasTestTag("tx-error"))
+        compose.onNodeWithTag("tx-amount").assertTextContains("11")
+        tap("cancel-tx")
+        compose.onNodeWithText("Discard").performClick()
+        assertEquals(listOf(newer), saved())
+    }
+
+    private fun activityWithHistory() {
+        runBlocking {
+            accounts.save(cash)
+            accounts.save(savings)
+            val time = System.currentTimeMillis() - 1000
+            transactions.create(LedgerEntry("fee", cash.id, TransactionKind.EXPENSE, Bdt(1050), time), "চা\nTea")
+            transactions.create(LedgerEntry("move", cash.id, TransactionKind.TRANSFER, Bdt(5000), time + 1, savings.id))
+        }
+        render()
+        tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
+        waitFor(hasText("Matches · 2"))
+    }
+
+    @Test fun activitySearchSurvivesNavigationAndEditingRefreshesMatches() {
+        activityWithHistory()
+        compose.onNodeWithTag("activity-search").performTextReplacement("চা TEA")
+        waitFor(hasText("Matches · 1"))
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        tap("nav-home")
+        total("home-total", "৳89.50")
+        tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
+        compose.onNodeWithTag("activity-search").assertTextContains("চা TEA")
+        compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-fee"))
+        tap("tx-fee")
+        tap("edit-tx")
+        compose.onNodeWithTag("tx-note").performScrollTo().performTextReplacement("Coffee")
+        tap("save-tx")
+        waitFor(hasText("No matching transactions"))
+        tap("reset-activity")
+        waitFor(hasText("Matches · 2"))
+        assertEquals("Coffee", saved().single { it.entry.id == "fee" }.description)
+    }
+
+    @Test fun activityFiltersValidateLimitsShowTransferTotalsAndClearIndividually() {
+        activityWithHistory()
+        val original = saved()
+        tap("activity-filters")
+        tap("filter-kind-TRANSFER")
+        compose.onNodeWithTag("filter-min").performScrollTo().performTextReplacement("৫০")
+        compose.onNodeWithTag("filter-max").performScrollTo().performTextReplacement("49")
+        compose.onNodeWithTag("apply-filters").assertIsNotEnabled()
+        compose.onNodeWithTag("filter-max").performTextReplacement("50")
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        tap("filter-account-save")
+        tap("apply-filters")
+        waitFor(hasText("Matches · 1"))
+        compose.onNodeWithTag("activity-summary").assertTextContains("৳50.00").assertTextContains("৳0.00")
+        tap("remove-kind")
+        compose.onNodeWithTag("remove-kind").assertDoesNotExist()
+        tap("clear-filters")
+        waitFor(hasText("Matches · 2"))
+        assertEquals(original, saved())
+    }
+
+    @Test fun activitySortReordersRowsAndCancelledChangesLeaveResultsAlone() {
+        activityWithHistory()
+        tap("activity-sort")
+        tap("sort-LOWEST")
+        waitFor(hasText("Lowest amount first"))
+        val fee = compose.onNodeWithTag("tx-fee").fetchSemanticsNode().boundsInRoot
+        val move = compose.onNodeWithTag("tx-move").fetchSemanticsNode().boundsInRoot
+        assertTrue(fee.top < move.top)
+        tap("activity-filters")
+        tap("filter-kind-INCOME")
+        tap("cancel-filters")
+        compose.onNodeWithTag("activity-summary").assertTextContains("Matches · 2")
+        compose.onNodeWithTag("activity-search").performTextReplacement("RESERVE")
+        waitFor(hasText("Matches · 1"))
+        tap("clear-search")
+        waitFor(hasText("Matches · 2"))
+    }
+
+    private fun openAccount(id: String) {
+        waitFor(hasTestTag("account-list"))
+        compose.onNodeWithTag("account-list").performScrollToNode(hasTestTag("account-$id"))
+        tap("account-$id")
+        waitFor(hasTestTag("detail-balance"))
+    }
+
+    private fun viewHistory() {
+        compose.onNodeWithTag("account-details").performScrollToNode(hasTestTag("account-history"))
+        tap("account-history")
+        waitFor(hasTestTag("activity-search"))
+    }
+
+    @Test fun accountQuickActionsPrefillTheSourceAndSaveOnlyOnce() {
+        render(cash, savings)
+        tap("nav-accounts")
+        openAccount("cash")
+        for (kind in listOf("INCOME", "TRANSFER", "EXPENSE")) {
+            tap("quick-$kind")
+            compose.onNodeWithTag("kind-$kind").assertIsSelected()
+            compose.onNodeWithTag("tx-source").assertTextContains("Cash", substring = true)
+            if (kind != "EXPENSE") tap("cancel-tx")
+        }
+        compose.onNodeWithTag("tx-amount").performTextReplacement("১২.২৫")
+        tap("save-tx")
+        total("detail-balance", "৳87.75")
+        assertEquals("cash", saved().single().entry.accountId)
+        tap("account-back")
+        total("account-total", "৳87.75")
+    }
+
+    @Test fun accountHistoryKeepsRunningBalancesAndDoesNotReplaceActivitySearch() {
+        activityWithHistory()
+        compose.onNodeWithTag("activity-search").performTextReplacement("Tea")
+        waitFor(hasText("Matches · 1"))
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        tap("nav-accounts")
+        openAccount("cash")
+        total("detail-balance", "৳39.50")
+        compose.onNodeWithTag("account-details").performScrollToNode(hasTestTag("detail-out"))
+        compose.onNodeWithTag("detail-out").assertTextEquals("৳50.00")
+        compose.onNodeWithTag("detail-expenses").assertTextEquals("৳10.50")
+        viewHistory()
+        waitFor(hasText("Matches · 2"))
+        tap("activity-filters")
+        compose.onNodeWithTag("filter-account-save").assertDoesNotExist()
+        tap("filter-kind-TRANSFER")
+        tap("apply-filters")
+        waitFor(hasText("Matches · 1"))
+        compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-move"))
+        compose.onNodeWithTag("tx-move").assertTextContains("Transfer out").assertTextContains("−৳50.00")
+            .assertTextContains("Balance after · ৳39.50")
+        tap("tx-move")
+        compose.onNodeWithTag("edit-tx").assertExists()
+        tap("close-tx")
+        tap("account-back")
+        tap("account-back")
+        tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
+        compose.onNodeWithTag("activity-search").assertTextContains("Tea")
+        waitFor(hasText("Matches · 1"))
+    }
+
+    @Test fun archivedDestinationShowsIncomingTransferAndCannotPostOrRestoreOnTap() {
+        activityWithHistory()
+        runBlocking { accounts.setArchived(savings, true) }
+        tap("nav-accounts")
+        waitFor(hasText("Archived · 1"))
+        tap("archived-filter")
+        openAccount("save")
+        total("detail-balance", "৳50.00")
+        compose.onNodeWithTag("quick-TRANSFER").assertDoesNotExist()
+        compose.onNodeWithTag("confirm-status").assertDoesNotExist()
+        viewHistory()
+        waitFor(hasText("Matches · 1"))
+        compose.onNodeWithTag("tx-move").assertTextContains("Transfer in").assertTextContains("+৳50.00")
+            .assertTextContains("Balance after · ৳50.00")
+        compose.onNodeWithTag("add-tx").assertDoesNotExist()
+        compose.onNodeWithTag("activity-search").performTextReplacement("Tea")
+        waitFor(hasText("No matching transactions"))
+        tap("reset-activity")
+        waitFor(hasText("Matches · 1"))
+        assertTrue(runBlocking { accounts.observe().first().rows.single { it.account.id == "save" }.account.archived })
+    }
+
+    @Test fun hidingZeroBalanceAccountsKeepsCountsAndProvidesRecovery() {
+        render(savings)
+        tap("nav-accounts")
+        waitFor(hasText("Active · 1"))
+        tap("organize-accounts")
+        tap("hide-zero")
+        waitFor(hasTestTag("show-zero"))
+        compose.onNodeWithTag("account-save").assertDoesNotExist()
+        compose.onNodeWithTag("active-filter").assertTextContains("Active · 1")
+        tap("show-zero")
+        tap("organize-accounts")
+        tap("group-accounts")
+        waitFor(hasTestTag("group-SAVINGS"))
+        compose.onNodeWithTag("account-save").assertExists()
+        total("account-total", "৳0.00")
+    }
+
+    @Test fun categoryCreationPreservesDraftAndHistoryReflectsOnlySavedEntries() {
+        render(cash)
+        start(TransactionKind.EXPENSE, ".৫0")
+        total("projected-cash", "৳100.00 → ৳99.50")
+        compose.onNodeWithTag("tx-category").performScrollTo()
+        tap("tx-category")
+        compose.onNodeWithTag("entry-search").performTextReplacement("FOOD")
+        compose.onNodeWithTag("option-expense.food").assertExists()
+        tap("entry-create")
+        compose.onNodeWithTag("category-name").performTextReplacement("A চা")
+        tap("confirm-category")
+        waitFor(hasTestTag("tx-category") and hasText("A চা", substring = true))
+        compose.onNodeWithTag("tx-amount").assertTextContains(".৫0")
+        assertTrue(saved().isEmpty())
+        tap("save-tx")
+        total("home-available", "৳99.50")
+        val row = saved().single().entry
+        assertNotNull(row.categoryId)
+        tap("nav-more")
+        compose.onNodeWithText("Categories").performClick()
+        waitFor(hasTestTag("category-history-" + row.categoryId))
+        tap("category-history-" + row.categoryId)
+        waitFor(hasTestTag("tx-" + row.id))
+        compose.onNodeWithText("Transactions · 1").assertExists()
+    }
+
+    @Test fun restoredEditorKeepsIdentityAndChecksTheOriginalVersion() {
+        val initial = TransactionDraft(source = cash.id, amount = "10.00")
+        val posted = PostedTransaction(initial.entry(initial.anchor), null, 1L, 2L)
+        val edited = initial.copy(amount = ".৫0", description = "চা")
+        val state = FinanceState(selected = posted, initial = initial, draft = edited, saving = true)
+        val restored = restoreEditor(state.editorBundle())
+        assertEquals(posted, restored.editing)
+        assertEquals(edited, restored.draft)
+        assertFalse(restored.saving)
+        val copy = TransactionDraft.from(posted, true, java.time.ZonedDateTime.now())
+        val fresh = restoreEditor(state.copy(initial = copy, draft = copy).editorBundle())
+        assertNull(fresh.editing)
+        assertEquals(copy, fresh.draft)
+        assertNull(restoreEditor(FinanceState().editorBundle()).draft)
+    }
+
+    @Test fun rapidTabChangesKeepTheSameCommittedLedger() {
+        render(cash)
+        repeat(25) {
+            tap("nav-activity")
+            tap("nav-accounts")
+            tap("nav-more")
+            tap("nav-home")
+        }
+        total("home-total", "৳100.00")
+        assertTrue(saved().isEmpty())
+    }
+
+    @Test fun duplicateWithFocusedNotePostsOnceAndReturnsToActivity() {
+        runBlocking {
+            accounts.save(cash)
+            transactions.create(LedgerEntry("original", cash.id, TransactionKind.EXPENSE,
+                Bdt(15075), System.currentTimeMillis() - 60_000), "দুপুরের খাবার")
+        }
+        render()
+        tap("nav-activity")
+        waitFor(hasTestTag("tx-original"))
+        repeat(3) { index ->
+            compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-original"))
+            tap("tx-original")
+            tap("duplicate-tx")
+            val note = "Duplicate Test $index"
+            compose.onNodeWithTag("tx-note").performScrollTo().performClick().performTextReplacement(note)
+            compose.onNodeWithTag("save-tx").performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("tx-note").fetchSemanticsNodes().isEmpty() }
+            waitFor(hasText(note))
+            val rows = saved()
+            assertEquals(index + 2, rows.size)
+            assertEquals(1, rows.count { it.description == note })
+        }
     }
 }

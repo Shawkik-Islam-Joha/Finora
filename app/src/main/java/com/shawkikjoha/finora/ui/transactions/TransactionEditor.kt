@@ -1,16 +1,26 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import android.app.TimePickerDialog
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -21,10 +31,14 @@ import androidx.compose.ui.window.DialogProperties
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.components.DayPicker
+import com.shawkikjoha.finora.ui.components.DiscardDialog
+import com.shawkikjoha.finora.ui.theme.LocalFinanceColors
+import com.shawkikjoha.finora.ui.theme.onSurfaceOf
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-private enum class Picker { SOURCE, DESTINATION, CATEGORY, DATE }
+private enum class Picker { SOURCE, DESTINATION, CATEGORY, DATE, TIME }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -32,13 +46,19 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
     val draft = state.draft ?: return
     val busy = state.saving
     val active = data.accounts.rows.filterNot { it.account.archived }
-    val source = active.firstOrNull { it.account.id == draft.source }
+    val source = data.accounts.rows.firstOrNull { it.account.id == draft.source }
     val destinations = active.filterNot { it.account.id == draft.source }
-    val target = destinations.firstOrNull { it.account.id == draft.destination }
+    val target = data.accounts.rows.firstOrNull { it.account.id == draft.destination }
     val transfer = draft.kind == TransactionKind.TRANSFER
     val categoryKind = if (draft.kind == TransactionKind.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
     val categories = data.categories.filter { !it.archived && it.kind == categoryKind }
-    val category = categories.firstOrNull { it.id == draft.category }
+    val category = data.categories.firstOrNull { it.id == draft.category }
+    val title = when {
+        state.editing != null -> R.string.tx_edit
+        state.selected != null -> R.string.tx_copy
+        else -> R.string.tx_add
+    }
+    val time = draft.time
     var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
     var discard by rememberSaveable { mutableStateOf(false) }
     val close: () -> Unit = {
@@ -49,20 +69,27 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
     val sourceLabel = if (transfer) R.string.tx_from else R.string.tx_account
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
+            val focus = LocalFocusManager.current
+            val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
             Column(Modifier.imePadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = close, enabled = !busy, modifier = Modifier.testTag("cancel-tx")) {
                         Text(stringResource(android.R.string.cancel))
                     }
-                    Button(onClick = model::submit, enabled = !busy && !state.loadFailed,
+                    Button(onClick = {
+                        focus.clearFocus(force = true)
+                        keyboard?.hide()
+                        model.submit()
+                    }, enabled = !busy && !state.loadFailed,
                         modifier = Modifier.testTag("save-tx")) {
                         Text(stringResource(if (busy) R.string.account_saving else R.string.save_account))
                     }
                 }
+                LaunchedEffect(picker) { if (picker != null) focus.clearFocus() }
                 val error = if (state.loadFailed) R.string.tx_load_failed else state.error
                 error?.let {
-                    Text(stringResource(it), Modifier.padding(horizontal = 20.dp).testTag("tx-error"),
+                    Text(stringResource(it), Modifier.padding(horizontal = 20.dp).testTag("tx-error").semantics { liveRegion = LiveRegionMode.Polite },
                         color = MaterialTheme.colorScheme.error)
                 }
                 Column(
@@ -70,7 +97,7 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(R.string.tx_add), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (kind in listOf(TransactionKind.EXPENSE, TransactionKind.INCOME, TransactionKind.TRANSFER)) {
                             FilterChip(
@@ -85,37 +112,49 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                         modifier = Modifier.fillMaxWidth().testTag("tx-amount"),
                         label = { Text(stringResource(R.string.tx_amount)) },
                         prefix = { Text("৳ ") }, placeholder = { Text("0.00") },
-                        singleLine = true, enabled = !busy, isError = error == R.string.tx_amount_error,
+                        singleLine = true, enabled = !busy, isError = error == R.string.tx_amount_error ||
+                            (draft.amount.isNotEmpty() && (draft.parsedAmount() ?: Bdt.ZERO) <= Bdt.ZERO),
                         textStyle = MaterialTheme.typography.headlineSmall,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                        supportingText = {
+                            val amount = draft.parsedAmount()
+                            if (amount != null && amount > Bdt.ZERO) {
+                                Text(amount.format(), Modifier.testTag("formatted-amount"))
+                            } else if (draft.amount.isNotEmpty() && error != R.string.tx_amount_error) Text(stringResource(R.string.tx_amount_error))
+                        },
                     )
-                    val amount = Bdt.parseOrNull(draft.amount)
-                    if (source != null && draft.kind != TransactionKind.INCOME && amount != null &&
-                        amount > Bdt.ZERO && amount > source.balance
-                    ) {
-                        Text(stringResource(R.string.tx_negative), color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Selection(sourceLabel, source?.display(), "tx-source", !busy) { picker = Picker.SOURCE }
+                    if (error == null) ProjectedBalances(data, draft, state.editing)
+                    Selection(sourceLabel, source?.let { markedName(it.display(), it.account.archived) }, "tx-source", !busy) { picker = Picker.SOURCE }
                     if (transfer) {
                         if (active.size < 2) {
                             Text(stringResource(R.string.tx_need_two), color = MaterialTheme.colorScheme.error)
-                        } else {
-                            Selection(R.string.tx_to, target?.display(), "tx-destination", !busy) { picker = Picker.DESTINATION }
                         }
+                        Selection(R.string.tx_to, target?.let { markedName(it.display(), it.account.archived) },
+                            "tx-destination", !busy && active.size >= 2) { picker = Picker.DESTINATION }
                         Text(stringResource(R.string.tx_transfer_help), style = MaterialTheme.typography.bodySmall)
                     } else {
-                        Selection(R.string.tx_category, category?.name ?: stringResource(R.string.tx_none),
+                        Selection(R.string.tx_category, category?.let { markedName(it.name, it.archived) } ?: stringResource(R.string.tx_none),
                             "tx-category", !busy) { picker = Picker.CATEGORY }
+                    }
+                    if (source?.account?.archived == true || target?.account?.archived == true || category?.archived == true) {
+                        Text(stringResource(if (state.editing != null) R.string.tx_archived_edit else R.string.tx_archived_copy),
+                            color = LocalFinanceColors.current.warning.onSurfaceOf(MaterialTheme.colorScheme.surface))
                     }
                     Selection(R.string.tx_date, draft.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
                         "tx-date", !busy) { picker = Picker.DATE }
+                    Selection(R.string.tx_time, time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)),
+                        "tx-time", !busy) { picker = Picker.TIME }
                     OutlinedTextField(
                         value = draft.description,
                         onValueChange = { value -> model.change { it.copy(description = value) } },
                         label = { Text(stringResource(R.string.tx_note)) },
                         modifier = Modifier.fillMaxWidth().testTag("tx-note"),
-                        minLines = 2, maxLines = 5, enabled = !busy, isError = error == R.string.invalid_notes,
+                        minLines = 2, maxLines = 5, enabled = !busy,
+                        supportingText = {
+                            Text(stringResource(R.string.tx_counter, draft.description.length, PostedTransaction.DESCRIPTION_LIMIT))
+                        },
+                        isError = draft.description.length > PostedTransaction.DESCRIPTION_LIMIT,
                     )
                     Spacer(Modifier.height(12.dp))
                 }
@@ -132,26 +171,31 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                     picker = null
                 }
             }
-            Picker.CATEGORY -> Choices(
-                R.string.tx_category,
-                listOf("" to stringResource(R.string.tx_none)) + categories.map { it.id to it.name },
-                { picker = null },
-            ) { id ->
-                model.change { it.copy(category = id.takeIf { value -> value.isNotEmpty() }) }
+            Picker.CATEGORY -> EntryCategories(data.history, categories, categoryKind, { picker = null }) { id ->
+                model.change { it.copy(category = id) }
                 picker = null
             }
             Picker.DATE -> DayPicker(draft.date, { picker = null }) { selected ->
                 model.change { it.copy(date = selected) }
                 picker = null
             }
+            Picker.TIME -> {
+                val context = LocalContext.current
+                DisposableEffect(context) {
+                    val dialog = TimePickerDialog(context, { _, hour, minute ->
+                        if (hour != time.hour || minute != time.minute) {
+                            model.change { it.copy(time = LocalTime.of(hour, minute)) }
+                        }
+                        picker = null
+                    }, time.hour, time.minute, DateFormat.is24HourFormat(context))
+                    dialog.setOnCancelListener { picker = null }
+                    dialog.show()
+                    onDispose { dialog.dismiss() }
+                }
+            }
             null -> Unit
         }
-        if (discard) AlertDialog(
-            onDismissRequest = { discard = false },
-            title = { Text(stringResource(R.string.discard_title)) },
-            confirmButton = { TextButton(onClick = model::dismiss) { Text(stringResource(R.string.discard)) } },
-            dismissButton = { TextButton(onClick = { discard = false }) { Text(stringResource(R.string.keep_editing)) } },
-        )
+        if (discard) DiscardDialog(model::dismiss) { discard = false }
     }
 }
 

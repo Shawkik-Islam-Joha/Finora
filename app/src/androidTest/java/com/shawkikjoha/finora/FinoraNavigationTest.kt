@@ -68,6 +68,7 @@ class FinoraNavigationTest {
         }
         compose.onNodeWithText("Your finances").assertIsDisplayed()
         compose.onNodeWithTag("nav-activity").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("activity-search").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("finance-list").assertIsDisplayed()
         compose.onNodeWithTag("nav-accounts").performClick()
         compose.waitUntil(10_000) {
@@ -86,6 +87,28 @@ class FinoraNavigationTest {
         compose.onNodeWithContentDescription("Back to More").performClick()
         compose.onNodeWithText("Finora features").assertIsDisplayed()
         compose.onNodeWithTag("nav-home").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Your finances").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("Your finances").assertIsDisplayed()
+    }
+
+    @Test fun activityQueryAndUnappliedFilterChoicesSurviveRecreation() {
+        compose.onNodeWithTag("nav-activity").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("activity-search").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("activity-search").performTextReplacement("চা")
+        Espresso.closeSoftKeyboard()
+        compose.onNodeWithTag("activity-filters").performClick()
+        compose.onNodeWithTag("filter-date-TODAY").performScrollTo().performClick()
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("filter-date-TODAY").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("filter-date-TODAY").assertIsSelected()
+        compose.onNodeWithTag("apply-filters").performClick()
+        compose.onNodeWithTag("activity-search").assert(hasText("চা"))
+        compose.onNodeWithTag("remove-period").assertIsDisplayed()
     }
 }

@@ -2,6 +2,7 @@ package com.shawkikjoha.finora.ui.accounts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.Account
 import com.shawkikjoha.finora.domain.AccountException
 import com.shawkikjoha.finora.domain.AccountIssue
@@ -9,11 +10,14 @@ import com.shawkikjoha.finora.domain.AccountOverview
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.AccountType
 import com.shawkikjoha.finora.domain.Bdt
+import com.shawkikjoha.finora.ui.transactions.HistoryControls
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -40,6 +44,8 @@ internal data class AccountsState(
     val overview: AccountOverview? = null,
     val loadFailed: Boolean = false,
     val archived: Boolean = false,
+    val options: AccountOptions = AccountOptions(),
+    val detailsId: String? = null,
     val editor: AccountDraft? = null,
     val pendingArchive: Account? = null,
     val saving: Boolean = false,
@@ -49,7 +55,10 @@ internal data class AccountsState(
 internal class AccountsViewModel(private val repository: AccountRepository) : ViewModel() {
     private val current = MutableStateFlow(AccountsState())
     val state = current.asStateFlow()
+    private val messages = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val feedback = messages.asSharedFlow()
     private var loading: Job? = null
+    val history = HistoryControls()
 
     init { load() }
 
@@ -70,6 +79,15 @@ internal class AccountsViewModel(private val repository: AccountRepository) : Vi
     }
 
     fun showArchived(value: Boolean) = current.update { it.copy(archived = value) }
+
+    fun organize(options: AccountOptions) = current.update { it.copy(options = options) }
+
+    fun open(account: Account) {
+        history.reset()
+        current.update { it.copy(detailsId = account.id) }
+    }
+
+    fun close() = current.update { it.copy(detailsId = null) }
 
     fun edit(account: Account?) {
         if (current.value.saving || account?.archived == true) return
@@ -106,8 +124,14 @@ internal class AccountsViewModel(private val repository: AccountRepository) : Vi
                     repository.save(form.toAccount(), form.original)
                 }
                 current.update {
-                    it.copy(saving = false, editor = null, pendingArchive = null, archived = false)
+                    it.copy(saving = false, editor = null, pendingArchive = null, archived = false,
+                        detailsId = if (target == null) it.detailsId else null)
                 }
+                messages.tryEmit(when {
+                    target == null -> R.string.account_saved
+                    target.archived -> R.string.account_restored
+                    else -> R.string.account_archived
+                })
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

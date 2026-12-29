@@ -2,7 +2,7 @@
 
 Finora starts with one Android application module and a small Compose UI layer. M1 uses saveable selection state for top-level navigation without introducing dependencies. Navigation Compose can be introduced when nested transaction flows require it.
 
-M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. M2.3 connects the Accounts tab to `AccountsViewModel` and a Room-backed `AccountRepository`. M2.4 connects More → Categories to a Room-backed `CategoryRepository`. M2.5 adds a Room-backed `TransactionRepository` for ledger operations. DataStore is planned for nonfinancial preferences.
+M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. M2.3 connects the Accounts tab to `AccountsViewModel` and a Room-backed `AccountRepository`. M2.4 connects More → Categories to a Room-backed `CategoryRepository`. M2.5 adds a Room-backed `TransactionRepository` for ledger operations. Preferences DataStore holds dashboard settings.
 
 ## Local database
 
@@ -30,7 +30,7 @@ Run `./gradlew :app:testDebugUnitTest :app:lintDebug` for local checks. Run `./g
 
 `Bdt` stores signed 64-bit poisha. Use `parseOrNull` for plain decimal input (Latin or Bengali digits, optional sign, up to two fractional digits), `decimal()` for editing and `format()` for display. Input with separators, currency symbols, excessive precision or overflow is rejected. Entry amounts must be positive. The entry kind determines the direction.
 
-`ledger.snapshot()` reads the three tables within one Room transaction. The projection omits descriptions, names and notes. Call `summary()` on a worker thread for all-time balances. Each calculation scans the snapshot once. Use a fresh snapshot after a committed change. A snapshot includes all posted rows, with no monthly or as-of filter.
+`ledger.snapshot()` reads the three tables within one Room transaction. The projection omits descriptions, names and notes. Call `summary()` on a worker thread for all-time balances. The first calculation builds reusable account totals for that snapshot. Use a fresh snapshot after a committed change. A snapshot includes all posted rows, with no monthly or as-of filter.
 
 - Opening balances affect account totals only. Transfers subtract from the source and add to the destination once, including transfers back from savings.
 - Available funds cover active cash, bank, mobile wallet and other accounts. Active savings and deposit accounts form the savings total. Archived balances appear separately. The combined total includes all three groups.
@@ -64,6 +64,7 @@ The first observation or save inserts 8 income and 12 expense categories if the 
 - **Create** — Allocate an ID once per submission and keep it for retries. Reusing a posted ID raises `DUPLICATE_ID`. Read the existing record with `find` before treating a retry as successful. Distinct submissions can have identical details.
 - **Update** — Pass the complete original and the replacement entry with the same ID. `previewEdit` calculates the final ledger by substituting the replacement once. It checks both accounts, category compatibility and final totals. A description-only edit can retain archived references. Financial changes require active references. An unchanged posting time keeps its original opening-date eligibility for retained accounts, even after a time zone change.
 - **Delete** — Pass the original version. The repository recomputes the remaining ledger before commit. Overflow rolls back the deletion. A transfer is removed from both accounts together.
+- **Undo** — A confirmed deletion returns a single-use in-memory action. The snackbar offers it for up to ten seconds. Restoration compares both account records and the linked category against their deletion-time versions, checks the original ID is free and validates the full restored ledger in one Room transaction. It preserves creation time and posting time, advances the version, and never persists deleted history outside the ledger.
 - **Conflicts** — Updates and deletes compare the complete stored row, including timestamps, within a Room transaction. A missing or changed original raises `ENTRY_CHANGED`. A no-op keeps the previous timestamp. Each real edit preserves creation time and advances update time by at least one millisecond.
 - **Input** — Use positive integer poisha. New or retimed entries cannot be in the future because every posting contributes to current balances. Blank descriptions become null after trimming. Descriptions are limited to 500 characters. Omitting the description on update preserves it and passing null clears it.
 
@@ -71,9 +72,55 @@ Rejected writes raise `LedgerViolation` with a typed reason, including `OVERFLOW
 
 ## Balances and transaction entry
 
-Home and Activity collect a single `FinanceOverview` from `TransactionRepository.observeOverview()`. Each invalidation reads the accounts, initialized categories and ordered postings in one Room transaction. Both the overview and Accounts use the same ledger calculation. History includes archived references. Home shows all-time cash flow and the three most recent rows. Activity lists the entire history with no edit actions.
+Home and Activity collect a single `FinanceOverview` from `TransactionRepository.observeOverview()`. Each invalidation reads the accounts, initialized categories and ordered postings in one Room transaction. Both the overview and Accounts use the same ledger calculation. History includes archived references. Home starts with this month’s cash flow and the five most recent rows across all dates. Activity lists the entire history. Both lists open details with the full description, posting time, creation and modification times. Edit keeps the selected version for conflict detection. Duplicate pre-fills an independent draft with a new ID and the current time. Both require Save. Delete previews account balances and requires confirmation.
 
-The editor holds a stable submission ID in a ViewModel, accepts Bengali or Latin decimal digits and requires a positive amount. A single active account is preselected. Switching types clears incompatible selections. The editor warns about negative balances and the repository validates inputs again before commit. Dates use the local calendar day and the local time at submission. Scheduled transactions are excluded. The history is currently read into memory on each refresh. Consider paging when expanding history in M3.
+The editor holds a stable submission ID in a ViewModel, accepts Bengali or Latin decimal digits and requires a positive amount. A single active account is preselected. Switching types clears incompatible selections. The editor warns about negative balances and the repository validates inputs again before commit. New drafts use the local date and time when opened. Both fields are editable. An unchanged timestamp retains its original millisecond and offset, including during daylight saving overlaps. A copied archived reference requires an explicit active replacement or clearing an optional category. Scheduled transactions are excluded. Each refresh reads history in batches and retains the full overview in memory.
 
 ## Privacy
 No account or backend is required. System automatic backup is disabled and backup/extraction rules exclude application data. Manual backup and restore must be designed and tested before storing important financial data. Do not include real financial data in source control or test fixtures.
+
+## Activity search and filters
+
+Activity keeps the applied query and any uncommitted filter choices in the finance ViewModel. The app owns the list position across tab changes and configuration changes. Search text and filters are not persisted to Room. Home always uses the original unfiltered overview.
+
+- Search uses Unicode normalization, case folding, Bengali digit conversion and ungrouped amounts. All terms must match the same posting, possibly across fields. Account names on both sides of a transfer are included.
+- Selected accounts form a union, as do selected categories. Other conditions intersect. Account status and account ID must match the same participant. An archived reference is searchable. Transfers are neither categorized nor uncategorized.
+- Date limits are inclusive local days. Weeks start on the device locale’s first weekday. Rolling ranges include today. Chronological sorts group by date. Amount sorts span the full result set, breaking ties by newest posting time then descending ID.
+- Matching income minus expenses gives net cash flow. Each transfer contributes once to separate turnover, which can exceed a signed 64-bit balance. The totals card expands automatically for a filtered list.
+- Indexing, filtering and sorting run off the UI thread. The index belongs to a single committed overview and local calendar. Text is normalized on first search. A new snapshot or calendar change replaces the index. The list renders only visible rows.
+
+## Account details and history
+
+Both active and archived cards open details. Edit and status changes have explicit controls. Archive and restore always require confirmation. Active accounts can start an income, expense or transfer draft with the selected account prefilled. The repository checks archive status again at commit.
+
+- Details use the account and postings from one committed finance overview. Each transfer is outgoing on its source and incoming on its destination. Separate totals preserve the distinction between transfers and cash flow.
+- Running balances use the opening amount and every posting in ascending time and ID order. They use wide integer poisha because a historical balance or total transfer volume can exceed the final balance storage range. Filtering leaves each posting’s original balance intact. Amount sorts omit the running balance.
+- Account history restricts the source rows before applying its own search and filters. Clearing filters stays within that account. The main Activity query remains independent. Tapping a posting opens the shared transaction details.
+- Sort by name or balance, optionally within account type. Hiding zeros only affects visible rows. Counts and total funds include hidden accounts. These display options last for the current app session.
+
+## Smart Home dashboard
+
+Home derives all cards from one committed finance overview. The selected period applies to cash flow, category spending and the daily chart. Balances, active account previews and the newest 3, 5 or 10 transactions span the full ledger. Opening balances and transfers never count as income or spending. Account previews open details. The quick actions preselect the posting type, with a general Add transaction button available when the shortcuts are hidden.
+
+Dates use the device time zone. Partial months compare through the same day of the previous month, capped at its end. Completed months compare in full. Year to date compares through the same date last year. All time has no previous period. Cash flow ratio is net cash flow divided by income, reported to one decimal place or shown as unavailable for zero income. The top five expense categories include uncategorized entries, and the rest are combined. The chart shows up to seven days ending on the last date in scope. Tap a bar for its exact value.
+
+Preferences DataStore holds only layout, default period, recent count and Home amount visibility. The current period selection is temporary. Resetting the layout preserves the visibility choice. Home waits for settings before rendering amounts. Hidden mode masks balances, account previews and recent amounts, omits transaction descriptions and suppresses financial charts. This is scoped to Home. Opening details or another tab still shows the underlying records.
+
+### Transaction entry and projected balances (M3.6)
+
+The editor normalizes a leading decimal point before parsing Latin and Bangla digits into exact poisha. It previews changes on a background dispatcher using the committed overview and the same ledger rules as Save. Edits replace one posting and show every affected account, including accounts removed from a transfer. Copies use a new draft ID. A changed posting invalidates the preview. Room checks the current ledger again when saving.
+
+Category search uses active categories of the matching type and promotes up to three distinct recently used categories. Explicitly saving a category is independent of posting the draft. Category history matches stable IDs across renames and archival.
+
+### Performance and accessibility (M3.7)
+
+Room reads the overview in ordered batches of 512 using the existing timestamp and ID index. All pages share one transaction. The overview still retains the full history for reporting and reconciliation. Activity defers date grouping until first use. Category history and ledger projections run off the main thread. A ledger snapshot validates its baseline once and copies account totals for each projection, reversing the original entry before applying edits. Intermediate values remain wide until final overflow checks.
+
+Android saved state retains the transaction draft, its initial form and the original edit version. Recovery never issues a write. The submission ID remains stable across recreation. To bound saved state, malformed drafts over 1,024 amount characters or 4,096 description characters are excluded.
+
+#### Physical review before release
+
+- Use an optimized build on the Samsung M14 with 10,000 test postings. Measure five cold launches to usable Home and ten saves to refreshed balances. Record individual timings and medians. Target under 2 seconds for cold launch and under 300 ms for a typical save.
+- With TalkBack, navigate by heading and inspect the chart, hidden amounts, validation errors, negative balances and transaction details. Check focus after a picker closes.
+- Try maximum font and display size in portrait and landscape with gesture and three-button navigation. Check the keyboard, Save, the last list item and horizontal chart scrolling.
+- Background an unsaved edit, let Android reclaim the process, and return via Recents. Check the amount, note and original version. Confirm Save posts once and cancellation posts nothing.

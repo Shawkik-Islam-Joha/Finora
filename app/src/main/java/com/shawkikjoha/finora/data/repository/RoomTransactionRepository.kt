@@ -11,7 +11,9 @@ import com.shawkikjoha.finora.domain.LedgerError
 import com.shawkikjoha.finora.domain.LedgerViolation
 import com.shawkikjoha.finora.domain.PostedTransaction
 import com.shawkikjoha.finora.domain.TransactionRepository
+import com.shawkikjoha.finora.domain.UndoDeletion
 import java.time.Clock
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
@@ -34,7 +36,16 @@ class RoomTransactionRepository(
                     val accounts = db.accounts().all().map { it.toModel() }
                     val categories = db.categories().initializedRows().map { it.toCategory() }
                         .sortedBy { it.name.lowercase() }
-                    val history = dao.all().map { it.toModel() }
+                    // Bound temporary entity allocations and keep all pages in this read transaction.
+                    val history = ArrayList<PostedTransaction>()
+                    val size = 512
+                    var page = dao.firstPage(size)
+                    while (true) {
+                        page.mapTo(history) { it.toModel() }
+                        if (page.size < size) break
+                        val cursor = page.last()
+                        page = dao.nextPage(cursor.occurredAtMillis, cursor.id, size)
+                    }
                     val overview = accounts.overview(
                         categories.map { LedgerCategory(it.id, it.kind, it.archived) },
                         history.map { it.entry },
@@ -86,13 +97,36 @@ class RoomTransactionRepository(
         updated
     }
 
-    override suspend fun delete(original: PostedTransaction) {
-        write {
-            requireCurrent(original)
-            check(dao.deleteById(original.entry.id) == 1)
-            // Removing a compensating debit or credit can overflow a previously valid balance.
-            // An exception here rolls back the deletion before any observer can see it.
-            db.ledger().readSnapshot().summary()
+    override suspend fun delete(original: PostedTransaction): UndoDeletion = write {
+        requireCurrent(original)
+        val entry = original.entry
+        val accounts = listOfNotNull(entry.accountId, entry.destinationAccountId).map {
+            db.accounts().find(it) ?: throw LedgerViolation(LedgerError.ACCOUNT_MISSING)
+        }
+        val category = entry.categoryId?.let {
+            db.categories().find(it) ?: throw LedgerViolation(LedgerError.CATEGORY_MISSING)
+        }
+        check(dao.deleteById(entry.id) == 1)
+        // Removing a compensating debit or credit can overflow a previously valid balance.
+        db.ledger().readSnapshot().summary()
+
+        val consumed = AtomicBoolean()
+        UndoDeletion {
+            if (!consumed.compareAndSet(false, true)) throw LedgerViolation(LedgerError.ENTRY_CHANGED)
+            write { localClock ->
+                // Preserve historical archived references, but refuse any intervening changes.
+                if (find(entry.id) != null ||
+                    accounts.any { db.accounts().find(it.id) != it } ||
+                    (category != null && db.categories().find(category.id) != category)
+                ) throw LedgerViolation(LedgerError.ENTRY_CHANGED)
+
+                val restored = original.copy(
+                    updatedAtMillis = maxOf(localClock.millis(), Math.addExact(original.updatedAtMillis, 1L)),
+                )
+                dao.insert(restored.toEntity())
+                db.ledger().readSnapshot().summary()
+                restored
+            }
         }
     }
 

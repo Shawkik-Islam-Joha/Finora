@@ -1,9 +1,8 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import androidx.lifecycle.createSavedStateHandle
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -13,15 +12,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
+import com.shawkikjoha.finora.ui.home.HomeDashboard
+import com.shawkikjoha.finora.ui.accounts.AccountHistory
 import com.shawkikjoha.finora.ui.categories.symbol
-import kotlinx.coroutines.launch
+import com.shawkikjoha.finora.ui.components.*
+import com.shawkikjoha.finora.ui.theme.*
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -30,14 +33,46 @@ import java.time.format.FormatStyle
 @Composable
 internal fun FinanceRoute(
     repository: TransactionRepository,
+    activityList: LazyListState,
+    preferences: DataStore<Preferences>,
     home: Boolean,
     onActivity: () -> Unit,
+    openAccount: (String) -> Unit,
     onAccounts: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val model = viewModel<FinanceViewModel> { FinanceViewModel(repository) }
+    FinanceHost(repository, modifier) { data, state, model, snackbar ->
+        if (home) HomeDashboard(data, state, model, preferences, onActivity, onAccounts, openAccount, snackbar)
+        else if (state.results != null) ActivityList(data, state.results, state.saved, model, activityList, snackbar, onAccounts)
+        else {
+            LaunchedEffect(model) { model.requestActivity() }
+            CircularProgressIndicator()
+        }
+    }
+}
+
+@Composable
+internal fun FinanceHost(
+    repository: TransactionRepository,
+    modifier: Modifier,
+    content: @Composable (FinanceOverview, FinanceState, FinanceViewModel, SnackbarHostState) -> Unit,
+) {
+    val model = viewModel<FinanceViewModel> { FinanceViewModel(repository, createSavedStateHandle()) }
     val state by model.state.collectAsStateWithLifecycle()
     val data = state.overview
+    val snackbar = remember { SnackbarHostState() }
+    val notice = state.notice
+    val message = notice?.let { stringResource(it.message) }
+    val undo = stringResource(R.string.tx_undo)
+    LaunchedEffect(notice) {
+        if (notice != null && message != null) {
+            val result = snackbar.showSnackbar(
+                message, actionLabel = if (notice.undo == null) null else undo,
+                duration = if (notice.undo == null) SnackbarDuration.Short else SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) model.undo(notice) else model.clear(notice)
+        }
+    }
     Box(modifier, contentAlignment = Alignment.Center) {
         when {
             state.loadFailed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -45,120 +80,25 @@ internal fun FinanceRoute(
                 TextButton(onClick = model::load) { Text(stringResource(R.string.retry_load)) }
             }
             data == null -> CircularProgressIndicator()
-            else -> key(home) {
-                OverviewList(data, home, state.savedId, model::acknowledged, model::start, onActivity, onAccounts)
-            }
+            else -> content(data, state, model, snackbar)
         }
     }
     if (data != null && state.draft != null) {
         TransactionEditor(data, state, model)
+    } else if (data != null && state.selected != null) {
+        TransactionDetails(data, state, model)
     }
 }
 
 @Composable
-private fun OverviewList(
-    data: FinanceOverview,
-    home: Boolean,
-    savedId: String?,
-    acknowledged: () -> Unit,
-    add: () -> Unit,
-    onActivity: () -> Unit,
-    onAccounts: () -> Unit,
-) {
-    val accounts = remember(data.accounts) { data.accounts.rows.associate { it.account.id to it.account } }
-    val categories = remember(data.categories) { data.categories.associateBy { it.id } }
-    val canPost = accounts.values.any { !it.archived }
-    val list = rememberLazyListState()
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val message = stringResource(R.string.tx_saved)
-    val index = remember(savedId, data.history) {
-        if (savedId == null) -1 else data.history.indexOfFirst { it.entry.id == savedId }
-    }
-    LaunchedEffect(savedId, index) {
-        if (index >= 0) {
-            // Activity has no header when an active account exists.
-            list.scrollToItem(if (home) 0 else index)
-            scope.launch { snackbar.showSnackbar(message) }
-            acknowledged()
-        }
-    }
-    Box(Modifier.fillMaxSize()) {
-        LazyColumn(
-            state = list, modifier = Modifier.fillMaxSize().testTag("finance-list"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (home) {
-                item { Text(stringResource(R.string.overview), style = MaterialTheme.typography.headlineSmall) }
-                if (accounts.isNotEmpty()) item { Totals(data.accounts) }
-            }
-            if (!canPost) item {
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(stringResource(if (accounts.isEmpty()) R.string.tx_setup else R.string.tx_restore))
-                        Button(onClick = onAccounts, modifier = Modifier.testTag("go-accounts")) {
-                            Text(stringResource(R.string.tx_open_accounts))
-                        }
-                    }
-                }
-            }
-            if (home) item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.recent_activity), style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.weight(1f))
-                    TextButton(onClick = onActivity) { Text(stringResource(R.string.view_activity)) }
-                }
-            }
-            if (data.history.isEmpty()) item {
-                Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.empty_activity), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.empty_activity_detail), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            items(if (home) data.history.take(3) else data.history, key = { it.entry.id }) { row ->
-                HistoryRow(row, accounts, row.entry.categoryId?.let { categories[it] })
+internal fun SetupCard(empty: Boolean, onAccounts: () -> Unit) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(if (empty) R.string.tx_setup else R.string.tx_restore))
+            Button(onClick = onAccounts, modifier = Modifier.testTag("go-accounts")) {
+                Text(stringResource(R.string.tx_open_accounts))
             }
         }
-        if (canPost) {
-            ExtendedFloatingActionButton(
-                onClick = add, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("add-tx"),
-                icon = { Icon(painterResource(R.drawable.ic_account_plus), null) },
-                text = { Text(stringResource(R.string.tx_add)) },
-            )
-        }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp))
-    }
-}
-
-@Composable
-private fun Totals(data: AccountOverview) {
-    val summary = data.summary
-    Card(
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.available_balance), style = MaterialTheme.typography.labelLarge)
-            Text(summary.available.format(), style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("home-available"))
-            TotalLine(R.string.savings, summary.savings, "home-savings")
-            if (data.rows.any { it.account.archived }) TotalLine(R.string.archived_accounts, summary.archived, "home-archived")
-            TotalLine(R.string.total_funds, summary.total, "home-total")
-            HorizontalDivider(color = LocalContentColor.current.copy(alpha = .22f))
-            Text(stringResource(R.string.tx_all_time), style = MaterialTheme.typography.labelLarge)
-            TotalLine(R.string.income, summary.income, "home-income")
-            TotalLine(R.string.expenses, summary.expenses, "home-expenses")
-        }
-    }
-}
-
-@Composable
-private fun TotalLine(label: Int, amount: Bdt, tag: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(amount.format(), Modifier.weight(1.5f).testTag(tag), textAlign = TextAlign.End,
-            style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -169,21 +109,38 @@ internal fun TransactionKind.label() = when (this) {
 }
 
 @Composable
-private fun HistoryRow(posted: PostedTransaction, accounts: Map<String, Account>, category: Category?) {
+internal fun HistoryRow(
+    posted: PostedTransaction,
+    accounts: Map<String, Account>,
+    category: Category?,
+    grouped: Boolean = false,
+    history: AccountHistory? = null,
+    showBalance: Boolean = grouped,
+    masked: Boolean = false,
+    open: () -> Unit,
+) {
     val entry = posted.entry
     val source = accounts.getValue(entry.accountId)
     val target = entry.destinationAccountId?.let { accounts.getValue(it) }
     val kind = stringResource(entry.kind.label())
-    val headline = category?.name ?: kind
+    val incoming = entry.destinationAccountId == history?.account?.id
+    val headline = if (target != null && history != null) {
+        stringResource(if (incoming) R.string.account_transfer_in else R.string.account_transfer_out)
+    } else category?.name ?: kind
     val route = if (target == null) source.name else stringResource(R.string.tx_route, source.name, target.name)
     val archived = source.archived || target?.archived == true || category?.archived == true
-    val date = Instant.ofEpochMilli(entry.occurredAtMillis).atZone(ZoneId.systemDefault())
-        .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    val stamp = Instant.ofEpochMilli(entry.occurredAtMillis).atZone(ZoneId.systemDefault())
+    val date = stamp.format(if (grouped) DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+        else DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     val money = entry.amount.format()
-    val amount = when (entry.kind) {
+    val amount = if (masked) stringResource(R.string.home_hidden) else when (entry.kind) {
         TransactionKind.INCOME -> "+$money"
         TransactionKind.EXPENSE -> "−$money"
-        TransactionKind.TRANSFER -> money
+        TransactionKind.TRANSFER -> when {
+            history == null -> money
+            incoming -> "+$money"
+            else -> "−$money"
+        }
     }
     val colors = MaterialTheme.colorScheme
     val accent = category?.colorArgb
@@ -192,23 +149,36 @@ private fun HistoryRow(posted: PostedTransaction, accounts: Map<String, Account>
         TransactionKind.EXPENSE -> R.drawable.ic_account_wallet
         TransactionKind.TRANSFER -> R.drawable.ic_transfer
     }
-    Surface(Modifier.fillMaxWidth().testTag("tx-" + entry.id), shape = MaterialTheme.shapes.large,
-        color = colors.surfaceContainerLow) {
-        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Surface(shape = CircleShape, color = accent?.let { Color(it) } ?: colors.secondaryContainer,
-                contentColor = if (accent == null) colors.onSecondaryContainer else Color.White) {
-                Icon(painterResource(category?.symbol()?.icon ?: fallback), null, Modifier.padding(9.dp))
+    val palette = LocalFinanceColors.current
+    val surface = colors.surfaceContainerLow
+    val ink = when (entry.kind) {
+        TransactionKind.INCOME -> palette.income
+        TransactionKind.EXPENSE -> palette.expense
+        TransactionKind.TRANSFER -> palette.transfer
+    }.onSurfaceOf(surface)
+    Surface(onClick = open, modifier = Modifier.fillMaxWidth().testTag("tx-" + entry.id), shape = MaterialTheme.shapes.large,
+        color = surface) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(shape = CircleShape, color = accent?.let { Color(it) } ?: ink.copy(alpha = .10f),
+                contentColor = if (accent == null) ink else Color.White.onSurfaceOf(Color(accent))) {
+                Icon(painterResource(category?.symbol()?.icon ?: fallback), null, Modifier.size(40.dp).padding(9.dp))
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(headline, style = MaterialTheme.typography.titleMedium)
-                Text(amount, style = MaterialTheme.typography.titleMedium, color = colors.primary,
-                    modifier = Modifier.testTag("tx-amount-" + entry.id))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                AmountLine(headline, amount, ink, Modifier.testTag("tx-amount-" + entry.id), emphasized = true)
                 Text(route, style = MaterialTheme.typography.bodyMedium)
-                posted.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                if (!masked) posted.description?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                if (history != null && showBalance) {
+                    Text(stringResource(R.string.account_balance_after,
+                        Bdt.formatPoisha(history.balances.getValue(entry.id))),
+                        style = MaterialTheme.typography.labelMedium, modifier = Modifier.testTag("after-" + entry.id))
+                }
                 val details = listOfNotNull(date, if (category != null) kind else null,
                     if (archived) stringResource(R.string.archived_accounts) else null)
                 Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant)
+                    color = if (archived) palette.archived.onSurfaceOf(surface) else colors.onSurfaceVariant)
             }
         }
     }

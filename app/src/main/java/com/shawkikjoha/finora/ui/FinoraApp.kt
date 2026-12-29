@@ -1,25 +1,36 @@
 package com.shawkikjoha.finora.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.shawkikjoha.finora.BuildConfig
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.CategoryRepository
 import com.shawkikjoha.finora.domain.TransactionRepository
-import com.shawkikjoha.finora.ui.transactions.FinanceRoute
 import com.shawkikjoha.finora.ui.accounts.AccountsRoute
+import com.shawkikjoha.finora.ui.home.homeStore
 import com.shawkikjoha.finora.ui.categories.CategoriesRoute
+import com.shawkikjoha.finora.ui.components.EmptyPanel
+import com.shawkikjoha.finora.ui.transactions.FinanceRoute
+import com.shawkikjoha.finora.ui.transactions.LocalEntryCategories
 
 private enum class Destination(val label: Int, val icon: Int) {
     HOME(R.string.nav_home, R.drawable.ic_home),
@@ -31,24 +42,47 @@ private enum class Destination(val label: Int, val icon: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository, transactions: TransactionRepository) {
+fun FinoraApp(
+    accounts: AccountRepository,
+    categories: CategoryRepository,
+    transactions: TransactionRepository,
+    preferences: DataStore<Preferences> = LocalContext.current.applicationContext.homeStore,
+) {
+    CompositionLocalProvider(LocalEntryCategories provides categories) {
+        FinoraContent(accounts, categories, transactions, preferences)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FinoraContent(
+    accounts: AccountRepository,
+    categories: CategoryRepository,
+    transactions: TransactionRepository,
+    preferences: DataStore<Preferences>,
+) {
     var selectedName by rememberSaveable { mutableStateOf(Destination.HOME.name) }
     var showCategories by rememberSaveable { mutableStateOf(false) }
+    var previewId by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = Destination.valueOf(selectedName)
+    val activityList = rememberLazyListState()
     BackHandler(enabled = selected != Destination.HOME) {
         if (showCategories) showCategories = false else selectedName = Destination.HOME.name
     }
 
+    val config = LocalConfiguration.current
+    val short = config.screenHeightDp < 480
+    val compact = short || config.screenWidthDp < 360 || LocalDensity.current.fontScale > 1.2f
     Scaffold(
         topBar = {
-            TopAppBar(
+            if (!short || showCategories) TopAppBar(
                 title = {
                     val title = when {
                         showCategories -> R.string.categories
                         selected == Destination.HOME -> R.string.app_name
                         else -> selected.label
                     }
-                    Text(stringResource(title))
+                    Text(stringResource(title), Modifier.semantics { heading() })
                 },
                 navigationIcon = {
                     if (showCategories) {
@@ -68,8 +102,8 @@ fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository, trans
                             showCategories = false
                             selectedName = destination.name
                         },
-                        icon = { Icon(painterResource(destination.icon), contentDescription = null) },
-                        label = { Text(stringResource(destination.label)) },
+                        icon = { Icon(painterResource(destination.icon), contentDescription = if (compact) stringResource(destination.label) else null) },
+                        label = if (compact) null else ({ Text(stringResource(destination.label)) }),
                         modifier = Modifier.testTag("nav-" + destination.name.lowercase(java.util.Locale.ROOT))
                     )
                 }
@@ -77,21 +111,28 @@ fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository, trans
         }
     ) { insets ->
         if (showCategories) {
-            CategoriesRoute(categories, Modifier.fillMaxSize().padding(insets))
+            CategoriesRoute(categories, transactions, Modifier.fillMaxSize().padding(insets))
             return@Scaffold
         }
         if (selected == Destination.HOME || selected == Destination.ACTIVITY) {
             FinanceRoute(
                 repository = transactions,
+                activityList = activityList,
+                preferences = preferences,
                 home = selected == Destination.HOME,
                 onActivity = { selectedName = Destination.ACTIVITY.name },
+                openAccount = { id ->
+                    previewId = id
+                    selectedName = Destination.ACCOUNTS.name
+                },
                 onAccounts = { selectedName = Destination.ACCOUNTS.name },
                 modifier = Modifier.fillMaxSize().padding(insets),
             )
             return@Scaffold
         }
         if (selected == Destination.ACCOUNTS) {
-            AccountsRoute(accounts, Modifier.fillMaxSize().padding(insets))
+            AccountsRoute(accounts, transactions, Modifier.fillMaxSize().padding(insets),
+                previewId = previewId, consumed = { previewId = null })
             return@Scaffold
         }
         Column(
@@ -104,22 +145,9 @@ fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository, trans
         ) {
             when (selected) {
                 Destination.HOME, Destination.ACTIVITY, Destination.ACCOUNTS -> Unit
-                Destination.INSIGHTS -> EmptyScreen(R.drawable.ic_insights, R.string.empty_insights, R.string.empty_insights_detail)
+                Destination.INSIGHTS -> EmptyPanel(R.drawable.ic_insights, R.string.empty_insights, R.string.empty_insights_detail)
                 Destination.MORE -> MoreScreen { showCategories = true }
             }
-        }
-    }
-}
-
-@Composable
-private fun EmptyScreen(icon: Int, title: Int, detail: Int) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(32.dp),
-                tint = MaterialTheme.colorScheme.primary)
-            Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -136,8 +164,8 @@ private fun MoreScreen(onCategories: () -> Unit) {
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
         )
     }
-    EmptyScreen(R.drawable.ic_accounts, R.string.savings_assets, R.string.savings_assets_detail)
-    EmptyScreen(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)
+    EmptyPanel(R.drawable.ic_accounts, R.string.savings_assets, R.string.savings_assets_detail)
+    EmptyPanel(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)
     Text(stringResource(R.string.foundation_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

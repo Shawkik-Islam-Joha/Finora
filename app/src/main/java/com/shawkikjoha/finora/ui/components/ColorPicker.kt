@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.components
 
+import com.shawkikjoha.finora.ui.theme.onSurfaceOf
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -45,7 +46,7 @@ internal fun ColorPicker(color: Int?, onSelect: (Int?) -> Unit) {
                     modifier = Modifier.size(38.dp), shape = CircleShape,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     color = argb?.let { Color(it) } ?: MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = if (argb == null) MaterialTheme.colorScheme.onPrimaryContainer else Color.White,
+                    contentColor = if (argb == null) MaterialTheme.colorScheme.onPrimaryContainer else Color.White.onSurfaceOf(Color(argb)),
                 ) {
                     if (selected) Icon(painterResource(R.drawable.ic_account_check), null, Modifier.padding(7.dp))
                 }

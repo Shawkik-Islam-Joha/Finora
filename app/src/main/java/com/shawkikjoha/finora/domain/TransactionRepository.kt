@@ -42,5 +42,10 @@ interface TransactionRepository {
         description: String? = original.description,
     ): PostedTransaction
 
-    suspend fun delete(original: PostedTransaction)
+    suspend fun delete(original: PostedTransaction): UndoDeletion
+}
+
+/** In-memory, single-use capability issued only after a successful removal. */
+fun interface UndoDeletion {
+    suspend fun restore(): PostedTransaction
 }

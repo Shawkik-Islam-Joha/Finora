@@ -208,4 +208,18 @@ class LedgerSnapshotTest {
         assertEquals(Bdt.ZERO, result.expenses)
         assertEquals(Bdt.ZERO, result.income)
     }
+
+    @Test fun repeatedEditsOverOneHundredThousandRowsNeverAccumulate() {
+        val entries = List(100_000) { transfer.copy(id = "move-$it", amount = Bdt(1)) }
+        val snapshot = ledger(entries)
+        val start = snapshot.summary()
+        repeat(500) { i ->
+            val edit = entries[i].copy(amount = Bdt(1L + i))
+            val result = snapshot.previewEdit(edit, zone)
+            assertEquals(Bdt(-90_000L - i), result.available)
+            assertEquals(Bdt(100_000L + i), result.savings)
+            assertEquals(cash.opening, result.total)
+        }
+        assertEquals(start, snapshot.summary())
+    }
 }

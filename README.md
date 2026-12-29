@@ -2,17 +2,17 @@
 
 An offline-first personal finance manager for Android, built with Kotlin, Jetpack Compose and Material You.
 
-**v0.2.0 · Offline ledger**
+**v0.3.0 · Smart dashboard and transaction management**
 
-1. Add a cash, bank, wallet, savings, deposit or other account in **Accounts**. Enter its opening balance and date.
-2. Customize income and expense categories in **More → Categories**.
-3. Choose **Add transaction** on Home or Activity. Enter a positive BDT amount using Bengali or Latin digits. Use Transfer to move money between your own accounts, including savings.
-4. Check available funds, savings, total funds and all-time cash flow on Home. Activity shows the complete read-only history.
+1. Add accounts and opening balances in **Accounts**. Tap an account for its running balance and history.
+2. Use **Home** to record income, expenses and transfers. Enter Bangla or Latin digits and check projected balances before saving.
+3. Find entries in **Activity** by note, account, category or amount. Open one to edit, duplicate or delete it. Undo is available briefly after deletion.
+4. Choose a reporting period, reorder Home sections or hide dashboard amounts. Hiding amounts applies only to Home. Balances always include all dates.
+5. Manage categories and review their history in **More → Categories**.
 
 **Use sample data only.** Finora stores records locally. Automatic backup is disabled, and manual backup and restore are still pending. Uninstalling the app or clearing its storage can permanently erase records.
 
 ## Planned capabilities
-- Transaction editing, deletion, search and filters
 - Savings goals, DPS and gold reserve tracking
 - Spending insights, budgets and recurring transactions
 - User-controlled backups and import/export
@@ -24,9 +24,9 @@ Windows PowerShell uses `.\gradlew.bat assembleDebug testDebugUnitTest`
 
 Linux and macOS use `bash gradlew assembleDebug testDebugUnitTest`
 
-With an emulator running, use `./gradlew :app:connectedDebugAndroidTest` to check database integrity and navigation. In PowerShell use `.\gradlew.bat :app:connectedDebugAndroidTest`.
+With a disposable emulator running, use `./gradlew :app:connectedDebugAndroidTest` to check database integrity and navigation. In PowerShell use `.\gradlew.bat :app:connectedDebugAndroidTest`.
 
-See the [0.2.0 QA checklist](docs/M2-QA.md), [ROADMAP](docs/ROADMAP.md) and [ARCHITECTURE](docs/ARCHITECTURE.md).
+See the [0.3.0 upgrade and device checklist](docs/M3-QA.md), [ROADMAP](docs/ROADMAP.md) and [ARCHITECTURE](docs/ARCHITECTURE.md).
 
 Never commit personal financial data, backup files or signing keys. Use synthetic test fixtures only.
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 · Smart dashboard and transaction management
+
+- Float Add actions above scrollable lists, tighten account filter spacing and remove the trailing dots from spending bars.
+- Dismiss the keyboard and clear input focus before saving. One intermittent API 37.2 emulator crash after duplicate Save remains unconfirmed on retry.
+- Customize Home, compare cash flow across periods, inspect daily and category spending and hide dashboard amounts.
+- Open, edit, duplicate and delete transactions. Review the impact before deleting and use the temporary Undo action to restore an entry.
+- Search, filter and sort Activity. Open an account for its running balance or a category for its history.
+- Preview balances before saving, including both sides of transfers. Type mixed Bangla and Latin digits, search recent categories and create a category during entry.
+- Improve repeated balance calculations, accessibility labels, chart targets, large-text navigation and Android draft recovery.
+
+**Upgrading from v0.2.0** — The application ID and Room schema 1 are unchanged. Use an in-place update signed with the same key. Never uninstall or clear storage to resolve a signing conflict. Manual backups are still pending. See the [upgrade checklist](docs/M3-QA.md).
+
 ## 0.2.0 · Offline financial engine
 
 Create local accounts, customize categories and record income, expenses and transfers. Home and Accounts show live balances in BDT. Activity shows read-only history. Use sample data until manual backup and restore are available.
