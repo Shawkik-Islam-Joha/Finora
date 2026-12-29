@@ -78,12 +78,34 @@ class TransactionDraftTest {
         }
     }
 
-    @Test fun debitWarningRemovesOriginalPostingIncludingReversedTransfer() {
+    private fun ledger(opening: Bdt, vararg history: PostedTransaction): PreviewLedger {
+        val cash = Account("cash", "Cash", AccountType.CASH, now.toLocalDate(), opening)
+        val accounts = listOf(cash, cash.copy(id = "save", opening = Bdt.ZERO))
+        val summary = LedgerSnapshot(accounts.map { LedgerAccount(it.id, it.type, it.openedOn, it.opening) },
+            emptyList(), history.map { it.entry }).summary()
+        val rows = accounts.map { AccountBalance(it, summary.balances.getValue(it.id)) }
+        return PreviewLedger(FinanceOverview(AccountOverview(rows, summary), emptyList(), history.toList()))
+    }
+
+    @Test fun previewUsesExactMixedDigitsAndRespondsToNewBalances() {
+        val expense = draft.copy(category = null, amount = ".৫0")
+        assertEquals(Bdt(50), expense.entry(now).amount)
+        assertEquals(Bdt(-50), ledger(Bdt.ZERO).preview(expense, null, now).changes.single().after)
+        assertEquals(Bdt(25), ledger(Bdt(75)).preview(expense, null, now).changes.single().after)
+        val income = expense.selectKind(TransactionKind.INCOME)
+        assertEquals(Bdt(125), ledger(Bdt(75)).preview(income, null, now).changes.single().after)
+        assertEquals(LedgerError.OVERFLOW, ledger(Bdt(Long.MAX_VALUE)).preview(income, null, now).error)
+    }
+
+    @Test fun reversingTransferOrChangingKindRestoresOldSidesExactlyOnce() {
         val move = draft.selectKind(TransactionKind.TRANSFER).copy(destination = "save")
-        val old = move.entry(now)
-        assertFalse(move.overdraws(Bdt.ZERO, old.amount, old))
-        assertTrue(move.overdraws(Bdt.ZERO, old.amount + Bdt(1), old))
-        assertTrue(move.selectSource("save").overdraws(old.amount, old.amount, old))
-        assertFalse(move.overdraws(Bdt(Long.MAX_VALUE), old.amount, old))
+        val old = PostedTransaction(move.entry(now), null, 1, 2)
+        val ledger = ledger(old.entry.amount, old)
+        fun preview(edit: TransactionDraft) = ledger.preview(edit, old, now).changes.associate { it.row.account.id to it.after }
+        assertEquals(mapOf("cash" to Bdt.ZERO, "save" to old.entry.amount), preview(move))
+        val reversed = move.copy(source = "save", destination = "cash", amount = "1")
+        assertEquals(mapOf("cash" to Bdt(12405), "save" to Bdt(-100)), preview(reversed))
+        assertEquals(mapOf("cash" to Bdt(12305), "save" to Bdt(100)), preview(reversed.selectKind(TransactionKind.INCOME)))
+        assertEquals(LedgerError.ENTRY_CHANGED, ledger.preview(move, old.copy(updatedAtMillis = 3), now).error)
     }
 }

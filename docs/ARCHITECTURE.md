@@ -105,3 +105,9 @@ Home derives all cards from one committed finance overview. The selected period 
 Dates use the device time zone. Partial months compare through the same day of the previous month, capped at its end. Completed months compare in full. Year to date compares through the same date last year. All time has no previous period. Cash flow ratio is net cash flow divided by income, reported to one decimal place or shown as unavailable for zero income. The top five expense categories include uncategorized entries, and the rest are combined. The chart shows up to seven days ending on the last date in scope. Tap a bar for its exact value.
 
 Preferences DataStore holds only layout, default period, recent count and Home amount visibility. The current period selection is temporary. Resetting the layout preserves the visibility choice. Home waits for settings before rendering amounts. Hidden mode masks balances, account previews and recent amounts, omits transaction descriptions and suppresses financial charts. This is scoped to Home. Opening details or another tab still shows the underlying records.
+
+### Transaction entry and projected balances (M3.6)
+
+The editor normalizes a leading decimal point before parsing Latin and Bangla digits into exact poisha. It previews changes on a background dispatcher using the committed overview and the same ledger rules as Save. Edits replace one posting and show every affected account, including accounts removed from a transfer. Copies use a new draft ID. A changed posting invalidates the preview. Room checks the current ledger again when saving.
+
+Category search uses active categories of the matching type and promotes up to three distinct recently used categories. Explicitly saving a category is independent of posting the draft. Category history matches stable IDs across renames and archival.

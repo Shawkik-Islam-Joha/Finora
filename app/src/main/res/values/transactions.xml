@@ -53,4 +53,11 @@
     <string name="tx_conflict">This transaction changed or was deleted. Close it and check Activity before trying again.</string>
     <string name="tx_delete_failed">Could not delete the transaction. Try again.</string>
     <string name="tx_restore_failed">Could not undo deletion. Check your accounts, categories and Activity.</string>
+    <string name="tx_projected">Projected balances</string>
+    <string name="entry_search">Search categories</string>
+    <string name="entry_recent">Recently used</string>
+    <string name="entry_other">Other categories</string>
+    <string name="entry_empty">No matching categories</string>
+    <string name="category_history">View history for %1$s</string>
+    <string name="category_count">Transactions · %1$d</string>
 </resources>

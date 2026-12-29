@@ -153,6 +153,9 @@ class FinanceScreenTest {
         waitFor(hasTestTag("tx-error"))
         assertTrue(saved().isEmpty())
         select("tx-destination", "save")
+        total("projected-cash", "৳100.00 → ৳74.25")
+        total("projected-save", "৳0.00 → ৳25.75")
+        assertTrue(saved().isEmpty())
         tap("save-tx")
         waitFor(hasText("Cash → Reserve"))
         assertEquals(1, saved().size)
@@ -456,5 +459,31 @@ class FinanceScreenTest {
         waitFor(hasTestTag("group-SAVINGS"))
         compose.onNodeWithTag("account-save").assertExists()
         total("account-total", "৳0.00")
+    }
+
+    @Test fun categoryCreationPreservesDraftAndHistoryReflectsOnlySavedEntries() {
+        render(cash)
+        start(TransactionKind.EXPENSE, ".৫0")
+        total("projected-cash", "৳100.00 → ৳99.50")
+        compose.onNodeWithTag("tx-category").performScrollTo()
+        tap("tx-category")
+        compose.onNodeWithTag("entry-search").performTextReplacement("FOOD")
+        compose.onNodeWithTag("option-expense.food").assertExists()
+        tap("entry-create")
+        compose.onNodeWithTag("category-name").performTextReplacement("A চা")
+        tap("confirm-category")
+        waitFor(hasTestTag("tx-category") and hasText("A চা", substring = true))
+        compose.onNodeWithTag("tx-amount").assertTextContains(".৫0")
+        assertTrue(saved().isEmpty())
+        tap("save-tx")
+        total("home-available", "৳99.50")
+        val row = saved().single().entry
+        assertNotNull(row.categoryId)
+        tap("nav-more")
+        compose.onNodeWithText("Categories").performClick()
+        waitFor(hasTestTag("category-history-" + row.categoryId))
+        tap("category-history-" + row.categoryId)
+        waitFor(hasTestTag("tx-" + row.id))
+        compose.onNodeWithText("Transactions · 1").assertExists()
     }
 }

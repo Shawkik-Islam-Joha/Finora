@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -73,6 +76,8 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                         Text(stringResource(if (busy) R.string.account_saving else R.string.save_account))
                     }
                 }
+                val focus = LocalFocusManager.current
+                LaunchedEffect(picker) { if (picker != null) focus.clearFocus() }
                 val error = if (state.loadFailed) R.string.tx_load_failed else state.error
                 error?.let {
                     Text(stringResource(it), Modifier.padding(horizontal = 20.dp).testTag("tx-error"),
@@ -98,18 +103,19 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                         modifier = Modifier.fillMaxWidth().testTag("tx-amount"),
                         label = { Text(stringResource(R.string.tx_amount)) },
                         prefix = { Text("৳ ") }, placeholder = { Text("0.00") },
-                        singleLine = true, enabled = !busy, isError = error == R.string.tx_amount_error,
+                        singleLine = true, enabled = !busy, isError = error == R.string.tx_amount_error ||
+                            (draft.amount.isNotEmpty() && (draft.parsedAmount() ?: Bdt.ZERO) <= Bdt.ZERO),
                         textStyle = MaterialTheme.typography.headlineSmall,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                        supportingText = {
+                            val amount = draft.parsedAmount()
+                            if (amount != null && amount > Bdt.ZERO) {
+                                Text(amount.format(), Modifier.testTag("formatted-amount"))
+                            } else if (draft.amount.isNotEmpty()) Text(stringResource(R.string.tx_amount_error))
+                        },
                     )
-                    val amount = Bdt.parseOrNull(draft.amount)
-                    if (source != null && draft.kind != TransactionKind.INCOME && amount != null &&
-                        amount > Bdt.ZERO && draft.overdraws(source.balance, amount, state.editing?.entry)
-                    ) {
-                        Text(stringResource(R.string.tx_negative),
-                            color = LocalFinanceColors.current.warning.onSurfaceOf(MaterialTheme.colorScheme.surface),
-                            style = MaterialTheme.typography.bodyMedium)
-                    }
+                    ProjectedBalances(data, draft, state.editing)
                     Selection(sourceLabel, source?.let { markedName(it.display(), it.account.archived) }, "tx-source", !busy) { picker = Picker.SOURCE }
                     if (transfer) {
                         if (active.size < 2) {
@@ -156,12 +162,8 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                     picker = null
                 }
             }
-            Picker.CATEGORY -> Choices(
-                R.string.tx_category,
-                listOf("" to stringResource(R.string.tx_none)) + categories.map { it.id to it.name },
-                { picker = null },
-            ) { id ->
-                model.change { it.copy(category = id.takeIf { value -> value.isNotEmpty() }) }
+            Picker.CATEGORY -> EntryCategories(data.history, categories, categoryKind, { picker = null }) { id ->
+                model.change { it.copy(category = id) }
                 picker = null
             }
             Picker.DATE -> DayPicker(draft.date, { picker = null }) { selected ->

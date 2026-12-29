@@ -26,6 +26,7 @@ import com.shawkikjoha.finora.ui.home.homeStore
 import com.shawkikjoha.finora.ui.categories.CategoriesRoute
 import com.shawkikjoha.finora.ui.components.EmptyPanel
 import com.shawkikjoha.finora.ui.transactions.FinanceRoute
+import com.shawkikjoha.finora.ui.transactions.LocalEntryCategories
 
 private enum class Destination(val label: Int, val icon: Int) {
     HOME(R.string.nav_home, R.drawable.ic_home),
@@ -42,6 +43,19 @@ fun FinoraApp(
     categories: CategoryRepository,
     transactions: TransactionRepository,
     preferences: DataStore<Preferences> = LocalContext.current.applicationContext.homeStore,
+) {
+    CompositionLocalProvider(LocalEntryCategories provides categories) {
+        FinoraContent(accounts, categories, transactions, preferences)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FinoraContent(
+    accounts: AccountRepository,
+    categories: CategoryRepository,
+    transactions: TransactionRepository,
+    preferences: DataStore<Preferences>,
 ) {
     var selectedName by rememberSaveable { mutableStateOf(Destination.HOME.name) }
     var showCategories by rememberSaveable { mutableStateOf(false) }
@@ -90,7 +104,7 @@ fun FinoraApp(
         }
     ) { insets ->
         if (showCategories) {
-            CategoriesRoute(categories, Modifier.fillMaxSize().padding(insets))
+            CategoriesRoute(categories, transactions, Modifier.fillMaxSize().padding(insets))
             return@Scaffold
         }
         if (selected == Destination.HOME || selected == Destination.ACTIVITY) {

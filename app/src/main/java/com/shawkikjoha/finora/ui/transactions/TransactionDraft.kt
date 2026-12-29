@@ -24,8 +24,13 @@ internal data class TransactionDraft(
 
     fun selectSource(value: String) = copy(source = value, destination = destination?.takeUnless { it == value })
 
+    fun parsedAmount(): Bdt? {
+        val raw = amount.trim()
+        return Bdt.parseOrNull(if (raw.startsWith(".")) "0$raw" else raw)
+    }
+
     fun entry(now: ZonedDateTime, retainedMillis: Long? = null): LedgerEntry {
-        val money = Bdt.parseOrNull(amount) ?: throw LedgerViolation(LedgerError.NON_POSITIVE_AMOUNT)
+        val money = parsedAmount() ?: throw LedgerViolation(LedgerError.NON_POSITIVE_AMOUNT)
         if (money <= Bdt.ZERO) throw LedgerViolation(LedgerError.NON_POSITIVE_AMOUNT)
         val local = date.atTime(time)
         // Retain the original offset during an overlap. Never silently shift a time in a DST gap.
@@ -52,18 +57,4 @@ internal data class TransactionDraft(
             )
         }
     }
-}
-
-// The displayed balance already includes the old posting. Reverse its effect on the
-// selected source before warning, even when reversing a transfer or changing type.
-internal fun TransactionDraft.overdraws(balance: Bdt, debit: Bdt, original: LedgerEntry?): Boolean {
-    var remaining = balance.poisha.toBigInteger() - debit.poisha.toBigInteger()
-    if (original != null) {
-        val old = original.amount.poisha.toBigInteger()
-        when (source) {
-            original.accountId -> remaining += if (original.kind == TransactionKind.INCOME) -old else old
-            original.destinationAccountId -> remaining -= old
-        }
-    }
-    return remaining.signum() < 0
 }
