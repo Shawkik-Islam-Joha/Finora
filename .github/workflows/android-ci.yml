@@ -45,6 +45,18 @@ jobs:
           test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/1.json
           git add --intent-to-add -- app/schemas
           git diff --exit-code -- app/schemas
+      - name: Check out the exact v0.2.0 release
+        uses: actions/checkout@v5
+        with:
+          ref: b3c24196825acc0779d343a80c9346f962a13ec7
+          path: .baseline
+          persist-credentials: false
+      - name: Build prior app and upgrade probe
+        run: |
+          cmp .baseline/app/schemas/*/1.json app/schemas/*/1.json
+          cp .github/scripts/UpgradeProbe.kt .baseline/app/src/androidTest/java/com/shawkikjoha/finora/
+          cd .baseline
+          bash gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Enable hardware acceleration for this runner
         run: |
           if [ ! -w /dev/kvm ]; then
@@ -59,6 +71,7 @@ jobs:
           disable-animations: true
           target: google_apis
           script: |
+            bash .github/scripts/upgrade.sh
             bash gradlew --no-daemon :app:connectedDebugAndroidTest
             if [ "${{ matrix.api }}" = 35 ]; then bash .github/scripts/release-smoke.sh; fi
       - name: Summarize test results
