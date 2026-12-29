@@ -30,7 +30,7 @@ class RoomTransactionRepository(
     override suspend fun find(id: String): PostedTransaction? = dao.find(id)?.toModel()
 
     override fun observeOverview(): Flow<FinanceOverview> =
-        db.invalidationTracker.createFlow("accounts", "categories", "transactions")
+        db.invalidationTracker.createFlow("accounts", "categories", "transactions", "goal_allocations", "goals")
             .conflate()
             .map {
                 db.withTransaction {
@@ -51,7 +51,7 @@ class RoomTransactionRepository(
                         categories.map { LedgerCategory(it.id, it.kind, it.archived) },
                         history.map { it.entry },
                     )
-                    FinanceOverview(overview, categories, history)
+                    FinanceOverview(overview, categories, history, RoomWealthRepository(db).reservations())
                 }
             }
             .flowOn(Dispatchers.Default)

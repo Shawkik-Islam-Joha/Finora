@@ -6,6 +6,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TransactionDraftTest {
+    @Test fun previewHonorsMultipleGoalReservationsToTheLastPoisha() {
+        val save = Account("save", "Savings", AccountType.SAVINGS, now.toLocalDate(), Bdt(1800000))
+        val summary = LedgerSnapshot(listOf(LedgerAccount(save.id, save.type, save.openedOn, save.opening)),
+            emptyList(), emptyList()).summary()
+        val accounts = AccountOverview(listOf(AccountBalance(save, save.opening)), summary)
+        val preview = PreviewLedger(FinanceOverview(accounts, emptyList(), emptyList(),
+            listOf(Reservation("save", "g", "Trip", Bdt(300000)), Reservation("save", "h", "Home", Bdt(500000)))))
+        val allowed = draft.copy(source = "save", category = null, amount = "10000")
+        assertEquals(Bdt(800000), preview.preview(allowed, null, now).changes.single().after)
+        assertEquals(LedgerError.RESERVED, preview.preview(allowed.copy(amount = "10000.01"), null, now).error)
+    }
     private val now = ZonedDateTime.parse("2026-01-10T00:01:02+06:00[Asia/Dhaka]")
     private val draft = TransactionDraft(
         source = "cash", anchor = now, amount = "১২৩.০৫", category = "food",

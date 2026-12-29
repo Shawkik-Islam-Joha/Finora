@@ -7,6 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.shawkikjoha.finora.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -34,7 +36,6 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
     val store = app.savingsStore
     var failed by remember { mutableStateOf(false) }
     val settings by remember(store) { store.data.catch { failed = true } }.collectAsStateWithLifecycle(null)
-    val holds by remember(wealth) { wealth.reservations().catch { failed = true } }.collectAsStateWithLifecycle(null)
     var form by rememberSaveable { mutableStateOf<String?>(null) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -68,25 +69,25 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
             Column {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text("Savings", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    TextButton(close) { Text("Close") }
+                    Text(stringResource(R.string.sv_savings), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    TextButton(close) { Text(stringResource(R.string.sv_close)) }
                 }
                 FinanceHost(transactions, Modifier.fillMaxSize()) { data, state, model, snackbar ->
                     if (failed) {
-                        Text("Couldn’t load savings. Close and reopen to retry.")
+                        Text(stringResource(R.string.sv_load_error))
                         return@FinanceHost
                     }
                     val p = settings
-                    val reservations = holds
+                    val reservations = data.reservations
                     val calendar = state.calendar
                     val month = YearMonth.from(calendar.today)
                     val result by produceState<SavingsReport?>(null, data, reservations, calendar) {
-                        if (reservations != null) value = withContext(Dispatchers.Default) {
+                        value = withContext(Dispatchers.Default) {
                             data.savingsReport(reservations, month, calendar.zone)
                         }
                     }
                     val report = result
-                    if (report == null || p == null || reservations == null) {
+                    if (report == null || p == null) {
                         CircularProgressIndicator()
                         return@FinanceHost
                     }
@@ -102,14 +103,14 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
                             item {
                                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text("Total savings")
+                                        Text(stringResource(R.string.sv_total_savings))
                                         Text(Bdt.formatPoisha(report.total), Modifier.testTag("savings-total"),
                                             style = MaterialTheme.typography.headlineMedium)
-                                        Figure("Regular savings", report.regular)
-                                        Figure("Locked deposits", report.locked)
-                                        Figure("Reserved within savings", report.reserved)
+                                        Figure(stringResource(R.string.sv_regular_savings), report.regular)
+                                        Figure(stringResource(R.string.sv_locked_deposits), report.locked)
+                                        Figure(stringResource(R.string.sv_reserved_within_savings), report.reserved)
                                         HorizontalDivider()
-                                        Figure("Free to withdraw", report.free, true)
+                                        Figure(stringResource(R.string.sv_free_to_withdraw), report.free, true)
                                     }
                                 }
                             }
@@ -117,21 +118,21 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
                                 OutlinedCard {
                                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy")), style = MaterialTheme.typography.titleMedium)
-                                        Figure("Deposits", report.deposits)
-                                        Figure("Withdrawals", report.withdrawals)
-                                        Figure("Net movement", report.net, true)
-                                        Text("Growth · " + (report.growth?.let { "$it% of opening savings" } ?: "No positive opening balance"))
+                                        Figure(stringResource(R.string.sv_deposits), report.deposits)
+                                        Figure(stringResource(R.string.sv_withdrawals), report.withdrawals)
+                                        Figure(stringResource(R.string.sv_net_movement), report.net, true)
+                                        Text(stringResource(R.string.sv_growth) + (report.growth?.let { stringResource(R.string.sv_growth_percent, it) } ?: stringResource(R.string.sv_no_positive_opening_balance)))
                                         target?.let {
-                                            Figure("Monthly net target", it.poisha.toBigInteger())
+                                            Figure(stringResource(R.string.sv_monthly_net_target), it.poisha.toBigInteger())
                                             val left = it.poisha.toBigInteger() - report.net
-                                            if (left.signum() > 0) Figure("Still needed", left) else Text("Target reached")
+                                            if (left.signum() > 0) Figure(stringResource(R.string.sv_still_needed), left) else Text(stringResource(R.string.sv_target_reached))
                                         }
-                                        TextButton({ open("target") }) { Text(if (target == null) "Set monthly target" else "Edit monthly target") }
-                                        Button({ open("project") }, Modifier.fillMaxWidth()) { Text("Project savings") }
+                                        TextButton({ open("target") }) { Text(if (target == null) stringResource(R.string.sv_set_monthly_target) else stringResource(R.string.sv_edit_monthly_target)) }
+                                        Button({ open("project") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.sv_project_savings)) }
                                     }
                                 }
                             }
-                            item { Text("Savings accounts", style = MaterialTheme.typography.titleLarge) }
+                            item { Text(stringResource(R.string.sv_savings_accounts), style = MaterialTheme.typography.titleLarge) }
                             items(report.accounts, key = { "row-" + it.account.id }) { row ->
                                 val id = row.account.id
                                 SavingsCard(row, reservations.filter { it.accountId == id }, p.profile(id),
@@ -139,8 +140,8 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
                                     { from, to -> model.startTransfer(from, to) },
                                     { open("profile", id) }, { edit(row.account) }, { open("release", id) })
                             }
-                            item { Text("Savings history", style = MaterialTheme.typography.titleLarge) }
-                            if (report.history.isEmpty()) item { Text("No movements yet") }
+                            item { Text(stringResource(R.string.sv_savings_history), style = MaterialTheme.typography.titleLarge) }
+                            if (report.history.isEmpty()) item { Text(stringResource(R.string.sv_no_movements_yet)) }
                             items(report.history, key = { "entry-" + it.entry.id }) { posted ->
                                 val entry = posted.entry
                                 val from = names[entry.accountId].orEmpty()
@@ -148,8 +149,8 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
                                 Card(onClick = { model.open(posted) }) {
                                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         val label = when (entry.kind) {
-                                            TransactionKind.INCOME -> "Income · $from"
-                                            TransactionKind.EXPENSE -> "Expense · $from"
+                                            TransactionKind.INCOME -> stringResource(R.string.sv_income_account, from)
+                                            TransactionKind.EXPENSE -> stringResource(R.string.sv_expense_account, from)
                                             TransactionKind.TRANSFER -> "$from → $to"
                                         }
                                         Figure(label, entry.amount.poisha.toBigInteger(), true)
@@ -196,21 +197,21 @@ private fun SavingsCard(
             Figure(account.name, row.balance.poisha.toBigInteger(), true)
             val details = listOfNotNull(profile.nickname, profile.institution,
                 profile.lastFour.takeIf { it.isNotBlank() }?.let { "•••• $it" },
-                profile.rate.takeIf { it.isNotBlank() }?.let { "$it% per year" }).filter { it.isNotBlank() }
+                profile.rate.takeIf { it.isNotBlank() }?.let { stringResource(R.string.sv_profile_rate, it) }).filter { it.isNotBlank() }
             if (details.isNotEmpty()) Text(details.joinToString(" · "))
-            if (locked) Text("Locked deposit · excluded from free savings")
-            else Figure("Free to withdraw", row.withdrawable(holds))
+            if (locked) Text(stringResource(R.string.sv_locked_deposit_excluded_from_free))
+            else Figure(stringResource(R.string.sv_free_to_withdraw), row.withdrawable(holds))
             holds.forEach { Figure(it.name, it.amount.poisha.toBigInteger()) }
-            if (holds.isNotEmpty()) TextButton(release) { Text("Release goal funds") }
+            if (holds.isNotEmpty()) TextButton(release) { Text(stringResource(R.string.sv_release_goal_funds)) }
             if (canMove) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ transfer(null, account.id) }, Modifier.testTag("deposit-" + account.id)) { Text("Deposit") }
-                    if (!locked) OutlinedButton({ transfer(account.id, null) }) { Text("Withdraw") }
+                    OutlinedButton({ transfer(null, account.id) }, Modifier.testTag("deposit-" + account.id)) { Text(stringResource(R.string.sv_deposit)) }
+                    if (!locked) OutlinedButton({ transfer(account.id, null) }) { Text(stringResource(R.string.sv_withdraw)) }
                 }
-            } else Text("Add another account to move money.")
+            } else Text(stringResource(R.string.sv_need_account))
             FlowRow {
-                TextButton(settings) { Text("Savings details") }
-                TextButton(edit) { Text("Edit account") }
+                TextButton(settings) { Text(stringResource(R.string.sv_savings_details)) }
+                TextButton(edit) { Text(stringResource(R.string.sv_edit_account)) }
             }
         }
     }

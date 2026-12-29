@@ -7,6 +7,7 @@ data class FinanceOverview(
     val accounts: AccountOverview,
     val categories: List<Category>,
     val history: List<PostedTransaction>,
+    val reservations: List<Reservation> = emptyList(),
 )
 
 /** The exact version read from storage, including metadata outside the balance calculation. */

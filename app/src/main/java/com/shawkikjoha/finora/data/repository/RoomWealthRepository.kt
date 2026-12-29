@@ -8,8 +8,6 @@ import java.math.BigDecimal
 import java.math.BigInteger
 import java.time.Clock
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 
 class RoomWealthRepository(
@@ -18,15 +16,16 @@ class RoomWealthRepository(
 ) : WealthRepository {
     private val dao = db.wealth()
 
-    override fun reservations() = dao.reservationRows().map { rows ->
-        rows.groupBy { it.accountId to it.goalId }.values.mapNotNull { changes ->
+    internal suspend fun reservations(): List<Reservation> {
+        val rows = dao.reservationRows()
+        return rows.groupBy { it.accountId to it.goalId }.values.mapNotNull { changes ->
             val total = changes.sumOf { it.deltaMinor.toBigInteger() }
             require(total.signum() >= 0 && total.bitLength() <= 63)
             val first = changes.first()
             if (total.signum() == 0) null
             else Reservation(first.accountId, first.goalId, first.name, Bdt(total.toLong()))
         }
-    }.flowOn(Dispatchers.Default)
+    }
 
     // Read one committed state. Release the database before replaying lots and loans.
     override suspend fun summary(): WealthSummary {

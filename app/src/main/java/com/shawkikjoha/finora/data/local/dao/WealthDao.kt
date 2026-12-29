@@ -9,7 +9,7 @@ import com.shawkikjoha.finora.data.local.entity.*
 @Dao
 interface WealthDao {
     @Query("SELECT a.accountId, a.goalId, g.name, a.deltaMinor FROM goal_allocations a JOIN goals g ON g.id = a.goalId")
-    fun reservationRows(): kotlinx.coroutines.flow.Flow<List<ReservationRow>>
+    suspend fun reservationRows(): List<ReservationRow>
 
     @Insert suspend fun addEvent(row: WealthEventEntity)
     @Insert suspend fun link(row: WealthLinkEntity)

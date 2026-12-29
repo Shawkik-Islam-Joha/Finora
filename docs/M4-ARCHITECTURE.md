@@ -1,4 +1,4 @@
-# M4.1 financial contracts
+# Milestone 4 financial contracts
 
 [Milestone plan](MILESTONE-4.md) · [Existing ledger](ARCHITECTURE.md)
 
@@ -44,3 +44,13 @@ M4.1 enables allocation and transfer-backed allocation as the first end-to-end w
 The CI upgrade probe uses disposable installations of the exact v0.2.0 and v0.3.0 releases. It compares every stored ledger field across replacement, verifies schema 2, changes one poisha and reopens the app. The v0.3.0 fixture additionally checks the dashboard order, hidden sections, reporting period and recent count. API 35 also launches the optimized upgrade in both themes.
 
 Use isolated test data on development builds. Schema 2 has no downgrade path to v0.3.0. Do not install a development build over a personal ledger.
+
+## M4.2 savings management
+
+Open **Accounts → Manage savings** with an active Savings or Deposit account. All active Deposit accounts count as locked for this overview, including older DPS accounts without a contract. This classification does not impose a new contractual lock on legacy ledger transactions. The ordinary transfer editor supports dated movements with notes and balance previews.
+
+- Regular and locked balances add up to the ledger savings total. Free funds sum each regular account’s positive balance after reservations. A negative account contributes no withdrawable funds. Releasing funds reduces a specific goal reservation without changing cash.
+- The ledger snapshot includes goal balances in the same read transaction as accounts and history. Previews and committed writes both check reservation coverage.
+- Current-month movement includes credits and debits crossing the active savings boundary in the device time zone. Internal transfers appear once in history and contribute zero to movement. Growth divides net movement by positive opening savings. New account opening amounts are excluded from movement.
+- A recurring monthly net target and optional account metadata live in local savings preferences. The rate is informational. Account icons and colors use the existing account editor.
+- The calculator starts with total savings and the optional target. It uses monthly compounding and end-of-month contributions over 1–1200 months, rounding once to poisha with half-even rounding. No estimate changes the ledger.

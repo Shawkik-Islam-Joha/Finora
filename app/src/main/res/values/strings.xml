@@ -20,7 +20,7 @@
     <string name="empty_insights_detail">Check Home for cash flow and Activity for your transaction history.</string>
     <string name="more_heading">Finora features</string>
     <string name="savings_assets">Savings and assets</string>
-    <string name="savings_assets_detail">Savings goals, DPS and gold reserves are planned for a later milestone.</string>
+    <string name="savings_assets_detail">Go to Accounts → Manage savings to see free funds, track your monthly target and project savings.</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_detail">Finora is designed for offline use. Manual backup and restore will be added before storing important financial records.</string>
     <string name="foundation_version">Finora %1$s</string>

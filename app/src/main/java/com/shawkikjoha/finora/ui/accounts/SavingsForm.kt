@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.shawkikjoha.finora.R
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.shawkikjoha.finora.domain.*
@@ -42,39 +44,39 @@ internal fun SavingsForm(
     AlertDialog(
         onDismissRequest = close,
         title = { Text(when (mode) {
-            "target" -> "Monthly net target"
-            "profile" -> "Savings details"
-            "release" -> "Release goal funds"
-            else -> "Project savings"
+            "target" -> stringResource(R.string.sv_monthly_net_target)
+            "profile" -> stringResource(R.string.sv_savings_details)
+            "release" -> stringResource(R.string.sv_release_goal_funds)
+            else -> stringResource(R.string.sv_project_savings)
         }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when (mode) {
                     "profile" -> {
-                        Field("Institution", institution, KeyboardType.Text) { if (it.length <= 80) institution = it }
-                        Field("Nickname", nickname, KeyboardType.Text) { if (it.length <= 60) nickname = it }
-                        Field("Last four digits", digits, KeyboardType.Number) { if (it.length <= 4) digits = it }
-                        Field("Annual rate (%)", rate) { rate = it }
-                        Text("Optional details only. No interest is posted.")
+                        Field(stringResource(R.string.sv_institution), institution, KeyboardType.Text) { if (it.length <= 80) institution = it }
+                        Field(stringResource(R.string.sv_nickname), nickname, KeyboardType.Text) { if (it.length <= 60) nickname = it }
+                        Field(stringResource(R.string.sv_last_four_digits), digits, KeyboardType.Number) { if (it.length <= 4) digits = it }
+                        Field(stringResource(R.string.sv_annual_rate), rate) { rate = it }
+                        Text(stringResource(R.string.sv_optional_details_only_no_interest))
                     }
                     "target" -> {
-                        Field("Target (BDT)", amount) { amount = it }
-                        Text("Measured against deposits minus withdrawals. Clear the field to remove the target.")
+                        Field(stringResource(R.string.sv_target_bdt), amount) { amount = it }
+                        Text(stringResource(R.string.sv_target_help))
                     }
                     "release" -> {
                         holds.forEach { row ->
                             FilterChip(row.goalId == goal, { goal = row.goalId },
                                 label = { Text(row.name + " · " + row.amount.format()) })
                         }
-                        Field("Release (BDT)", amount) { amount = it }
-                        Text("This reduces the goal reservation. No money moves between accounts.")
-                        if (valid && hold != null && value != null) Text("Still reserved · " + (hold.amount - value).format())
+                        Field(stringResource(R.string.sv_release_bdt), amount) { amount = it }
+                        Text(stringResource(R.string.sv_release_help))
+                        if (valid && hold != null && value != null) Text(stringResource(R.string.sv_still_reserved) + (hold.amount - value).format())
                     }
                     else -> {
-                        Field("Starting savings (BDT)", principal) { principal = it }
-                        Field("Monthly deposit (BDT)", amount) { amount = it }
-                        Field("Annual rate (%)", rate) { rate = it }
-                        Field("Months (1–1200)", months, KeyboardType.Number) { months = it }
+                        Field(stringResource(R.string.sv_starting_savings_bdt), principal) { principal = it }
+                        Field(stringResource(R.string.sv_monthly_deposit_bdt), amount) { amount = it }
+                        Field(stringResource(R.string.sv_annual_rate), rate) { rate = it }
+                        Field(stringResource(R.string.sv_months_1_1200), months, KeyboardType.Number) { months = it }
                         val result by produceState<Bdt?>(null, principal, amount, rate, months) {
                             this.value = null
                             val start = Bdt.parseOrNull(principal) ?: return@produceState
@@ -87,17 +89,17 @@ internal fun SavingsForm(
                                 catch (_: IllegalArgumentException) { null }
                             }
                         }
-                        Text(result?.let { "Estimated balance · " + it.format() } ?: "Check amounts, rate and term.",
+                        Text(result?.let { stringResource(R.string.sv_estimated_balance) + it.format() } ?: stringResource(R.string.sv_check_amounts_rate_and_term),
                             style = MaterialTheme.typography.titleMedium)
-                        Text("Monthly compounding with deposits at month end. This estimate leaves balances unchanged.")
+                        Text(stringResource(R.string.sv_projection_note))
                     }
                 }
                 if (!valid) Text(when (mode) {
-                    "profile" -> "Enter four digits and a nonnegative rate or leave them blank."
-                    "target" -> "Use a positive amount with up to two decimal places."
-                    else -> "Enter a positive amount within the selected reservation."
+                    "profile" -> stringResource(R.string.sv_invalid_profile)
+                    "target" -> stringResource(R.string.sv_invalid_target)
+                    else -> stringResource(R.string.sv_invalid_release)
                 }, color = MaterialTheme.colorScheme.error)
-                if (error) Text("Couldn’t save. Check the latest balance and try again.", color = MaterialTheme.colorScheme.error)
+                if (error) Text(stringResource(R.string.sv_save_error), color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
@@ -109,9 +111,9 @@ internal fun SavingsForm(
                         SavingsAllocation(requestId, hold.goalId, hold.accountId, Bdt.ZERO - value))
                     else -> close()
                 }
-            }) { Text(when (mode) { "project" -> "Done"; "release" -> "Release"; else -> "Save" }) }
+            }) { Text(when (mode) { "project" -> stringResource(R.string.sv_done); "release" -> stringResource(R.string.sv_release); else -> stringResource(R.string.sv_save) }) }
         },
-        dismissButton = { if (mode != "project") TextButton(close, enabled = !busy) { Text("Cancel") } },
+        dismissButton = { if (mode != "project") TextButton(close, enabled = !busy) { Text(stringResource(R.string.sv_cancel)) } },
     )
 }
 
