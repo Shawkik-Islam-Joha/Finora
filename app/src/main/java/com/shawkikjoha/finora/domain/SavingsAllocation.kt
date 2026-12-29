@@ -21,6 +21,7 @@ sealed interface Funding {
 }
 
 interface WealthRepository {
+    fun reservations(): kotlinx.coroutines.flow.Flow<List<Reservation>>
     /** The optional cash posting, link and reservation commit together or all fail. */
     suspend fun allocate(command: SavingsAllocation)
     suspend fun summary(): WealthSummary

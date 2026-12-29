@@ -8,6 +8,9 @@ import com.shawkikjoha.finora.data.local.entity.*
 /** Low-level rows. Group financial commands with their links in a single Room transaction. */
 @Dao
 interface WealthDao {
+    @Query("SELECT a.accountId, a.goalId, g.name, a.deltaMinor FROM goal_allocations a JOIN goals g ON g.id = a.goalId")
+    fun reservationRows(): kotlinx.coroutines.flow.Flow<List<ReservationRow>>
+
     @Insert suspend fun addEvent(row: WealthEventEntity)
     @Insert suspend fun link(row: WealthLinkEntity)
     @Insert suspend fun addGoal(row: GoalEntity)
@@ -90,3 +93,5 @@ interface WealthDao {
     """)
     suspend fun repayments(id: String): List<RepaymentEntity>
 }
+
+data class ReservationRow(val accountId: String, val goalId: String, val name: String, val deltaMinor: Long)

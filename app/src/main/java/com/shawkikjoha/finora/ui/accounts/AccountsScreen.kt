@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -17,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.AccountBalance
+import com.shawkikjoha.finora.domain.isSavings
 import com.shawkikjoha.finora.domain.AccountOverview
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.AccountType
@@ -35,6 +37,7 @@ internal fun AccountsRoute(
     consumed: () -> Unit = {},
 ) {
     val model = viewModel<AccountsViewModel> { AccountsViewModel(repository) }
+    var savings by rememberSaveable { mutableStateOf(false) }
     val state by model.state.collectAsStateWithLifecycle()
     val data = state.overview
     val snackbar = rememberSaveFeedback(model.feedback)
@@ -68,6 +71,11 @@ internal fun AccountsRoute(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         item { Overview(data) }
+                        if (data.rows.any { !it.account.archived && it.account.isSavings() }) item {
+                            OutlinedButton({ savings = true }, Modifier.fillMaxWidth().testTag("manage-savings")) {
+                                Text(stringResource(R.string.manage_savings))
+                            }
+                        }
                         item {
                             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilterChip(
@@ -116,6 +124,7 @@ internal fun AccountsRoute(
         }
     }
 
+    if (savings) SavingsScreen(transactions, { savings = false }, { savings = false; model.edit(it) })
     state.detailsId?.let { id ->
         AccountDetails(id, transactions, model)
     }

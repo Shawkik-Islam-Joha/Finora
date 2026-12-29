@@ -72,6 +72,7 @@ class RoomWealthRepositoryTest {
         assertEquals(Bdt.ZERO, summary.income)
         assertEquals(Bdt.ZERO, summary.expenses)
         assertEquals(Bdt(1500), wealth.reserved("s"))
+        assertEquals(Reservation("s", "g", "লক্ষ্য", Bdt(1500)), wealth.reservations().first().single())
         assertEquals(1, db.wealth().goalHistory("g").size)
         assertTrue(db.wealth().linked("submission"))
     }
@@ -112,6 +113,7 @@ class RoomWealthRepositoryTest {
         } catch (e: AccountException) { assertEquals(AccountIssue.RESERVED, e.issue) }
         assertFalse(requireNotNull(db.accounts().find("s")).isArchived)
         wealth.allocate(command.copy(id = "release", delta = Bdt(-1500)))
+        assertTrue(wealth.reservations().first().isEmpty())
         ledger.create(expense)
         assertEquals(Bdt.ZERO, wealth.reserved("s"))
         assertEquals(Bdt(1499), accounts.observe().first().summary.savings)

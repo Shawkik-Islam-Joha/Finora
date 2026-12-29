@@ -120,6 +120,10 @@ internal class FinanceViewModel(private val repository: TransactionRepository, h
         begin(TransactionDraft(source = active.singleOrNull()?.account?.id, kind = kind))
     }
 
+    fun startTransfer(from: String?, to: String?) {
+        if (current.value.selected == null) begin(TransactionDraft(kind = TransactionKind.TRANSFER, source = from, destination = to))
+    }
+
     fun startFor(accountId: String, kind: TransactionKind) {
         val state = current.value
         val rows = state.overview?.accounts?.rows ?: return
