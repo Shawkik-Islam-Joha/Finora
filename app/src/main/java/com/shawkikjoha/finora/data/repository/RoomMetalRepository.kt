@@ -23,31 +23,38 @@ class RoomMetalRepository(private val db: FinoraDatabase, private val clock: Clo
 
     private suspend fun records(): List<MetalRecord> {
         val all = dao.postedMovements(Long.MAX_VALUE).groupBy { it.holdingId }
-        val events = dao.assetEvents().associateBy { it.id }
+        val events = dao.metalEvents().associateBy { it.id }
         val details = dao.metals().associateBy { it.holdingId }
-        val prices = dao.metalPrices(time.millis()).groupBy { it.metal to it.purity }
+        val prices = dao.metalPrices(time.millis()).map { it.rate() }.groupBy { it.metal to it.purity }
         val zone = time.zone
         return dao.metalHoldings().mapNotNull { h ->
             val movements = all[h.id] ?: return@mapNotNull null
             val m = details.getValue(h.id)
             val steps = movements.map { row ->
-                val stamp = events.getValue(row.eventId).occurredAtMillis
-                val account = if (row.action == AssetAction.PURCHASE || row.action == AssetAction.SALE)
-                    db.transactions().find(row.eventId)?.accountId else null
+                val event = events.getValue(row.eventId)
+                val account = event.accountId
+                check((account != null) == (row.action == AssetAction.PURCHASE || row.action == AssetAction.SALE))
                 MetalStep(row.eventId, MetalAction.valueOf(row.action.name),
-                    Instant.ofEpochMilli(stamp).atZone(zone).toLocalDate(), row.quantity.toBigDecimal(),
+                    Instant.ofEpochMilli(event.occurredAtMillis).atZone(zone).toLocalDate(), row.quantity.toBigDecimal(),
                     Bdt(row.amountMinor), Bdt(row.feesMinor), account)
             }
             val first = steps.first()
             val making = Bdt(m.makingMinor)
             val lot = MetalLot(h.name, m.metal, m.form, m.purity.toBigDecimal(), m.gross.toBigDecimal(),
                 m.stones.toBigDecimal(), WeightUnit.valueOf(m.unit), first.amount, making, first.fees - making, m.notes)
-            MetalRecord(h.id, lot, steps, prices[m.metal to m.purity].orEmpty().map { it.rate() })
+            MetalRecord(h.id, lot, steps, prices[m.metal to m.purity].orEmpty())
         }
     }
 
     private suspend fun checkCurrent(old: MetalRecord) {
         require(records().singleOrNull { it.id == old.id } == old) { "Holding changed" }
+    }
+
+    // A new lot, restored weight or fallback quote can overflow even without a cash posting.
+    private suspend fun validateValues() {
+        val rows = records()
+        for (row in rows) row.rate?.value(row.position.units)
+        RoomWealthRepository(db, clock).summary().netWorth
     }
 
     private suspend fun stamp(id: String, day: LocalDate, previous: String? = null): Long {
@@ -64,6 +71,7 @@ class RoomMetalRepository(private val db: FinoraDatabase, private val clock: Clo
     }
 
     private suspend fun post(id: String, name: String, account: String, kind: TransactionKind, amount: Bdt, at: Long) {
+        require(db.accounts().find(account)?.type != AccountType.DEPOSIT)
         ledger.postMetal(LedgerEntry(id, account, kind, amount, at), name)
         dao.link(WealthLinkEntity(id, id, LinkRole.PRINCIPAL))
     }
@@ -81,6 +89,7 @@ class RoomMetalRepository(private val db: FinoraDatabase, private val clock: Clo
                 require(lot.cost > Bdt.ZERO)
                 post(id, lot.name, account, TransactionKind.METAL_BUY, lot.basis, at)
             }
+            validateValues()
         }
     }
 
@@ -96,6 +105,7 @@ class RoomMetalRepository(private val db: FinoraDatabase, private val clock: Clo
             dao.addMovement(AssetMovementEntity(id, old.id, AssetAction.valueOf(action.name),
                 grams.plain(), amount.poisha, fees.poisha))
             if (account != null) post(id, old.lot.name, account, TransactionKind.METAL_SALE, amount - fees, at)
+            validateValues()
         }
     }
 
@@ -105,10 +115,8 @@ class RoomMetalRepository(private val db: FinoraDatabase, private val clock: Clo
             val previous = old.rate?.takeIf { Instant.ofEpochMilli(it.at).atZone(time.zone).toLocalDate() == day }
             val at = stamp(id, day, previous?.id)
             val row = MetalPriceEntity(id, old.lot.metal, old.lot.karats.plain(), at, unit.name, price.poisha, deduction.plain())
-            val rate = row.rate()
-            records().filter { it.lot.metal == rate.metal && it.lot.karats.plain() == rate.purity }
-                .forEach { rate.value(it.position.units) }
             dao.addPrice(row)
+            validateValues()
         }
     }
 
@@ -116,6 +124,7 @@ class RoomMetalRepository(private val db: FinoraDatabase, private val clock: Clo
         db.withTransaction {
             checkCurrent(old)
             check(dao.removePrice(requireNotNull(old.rate).id) == 1)
+            validateValues()
         }
     }
 
@@ -141,6 +150,7 @@ class RoomMetalRepository(private val db: FinoraDatabase, private val clock: Clo
                 ledger.delete(posted)
             }
             check(dao.removeMovement(step.id) == 1)
+            validateValues()
         }
     }
 }

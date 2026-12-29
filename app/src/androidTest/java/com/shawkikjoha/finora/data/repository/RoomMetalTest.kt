@@ -13,6 +13,39 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RoomMetalTest {
+    @Test fun sharedRatesAndReservedSavings() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = androidx.room.Room.inMemoryDatabaseBuilder(context, FinoraDatabase::class.java).build()
+        try {
+            val day = LocalDate.now().minusDays(40)
+            val repo = RoomMetalRepository(db)
+            val wealth = RoomWealthRepository(db)
+            val lot = MetalLot("Coin", "Silver", "Coin", 24.toBigDecimal(), BigDecimal.ONE,
+                BigDecimal.ZERO, WeightUnit.GRAM, Bdt(2001), Bdt.ZERO, Bdt.ZERO, "")
+            RoomAccountRepository(db).save(Account("s", "Savings", AccountType.SAVINGS, day, Bdt(5000)))
+            db.wealth().addGoal(com.shawkikjoha.finora.data.local.entity.GoalEntity("g", "Goal", 3000))
+            wealth.allocate(SavingsAllocation("fund", "g", "s", Bdt(3000)))
+            try {
+                repo.acquire("reserved", lot, day, PURCHASE, "s")
+                fail("Spent reserved savings")
+            } catch (e: LedgerViolation) { assertEquals(LedgerError.RESERVED, e.reason) }
+            assertNull(db.wealth().event("reserved"))
+            repo.acquire("one", lot, day, OPENING, null)
+            repo.acquire("two", lot.copy(metal = "silver"), day, GIFT, null)
+            repo.acquire("three", lot.copy(karats = 22.toBigDecimal()), day, GIFT, null)
+            suspend fun firstLot() = repo.observe().first().single { it.id == "one" }
+            repo.price(firstLot(), "first", day, WeightUnit.GRAM, Bdt(1000), 10.toBigDecimal())
+            assertEquals(Bdt(1800), wealth.summary().pricedAssets)
+            assertEquals(setOf("three"), wealth.summary().missingPrices)
+            repo.price(firstLot(), "second", day.plusDays(2), WeightUnit.KILOGRAM, Bdt(2000000), BigDecimal.ZERO)
+            assertEquals(Bdt(4000), wealth.summary().pricedAssets)
+            repo.removePrice(firstLot())
+            assertEquals(Bdt(1800), wealth.summary().pricedAssets)
+            assertEquals(Bdt(5000), wealth.summary().funds)
+            assertEquals(Bdt(3000), wealth.reserved("s"))
+        } finally { db.close() }
+    }
+
     @Test fun reconcileAndReopen() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val file = "metals-" + UUID.randomUUID()

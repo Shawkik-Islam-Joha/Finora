@@ -22,8 +22,14 @@ interface WealthDao {
     @Query("SELECT * FROM metal_prices WHERE asOfMillis <= :cutoff ORDER BY asOfMillis DESC, id DESC")
     suspend fun metalPrices(cutoff: Long): List<MetalPriceEntity>
 
-    @Query("SELECT * FROM wealth_events WHERE kind = 'ASSET'")
-    suspend fun assetEvents(): List<WealthEventEntity>
+    @Query("""
+        SELECT e.id, e.occurredAtMillis, t.accountId FROM wealth_events e
+        JOIN asset_movements m ON m.eventId = e.id
+        JOIN metal_details d ON d.holdingId = m.holdingId
+        LEFT JOIN wealth_links l ON l.eventId = e.id AND l.role = 'PRINCIPAL'
+        LEFT JOIN transactions t ON t.id = l.transactionId
+    """)
+    suspend fun metalEvents(): List<MetalEventRow>
 
     @Query("DELETE FROM asset_movements WHERE eventId = :id")
     suspend fun removeMovement(id: String): Int
@@ -136,3 +142,5 @@ data class ReservationRow(val accountId: String, val goalId: String, val name: S
 
 data class GoalChange(val goalId: String, val accountId: String, val deltaMinor: Long,
     val eventId: String, val occurredAtMillis: Long, val transferred: Boolean, val peer: String?)
+
+data class MetalEventRow(val id: String, val occurredAtMillis: Long, val accountId: String?)

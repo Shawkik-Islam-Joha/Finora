@@ -72,7 +72,12 @@ internal fun MetalForm(
         else -> Bdt.ZERO
     }
     val after = if (source == null || delta == null) null else runCatching { source.balance + delta }.getOrNull()
+    val reserved = data.reservations.filter { it.accountId == source?.account?.id }
+        .sumOf { it.amount.poisha.toBigInteger() }
+    val lastStep = rememberSaveable { old?.steps?.lastOrNull()?.id.orEmpty() }
+    val lastPrice = rememberSaveable { old?.rate?.id.orEmpty() }
     val problem = when {
+        lastStep != old?.steps?.lastOrNull()?.id.orEmpty() || lastPrice != old?.rate?.id.orEmpty() -> "Holding changed. Close and reopen to review."
         (new || mode == "Edit") && !validName -> "Enter a name of up to 60 characters."
         (new || disposal || pricing) && date > LocalDate.now() -> "Select today or an earlier date."
         disposal && date < old!!.steps.last().day -> "Choose a date on or after the last entry."
@@ -84,6 +89,8 @@ internal fun MetalForm(
         cash && accounts.none { it.account.id == account } -> "Select an active payment account."
         cash && source != null && date < source.account.openedOn -> "This account was not yet open."
         (cash || reverse && delta != Bdt.ZERO) && after == null -> "Check the account balance."
+        after != null && delta != null && delta < Bdt.ZERO && reserved.signum() > 0 &&
+            after.poisha.toBigInteger() < reserved -> "Release or move the goal allocation before using these funds."
         else -> null
     }
     AlertDialog(onDismissRequest = close, title = { Text(mode) },
@@ -105,6 +112,7 @@ internal fun MetalForm(
                 }
                 if (new || disposal || pricing) {
                     OutlinedButton({ picker = true }) { Text("Date · $date") }
+                    if (action == DAMAGE) Text("Enter only the unusable weight to write off. The rest keeps its proportional cost.")
                     if (disposal) FilterChip(full, { full = !full }, { Text("All remaining · ${old!!.position.units.plain()} g") })
                     if (!full) WealthOptions(if (pricing) "Price per" else "Weight unit",
                         WeightUnit.entries.map { it.name to it.label }, unit.name) { unit = WeightUnit.valueOf(it) }

@@ -29,6 +29,20 @@ class AccountHistoryTest {
     }, emptyList(), history.map { it.entry }).summary()
     private val data = FinanceOverview(AccountOverview(rows, summary), emptyList(), history)
 
+    @Test fun metalPrincipalChangesRunningBalanceOnly() {
+        val entries = listOf(post("b", TransactionKind.METAL_SALE, 500), post("a", TransactionKind.METAL_BUY, 2500))
+        val statement = AccountHistory(data.copy(history = entries), rows.first())
+        assertEquals(7500.toBigInteger(), statement.balances["a"])
+        assertEquals(8000.toBigInteger(), statement.balances["b"])
+        assertEquals(Bdt.ZERO, statement.income)
+        assertEquals(Bdt.ZERO, statement.expenses)
+        assertEquals(0.toBigInteger(), statement.outgoing + statement.incoming)
+        val totals = ActivityTotals()
+        entries.forEach { totals.add(it.entry) }
+        assertEquals(Bdt.ZERO, totals.net)
+        assertEquals(0.toBigInteger(), totals.transfers)
+    }
+
     @Test fun accountStatementReconcilesInBothDirectionsIncludingArchivedAccounts() {
         for (row in rows) {
             val result = AccountHistory(data, row)

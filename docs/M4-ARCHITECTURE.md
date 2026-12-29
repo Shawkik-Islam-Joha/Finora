@@ -21,7 +21,7 @@ Room schema 2 adds tables to schema 1 via an explicit 1 → 2 auto-migration. No
 
 The existing ledger owns cash. Use one stable submission ID per wealth event and a unique link for each posted transaction. Existing links do not reissue cash. A transaction may fund only one event. Multiple components may belong to that event. A linked transaction may receive a memo correction, but changes to its financial fields or deletion require the owning feature to reverse the event atomically. Foreign keys restrict parent deletion. Preserve history through archival.
 
-M4.1 enables allocation and transfer-backed allocation as the first end-to-end write path. Later segments supply the remaining feature commands. Before posting loan or asset principal, extend ledger and report projections to recognize principal separately from ordinary income and expenses. Never encode principal as a fake expense or income.
+M4.1 enables allocation and transfer-backed allocation as the first end-to-end write path. Later segments supply the remaining feature commands. M4.5 introduces separate metal principal kinds. Loan principal remains pending. Never encode principal as a fake expense or income.
 
 ## Precision and time
 
@@ -41,9 +41,9 @@ M4.1 enables allocation and transfer-backed allocation as the first end-to-end w
 
 ## Verification
 
-The CI upgrade probe uses disposable installations of the exact v0.2.0 and v0.3.0 releases. It compares every stored ledger field across replacement, verifies schema 4, changes one poisha and reopens the app. The v0.3.0 fixture additionally checks the dashboard order, hidden sections, reporting period and recent count. API 35 also launches the optimized upgrade in both themes.
+The CI upgrade probe uses disposable installations of the exact v0.2.0 and v0.3.0 releases. It compares every stored ledger field across replacement, verifies schema 5, changes one poisha and reopens the app. The v0.3.0 fixture additionally checks the dashboard order, hidden sections, reporting period and recent count. API 35 also launches the optimized upgrade in both themes.
 
-Use isolated test data on development builds. Schema 4 has no downgrade path to v0.3.0. Do not install a development build over a personal ledger.
+Use isolated test data on development builds. Schema 5 has no downgrade path to v0.3.0. Do not install a development build over a personal ledger.
 
 ## M4.2 savings management
 
@@ -75,3 +75,23 @@ Open **Accounts → DPS and fixed deposits** with one active Deposit account per
 - Estimates use the original full schedule. Simple interest uses actual days divided by 365, including leap days. FDR compounding uses the nominal annual rate over complete calendar periods plus simple interest for any stub. A gross quote overrides that calculation. Apply the signed adjustment, then subtract projected tax and fees. Estimates round half-even to a poisha. Early settlements may differ.
 - To correct a payment, reverse it on the open contract and record the replacement. A reversal removes generated postings, preserves externally linked transfers, and keeps the reversed event in history. A failed reversal rolls back in full. Closed contracts retain their history.
 - Settle some principal or close and return all outstanding principal to the payment account. Renewal carries the outstanding balance to a successor contract on the same deposit account without posting another transfer. Previews and ledger writes protect the principal held by open plans.
+
+## M4.5 Gold and precious metals
+
+Open **Accounts → Gold and precious metals**. Each acquisition creates one independently identifiable lot. Schema 5 adds `metal_details` linked to holdings and shared, indexed `metal_prices` through Room auto-migration 4 → 5. Existing holdings without metal details keep their original valuation path. No earlier entry is reclassified.
+
+### Weight and price
+
+- Enter gross and stone weights in the same unit. Subtract stones before converting to grams. Preserve up to ten decimal input places and up to eighteen decimal places in gram movements.
+- Finora uses the [Bangladesh jewelry convention](https://calculators.bd/gold-weight-converter/) of 1 bhori = 16 ana = 96 rati = 960 points = 11.664 g. These small units weigh 0.729 g, 0.1215 g and 0.01215 g respectively. One kilogram is 1,000 g. One [troy ounce](https://www.nist.gov/system/files/documents/2017/05/09/Precious-Metals-Conversion-Information-march2015.pdf) is 31.1034768 g.
+- Purity is a decimal on a 24-part scale. Match normalized metal name and exact purity, then use the latest eligible quote across units. The quote already reflects purity. Multiply remaining grams by quoted poisha and divide by grams per quote unit. Two 22K bhori at ৳150,000 per 22K bhori are worth ৳300,000.
+- The optional deduction belongs to the quote. Apply it before rounding the resale estimate half-even to poisha. Wealth uses resale value. The gross estimate is shown separately. Prices older than 30 local days remain visible with a stale warning. A missing price leaves wealth incomplete until the lot is closed or priced.
+- Dates use local start of day as an instant. Advance by a millisecond to order successive same-day movements. Reject future and out-of-sequence disposals. A new quote can be backdated. Removing the latest price restores the prior quote across matching holdings.
+
+### Cash and corrections
+
+Opening balances and gifts establish basis without cash. A purchase debits purchase cost plus making and other costs once. A sale credits gross proceeds less selling fees once. The linked principal kinds `METAL_BUY` and `METAL_SALE` affect account balances, running history and savings movement. They are excluded from income, spending and transfer totals. Use the holding screen to correct them. No standalone entry or duplicate action can create these kinds.
+
+A loss or damage entry writes off the affected net weight without proceeds. Each disposal uses proportional remaining basis rounded half-even, consuming any residual on the final disposal. Realized change equals net proceeds less disposed basis. Unrealized change compares remaining resale value to remaining basis.
+
+Edit the name and notes directly. Correct financial details by reversing newest movements first and entering the replacement. Removing the initial entry removes the position from the list. Shared prices and consumed submission IDs remain. The repository checks the original record and commits the movement, ledger leg and link together. A failed cash or reservation check rolls the entire operation back.

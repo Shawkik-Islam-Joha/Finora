@@ -7,7 +7,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -52,7 +51,7 @@ internal fun MetalScreen(repo: RoomMetalRepository, transactions: TransactionRep
                     val current = all.find { it.id == selected }
                     message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
                     key(current?.id) {
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp),
+                        LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
                             contentPadding = PaddingValues(vertical = 12.dp)) {
                             if (current == null) {
                                 item { Button({ open("Add holding") }) { Text("Add holding") } }
@@ -91,6 +90,8 @@ internal fun MetalScreen(repo: RoomMetalRepository, transactions: TransactionRep
                                             throw e
                                         } catch (e: LedgerViolation) {
                                             error = "Check the account and available funds · ${e.reason.name.lowercase().replace('_', ' ')}"
+                                        } catch (_: ArithmeticException) {
+                                            error = "The resulting amount is too large. Reduce the price or weight."
                                         } catch (_: Exception) {
                                             error = "Couldn’t save. Check the values or reopen the holding to refresh."
                                         } finally { busy = false }

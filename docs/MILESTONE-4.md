@@ -2,7 +2,7 @@
 
 **Target v0.4.0 (version code 4)** · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md)
 
-**Status — M4.1 through M4.4 implemented on the development branch.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
+**Status — M4.1 through M4.4 verified. M4.5 implemented on the development branch, verification in progress.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
 
 ## Progress
 
@@ -82,6 +82,8 @@ Record principal, start and maturity dates, rate, payout frequency, compounding 
 
 <a id="m45"></a>
 ## M4.5 — Gold and precious metals
+
+See [metal accounting and corrections](M4-ARCHITECTURE.md#m45-gold-and-precious-metals). Open **Accounts → Gold and precious metals**.
 
 - Track jewelry, bars, coins, silver and other metals. Store gross, stone and net weights, purity, acquisition date, purchase cost, making charges, additional costs and notes.
 - Support 24K, 22K, 21K, 18K, 14K and custom purity. Validate conversions for bhori, ana, rati, point, gram, kilogram and troy ounce against documented definitions.
