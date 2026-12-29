@@ -26,8 +26,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.FeaturePage
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.components.DayPicker
@@ -67,7 +66,7 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
         }
     }
     val sourceLabel = if (transfer) R.string.tx_from else R.string.tx_account
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FeaturePage(close, leave = model::leaveEditor, dirty = draft != state.initial, busy = busy) {
         Surface(Modifier.fillMaxSize()) {
             val focus = LocalFocusManager.current
             val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current

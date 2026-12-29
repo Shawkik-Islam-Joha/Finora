@@ -88,4 +88,6 @@
     <string name="card_deposits">Deposits and maturities</string>
     <string name="card_debt">Debt and lending</string>
     <string name="card_wealth">Net worth</string>
+    <string name="short_deposits">DPS &amp; FDR</string>
+    <string name="short_goals">Goals</string>
 </resources>

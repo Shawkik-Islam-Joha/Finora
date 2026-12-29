@@ -21,8 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.FeaturePage
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.AccountIssue
 import com.shawkikjoha.finora.domain.AccountType
@@ -42,6 +41,7 @@ internal fun AccountEditor(
     change: (AccountDraft) -> Unit,
     dismiss: () -> Unit,
     save: () -> Unit,
+    closeDetails: () -> Unit = {},
 ) {
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var discard by rememberSaveable { mutableStateOf(false) }
@@ -51,7 +51,7 @@ internal fun AccountEditor(
             if (draft == initial) dismiss() else discard = true
         }
     }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FeaturePage(close, leave = { dismiss(); closeDetails() }, dirty = draft != initial, busy = busy) {
         Surface(modifier = Modifier.fillMaxSize()) {
             Column(Modifier.imePadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),

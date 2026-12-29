@@ -12,8 +12,7 @@ import com.shawkikjoha.finora.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.FeaturePage
 import androidx.datastore.preferences.core.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shawkikjoha.finora.FinoraApplication
@@ -64,7 +63,7 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
             }
         }
     }
-    Dialog(close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FeaturePage(close, busy = busy) {
         Surface(Modifier.fillMaxSize()) {
             Column {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),

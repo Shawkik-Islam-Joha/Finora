@@ -15,8 +15,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.FeaturePage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
@@ -34,7 +33,7 @@ internal fun AccountDetails(id: String, transactions: TransactionRepository, acc
     val historyList = rememberLazyListState()
     val back: () -> Unit = { if (fullHistory) fullHistory = false else accounts.close() }
 
-    Dialog(onDismissRequest = back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FeaturePage(back, leave = accounts::close) {
         Surface(Modifier.fillMaxSize()) {
             Column {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),

@@ -11,8 +11,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.FeaturePage
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.components.AmountLine
@@ -48,9 +47,9 @@ internal fun TransactionDetails(data: FinanceOverview, state: FinanceState, mode
     var confirm by rememberSaveable { mutableStateOf(false) }
     val enabled = !state.saving && !state.loadFailed
 
-    Dialog(onDismissRequest = model::dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FeaturePage(model::dismiss, busy = state.saving) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 TextButton(onClick = model::dismiss, enabled = !state.saving, modifier = Modifier.testTag("close-tx")) {
                     Text(stringResource(R.string.tx_close))

@@ -12,6 +12,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.components.DiscardDialog
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -74,90 +77,151 @@ private fun FinoraContent(
         if (showCategories) showCategories = false else selectedName = Destination.HOME.name
     }
 
-    val config = LocalConfiguration.current
-    val short = config.screenHeightDp < 480
-    val compact = short || config.screenWidthDp < 360 || LocalDensity.current.fontScale > 1.2f
-    Scaffold(
-        topBar = {
-            if (!short || showCategories) TopAppBar(
-                title = {
-                    val title = when {
-                        showCategories -> R.string.categories
-                        selected == Destination.HOME -> R.string.app_name
-                        else -> selected.label
-                    }
-                    Text(stringResource(title), Modifier.semantics { heading() })
-                },
-                navigationIcon = {
-                    if (showCategories) {
-                        IconButton(onClick = { showCategories = false }) {
-                            Icon(painterResource(R.drawable.ic_category_back), stringResource(R.string.back_to_more))
+    val short = LocalConfiguration.current.screenHeightDp < 480
+    val navigation = TabNavigation(selected) {
+        showCategories = false
+        selectedName = it.name
+    }
+    CompositionLocalProvider(LocalTabs provides navigation) {
+        Scaffold(
+            contentWindowInsets = WindowInsets.safeDrawing,
+            topBar = {
+                if (!short || showCategories) TopAppBar(
+                    title = {
+                        val title = when {
+                            showCategories -> R.string.categories
+                            selected == Destination.HOME -> R.string.app_name
+                            else -> selected.label
                         }
-                    }
-                },
-            )
-        },
-        bottomBar = {
-            NavigationBar {
-                Destination.entries.forEach { destination ->
-                    NavigationBarItem(
-                        selected = selected == destination,
-                        onClick = {
-                            showCategories = false
-                            selectedName = destination.name
-                        },
-                        icon = { Icon(painterResource(destination.icon), contentDescription = if (compact) stringResource(destination.label) else null) },
-                        label = if (compact) null else ({ Text(stringResource(destination.label)) }),
-                        modifier = Modifier.testTag("nav-" + destination.name.lowercase(java.util.Locale.ROOT))
-                    )
+                        Text(stringResource(title), Modifier.semantics { heading() })
+                    },
+                    navigationIcon = {
+                        if (showCategories) {
+                            IconButton(onClick = { showCategories = false }) {
+                                Icon(painterResource(R.drawable.ic_category_back), stringResource(R.string.back_to_more))
+                            }
+                        }
+                    },
+                )
+            },
+            bottomBar = {
+                Tabs(navigation)
+            }
+        ) { insets ->
+            if (showCategories) {
+                CategoriesRoute(categories, transactions, Modifier.fillMaxSize().padding(insets))
+                return@Scaffold
+            }
+            if (selected == Destination.HOME || selected == Destination.ACTIVITY) {
+                FinanceRoute(
+                    repository = transactions,
+                    activityList = activityList,
+                    preferences = preferences,
+                    home = selected == Destination.HOME,
+                    onActivity = { selectedName = Destination.ACTIVITY.name },
+                    openAccount = { id ->
+                        previewId = id
+                        selectedName = Destination.ACCOUNTS.name
+                    },
+                    onAccounts = { selectedName = Destination.ACCOUNTS.name },
+                    modifier = Modifier.fillMaxSize().padding(insets),
+                )
+                return@Scaffold
+            }
+            if (selected == Destination.INSIGHTS) {
+                com.shawkikjoha.finora.ui.home.WealthDashboard(preferences, Modifier.fillMaxSize().padding(insets))
+                return@Scaffold
+            }
+            if (selected == Destination.ACCOUNTS) {
+                AccountsRoute(accounts, transactions, Modifier.fillMaxSize().padding(insets),
+                    previewId = previewId, consumed = { previewId = null })
+                return@Scaffold
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(insets)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                when (selected) {
+                    Destination.HOME, Destination.ACTIVITY, Destination.ACCOUNTS -> Unit
+                    Destination.INSIGHTS -> Unit
+                    Destination.MORE -> MoreScreen(transactions) { showCategories = true }
                 }
             }
         }
-    ) { insets ->
-        if (showCategories) {
-            CategoriesRoute(categories, transactions, Modifier.fillMaxSize().padding(insets))
-            return@Scaffold
-        }
-        if (selected == Destination.HOME || selected == Destination.ACTIVITY) {
-            FinanceRoute(
-                repository = transactions,
-                activityList = activityList,
-                preferences = preferences,
-                home = selected == Destination.HOME,
-                onActivity = { selectedName = Destination.ACTIVITY.name },
-                openAccount = { id ->
-                    previewId = id
-                    selectedName = Destination.ACCOUNTS.name
-                },
-                onAccounts = { selectedName = Destination.ACCOUNTS.name },
-                modifier = Modifier.fillMaxSize().padding(insets),
+    }
+}
+
+private data class TabNavigation(val current: Destination, val select: (Destination) -> Unit)
+private val LocalTabs = staticCompositionLocalOf<TabNavigation?> { null }
+
+@Composable
+private fun Tabs(navigation: TabNavigation, enabled: Boolean = true) {
+    val config = LocalConfiguration.current
+    val compact = config.screenHeightDp < 480 || config.screenWidthDp < 360 || LocalDensity.current.fontScale > 1.2f
+    NavigationBar(windowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)) {
+        Destination.entries.forEach { destination ->
+            val name = stringResource(destination.label)
+            NavigationBarItem(
+                selected = navigation.current == destination,
+                enabled = enabled,
+                onClick = { navigation.select(destination) },
+                icon = { Icon(painterResource(destination.icon), if (compact) name else null) },
+                label = if (compact) null else ({ Text(name) }),
+                modifier = Modifier.testTag("nav-" + destination.name.lowercase(java.util.Locale.ROOT))
             )
-            return@Scaffold
         }
-        if (selected == Destination.INSIGHTS) {
-            com.shawkikjoha.finora.ui.home.WealthDashboard(preferences, Modifier.fillMaxSize().padding(insets))
-            return@Scaffold
-        }
-        if (selected == Destination.ACCOUNTS) {
-            AccountsRoute(accounts, transactions, Modifier.fillMaxSize().padding(insets),
-                previewId = previewId, consumed = { previewId = null })
-            return@Scaffold
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(insets)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            when (selected) {
-                Destination.HOME, Destination.ACTIVITY, Destination.ACCOUNTS -> Unit
-                Destination.INSIGHTS -> Unit
-                Destination.MORE -> MoreScreen(transactions) { showCategories = true }
+    }
+}
+
+// Full-screen dialogs own a separate window. Propagate tab changes through each
+// parent so nested pages close in order and editors can protect unsaved changes.
+@Composable
+internal fun FeaturePage(
+    back: () -> Unit,
+    leave: () -> Unit = back,
+    dirty: Boolean = false,
+    busy: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val parent = LocalTabs.current
+    var pending by rememberSaveable { mutableStateOf<Destination?>(null) }
+    val navigation = parent?.let {
+        TabNavigation(it.current) { next ->
+            if (!busy) {
+                if (dirty) pending = next
+                else {
+                    leave()
+                    it.select(next)
+                }
             }
         }
     }
+    Dialog(back, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        CompositionLocalProvider(LocalTabs provides navigation) {
+            Scaffold(
+                modifier = Modifier.fillMaxSize().imePadding(),
+                contentWindowInsets = WindowInsets.safeDrawing,
+                bottomBar = { if (navigation != null) Tabs(navigation, !busy) },
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) { content() }
+            }
+            pending?.let { next ->
+                DiscardDialog({
+                    pending = null
+                    if (!busy) {
+                        leave()
+                        parent?.select(next)
+                    }
+                }) { pending = null }
+            }
+        }
+    }
+
 }
 
 @Composable
@@ -222,8 +286,18 @@ private fun MoreScreen(transactions: TransactionRepository, onCategories: () -> 
             headlineContent = { Text(stringResource(R.string.savings_assets)) },
             supportingContent = { Text(stringResource(R.string.savings_assets_detail)) },
         )
-        TextButton({ goals = true }, Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.financial_goals)) }
-        TextButton({ deposits = true }, Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.deposits_title)) }
+        for ((title, open) in listOf(
+            R.string.financial_goals to { goals = true },
+            R.string.deposits_title to { deposits = true },
+        )) {
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            Surface(onClick = open) {
+                ListItem(
+                    headlineContent = { Text(stringResource(title)) },
+                    trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
+                )
+            }
+        }
     }
     if (goals) com.shawkikjoha.finora.ui.accounts.GoalScreen(app.goals, app.wealth, transactions) { goals = false }
     if (deposits) com.shawkikjoha.finora.ui.accounts.DepositScreen(app.deposits, transactions) { deposits = false }

@@ -5,7 +5,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import com.shawkikjoha.finora.ui.components.WealthProgress
@@ -66,7 +75,7 @@ private fun BigInteger.moneyText() = Bdt.formatPoisha(this)
 @Composable
 private fun Panel(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             content()
         }
@@ -124,27 +133,103 @@ private fun GoalLine(row: GoalProgress) {
 }
 
 @Composable
+private fun Allocation(data: WealthDashboardData) {
+    val point = data.point
+    val totals = point.summary
+    val colors = MaterialTheme.colorScheme
+    val palette = listOf(colors.primary, colors.tertiary, colors.secondary,
+        colors.outline, Color(0xFFD69B42), Color(0xFF459C92), Color(0xFFB97B98))
+    val parts = listOf(
+        "Available" to point.ledger.available.poisha.toBigInteger(),
+        "Regular savings" to point.ledger.savings.poisha.toBigInteger() - data.locked,
+        "Locked deposits" to data.locked,
+        "Archived" to point.ledger.archived.poisha.toBigInteger(),
+        "Precious metals" to point.metals,
+        "Other priced holdings" to totals.pricedAssets.poisha.toBigInteger() - point.metals,
+        "Money receivable" to totals.receivables.poisha.toBigInteger(),
+    ).withIndex().filter { it.value.second.signum() != 0 }
+    val total = totals.assetsWide
+    val chart = total != null && total.signum() > 0 && parts.all { it.value.second.signum() > 0 } &&
+        parts.fold(BigInteger.ZERO) { sum, part -> sum + part.value.second } == total
+    if (chart && total != null) {
+        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(152.dp).padding(10.dp)) {
+                var start = -90f
+                for ((index, entry) in parts) {
+                    val sweep = (360.0 * entry.second.toDouble() / total.toDouble()).toFloat()
+                    drawArc(palette[index], start, sweep, false, style = Stroke(20.dp.toPx()))
+                    start += sweep
+                }
+            }
+            Text("Assets", style = MaterialTheme.typography.labelLarge)
+        }
+    }
+    for ((index, entry) in parts) {
+        val (label, amount) = entry
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (chart) {
+                Canvas(Modifier.size(10.dp)) { drawCircle(palette[index]) }
+                Spacer(Modifier.width(8.dp))
+            }
+            val share = if (chart && total != null)
+                String.format(java.util.Locale.getDefault(), " · %.1f%%", 100.0 * amount.toDouble() / total.toDouble())
+            else ""
+            Line(label + share, amount.moneyText())
+        }
+    }
+    if (parts.isNotEmpty()) HorizontalDivider()
+    Line("Total funds", totals.funds.format(), true)
+    Text(if (total == null) "Missing prices. Only recorded balances and priced holdings are shown."
+        else "Funds include available, savings, deposits and archived balances. Goals stay within savings.",
+        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+}
+
+@Composable
 private fun History(points: List<WealthPoint>) {
-    val peak = points.mapNotNull { it.summary.netWide?.abs() }.maxOrNull() ?: BigInteger.ZERO
-    val positive = MaterialTheme.colorScheme.primary
-    val negative = MaterialTheme.colorScheme.error
-    val track = MaterialTheme.colorScheme.outlineVariant
-    for (point in points.asReversed()) {
-        val value = point.summary.netWide
-        Line(point.date.label(), value?.moneyText() ?: "Incomplete", point === points.last())
-        if (value != null && peak.signum() > 0) {
-            val ratio = (value.toDouble() / peak.toDouble()).toFloat()
-            Canvas(Modifier.fillMaxWidth().height(10.dp)) {
-                val half = center.x - 3.dp.toPx()
-                drawLine(track, center.copy(x = center.x - half), center.copy(x = center.x + half), 2.dp.toPx())
-                if (ratio != 0f) drawLine(if (ratio < 0f) negative else positive,
-                    center, center.copy(x = center.x + ratio * half), 5.dp.toPx(), StrokeCap.Round)
-                drawLine(positive, Offset(center.x, 0f), Offset(center.x, size.height), 1.dp.toPx())
+    if (points.isEmpty()) return
+    val values = points.mapNotNull { it.summary.netWide }
+    val high = maxOf(0.0, values.maxOrNull()?.toDouble() ?: 0.0)
+    val low = minOf(0.0, values.minOrNull()?.toDouble() ?: 0.0)
+    val range = (high - low).coerceAtLeast(1.0)
+    var focus by rememberSaveable(points.last().date.toEpochDay()) { mutableIntStateOf(points.lastIndex) }
+    val current = points.getOrElse(focus) { points.last() }
+    Line(current.date.label(), current.summary.netWide?.moneyText() ?: "Incomplete", true)
+    val colors = MaterialTheme.colorScheme
+    val month = DateTimeFormatter.ofPattern("MMM")
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val barWidth = maxOf(48.dp, (maxWidth - 4.dp * (points.size - 1)) / points.size)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(Int.MAX_VALUE)),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            points.forEachIndexed { index, point ->
+                val value = point.summary.netWide
+                val label = point.date.label() + ", " + (value?.moneyText() ?: "Incomplete")
+                val chosen = current == point
+                Column(Modifier.widthIn(min = barWidth).clip(MaterialTheme.shapes.small)
+                    .selectable(chosen, onClick = { focus = index }).semantics { contentDescription = label }
+                    .padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Canvas(Modifier.width(48.dp).height(112.dp).padding(vertical = 4.dp)) {
+                        val zero = if (high == low) size.height else (size.height * high / range).toFloat()
+                        drawLine(colors.outlineVariant, Offset(0f, zero), Offset(size.width, zero), 1.dp.toPx())
+                        if (value != null && value.signum() != 0) {
+                            val end = zero - (size.height * value.toDouble() / range).toFloat()
+                            val ink = if (value.signum() < 0) colors.error else colors.primary
+                            drawRoundRect(ink.copy(alpha = if (chosen) 1f else 0.52f),
+                                topLeft = Offset(10.dp.toPx(), minOf(zero, end)),
+                                size = Size(28.dp.toPx(), kotlin.math.abs(end - zero)),
+                                cornerRadius = CornerRadius(5.dp.toPx()))
+                        } else if (value == null) {
+                            drawLine(colors.outline, center - Offset(6.dp.toPx(), 0f),
+                                center + Offset(6.dp.toPx(), 0f), 2.dp.toPx())
+                        }
+                    }
+                    Text(point.date.format(month), style = MaterialTheme.typography.labelMedium,
+                        color = if (chosen) colors.primary else colors.onSurfaceVariant)
+                }
             }
         }
     }
-    if (peak.signum() > 0) Text("Zero is in the center. Negative values extend left.",
-        style = MaterialTheme.typography.bodySmall)
+    Text(if (values.size < points.size) "Select a month for its value. A dash means missing prices."
+        else "Select a month to see its net worth.", style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
@@ -197,8 +282,16 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Net worth", Modifier.weight(1f).testTag("wealth-title").semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall)
-                if (prefs != null) TextButton({ model.save(prefs.copy(masked = !prefs.masked)) },
-                    modifier = Modifier.testTag("wealth-visibility"), enabled = !ui.saving) { Text(if (prefs.masked) "Show amounts" else "Hide amounts") }
+                if (prefs != null) {
+                    if (!prefs.masked) IconButton({ picking = true }) {
+                        Icon(painterResource(R.drawable.ic_account_calendar), "Choose past date")
+                    }
+                    IconButton({ model.save(prefs.copy(masked = !prefs.masked)) },
+                        modifier = Modifier.testTag("wealth-visibility"), enabled = !ui.saving) {
+                        Icon(painterResource(if (prefs.masked) R.drawable.ic_home_hidden else R.drawable.ic_home_visible),
+                            if (prefs.masked) "Show amounts" else "Hide amounts")
+                    }
+                }
             }
             if (ui.failed) TextButton({ model.load() }) { Text("Retry preferences") }
         }
@@ -207,10 +300,10 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
             item { Text("Amounts are hidden on Home and Insights.") }
             return@LazyColumn
         }
-        item {
+        if (date != null) item {
             FlowRow {
-                OutlinedButton({ picking = true }) { Text(date?.label() ?: "Choose past date") }
-                if (date != null) TextButton({ selected = null }) { Text("Today") }
+                OutlinedButton({ picking = true }) { Text(date.label()) }
+                TextButton({ selected = null }) { Text("Today") }
             }
         }
         val data = state.data
@@ -227,12 +320,12 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
             item { Text(if (date == null) "Add an account or holding to start tracking wealth." else "No balances on this date.") }
         }
         item {
-            Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer)) {
+            Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Worth(data)
                     HorizontalDivider()
                     Line("Total assets", totals.assetsWide?.moneyText() ?: "Incomplete", true)
-                    Line("Less outstanding liabilities", totals.liabilities.format())
+                    Line("Liabilities", totals.liabilities.format())
                 }
             }
         }
@@ -241,21 +334,7 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
             items(data.staleMetals) { Text("Stale price · " + it) }
         }
         item {
-            Panel("Asset allocation") {
-                Line("Total funds", totals.funds.format(), true)
-                Line("Precious metals", point.metals.moneyText())
-                Line("Other priced holdings", (totals.pricedAssets.poisha.toBigInteger() - point.metals).moneyText())
-                Line("Money receivable", totals.receivables.format())
-                if (data.missing.isNotEmpty()) Text("Only priced holdings are included above.")
-                HorizontalDivider()
-                Text("Funds breakdown", style = MaterialTheme.typography.titleSmall)
-                Line("Available", point.ledger.available.format())
-                Line("Regular savings", (point.ledger.savings.poisha.toBigInteger() - data.locked).moneyText())
-                Line("Locked deposits", data.locked.moneyText())
-                Line("Archived", point.ledger.archived.format())
-                Text("Funds include these four balances once. Goal reservations stay inside savings.",
-                    style = MaterialTheme.typography.bodySmall)
-            }
+            Panel("Asset allocation") { Allocation(data) }
         }
         item {
             Panel("Net worth history") {
@@ -277,7 +356,7 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
             if (data.goals.isEmpty()) item { Text("No goals to display") }
             items(data.goals, key = { "goal:" + it.id }, contentType = { "goal" }) { goal ->
                 Card(Modifier.fillMaxWidth().testTag("progress-" + goal.id)) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { GoalLine(goal) }
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { GoalLine(goal) }
                 }
             }
             item {
@@ -288,7 +367,9 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
                     }
                 }
             }
-            items(data.agenda, contentType = { "due" }) { Due(it, point.date) }
+            items(data.agenda, contentType = { "due" }) { due ->
+                Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { Due(due, point.date) } }
+            }
         }
     }
 }

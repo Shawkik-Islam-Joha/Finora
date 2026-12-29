@@ -9,8 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.FeaturePage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.data.repository.RoomMetalRepository
@@ -36,7 +35,7 @@ internal fun MetalScreen(repo: RoomMetalRepository, transactions: TransactionRep
     fun open(action: String?) {
         if (!busy) { mode = action; error = null; message = null }
     }
-    Dialog(back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FeaturePage(back, leave = close, busy = busy) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

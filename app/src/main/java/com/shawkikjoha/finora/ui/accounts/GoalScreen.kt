@@ -11,8 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.FeaturePage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
@@ -38,7 +37,7 @@ internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transac
     var error by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val back = { if (selected != null) selected = null else close() }
-    Dialog(back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FeaturePage(back, leave = close, busy = busy) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -101,7 +100,7 @@ internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transac
 @Composable
 private fun GoalHeader(record: GoalRecord) {
     val goal = record.goal
-    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AccountAvatar(iconFor(goal.icon, AccountType.SAVINGS), goal.color)
             Column {
@@ -152,7 +151,7 @@ private fun GoalDetails(record: GoalRecord, data: FinanceOverview, today: LocalD
         item {
             plan?.let { p ->
                 OutlinedCard {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         GoalLine(R.string.goal_remaining, p.remaining)
                         if (p.extra > Bdt.ZERO) GoalLine(R.string.goal_extra, p.extra)
                         when {

@@ -11,8 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.FeaturePage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
@@ -36,7 +35,7 @@ internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRep
     fun open(value: String?) {
         if (!busy) { error = false; mode = value }
     }
-    Dialog(back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FeaturePage(back, leave = close, busy = busy) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -57,11 +56,12 @@ internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRep
                         val ready = free.isNotEmpty() && rows.any { it.account.type != AccountType.DEPOSIT }
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
                             item {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button({ open("DPS") }, enabled = ready) { Text("New DPS") }
-                                    Button({ open("FDR") }, enabled = ready) { Text("New FDR") }
+                                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button({ open("DPS") }, Modifier.weight(1f).fillMaxHeight(), enabled = ready) { Text("New DPS") }
+                                    Button({ open("FDR") }, Modifier.weight(1f).fillMaxHeight(), enabled = ready) { Text("New FDR") }
                                 }
-                                if (!ready) Text("Add an unused Deposit account and a separate payment account in Accounts.")
+                                if (!ready) Text("Add an unused Deposit account and a separate payment account in Accounts.",
+                                    Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
                             }
                             if (all.isEmpty()) item { Text("Track monthly installments or a fixed deposit. Only recorded payments change your balances.") }
                             items(all, key = { it.terms.id }) { row ->
@@ -99,7 +99,7 @@ internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRep
 @Composable
 private fun DepositHeader(record: DepositRecord, names: Map<String, String>) {
     val t = record.terms
-    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text((if (t.dps) "DPS" else "FDR") + " · " + t.bank, style = MaterialTheme.typography.titleLarge)
         Text(names[t.account].orEmpty() + " · " + if (record.closed) "Closed" else "Matures " + t.maturity)
         AmountLine("Principal held", record.outstanding.format(), LocalContentColor.current, emphasized = true)

@@ -145,6 +145,10 @@ internal class FinanceViewModel(private val repository: TransactionRepository, h
         current.update { if (it.saving) it else it.copy(draft = it.draft?.let(edit), error = null) }
     }
 
+    fun leaveEditor() {
+        current.update { if (it.saving) it else it.copy(selected = null, draft = null, initial = null, error = null) }
+    }
+
     fun dismiss() {
         if (current.value.saving) return
         current.update {
