@@ -2,7 +2,7 @@
 
 **Target v0.4.0 (version code 4)** · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md)
 
-**Status — M4.1 through M4.9 implemented on the development branch. M4.9 has documented performance and device exceptions. See draft PR #4 for CI results.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
+**Status — M4.1 through M4.9 implemented on the development branch. M4.10 is in device QA. The automated upgrade checks passed. Device exceptions and release approval remain open. See draft PR #4 for CI results.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
 
 ## Progress
 
@@ -185,12 +185,15 @@ Run calculations off the main thread. Profile queries, lazy lists and cache inva
 <a id="m410"></a>
 ## M4.10 — Upgrade testing, device QA and release
 
-- [ ] Reconcile mixed portfolios independently. Test exact arithmetic, interest, unit conversions, rounding, partial sales, negative net worth and loan schedules.
-- [ ] Exercise concurrent submissions, interrupted writes, process recreation, linked-record edits, archive and restore, stale references and overflow rollback.
-- [ ] Test fresh installation and in-place upgrades from v0.2.0 and v0.3.0 with matching keys. Compare every stored record and applicable preference before and after. Preserve prior schema snapshots.
-- [ ] Update the v0.3.0-specific CI upgrade probe and release conditions. Run JVM tests, lint, debug and optimized builds, API 26/30/35 checks and offline launches in both themes.
+[Candidate evidence, device instructions and reference balances](M4-QA.md)
+
+- [x] Reconcile mixed portfolios independently. Test exact arithmetic, interest, unit conversions, rounding, partial sales, negative net worth and loan schedules.
+- [x] Exercise concurrent submissions, interrupted writes, process recreation, linked-record edits, archive and restore, stale references and overflow rollback.
+- [x] Test fresh installation and in-place upgrades from v0.2.0 and v0.3.0 with matching keys. Compare every stored record and applicable preference before and after. Preserve prior schema snapshots.
+- [x] Update the v0.3.0-specific CI upgrade probe and release conditions. Run JVM tests, lint, debug and optimized builds, API 26/30/35 checks and offline launches in both themes.
 - [ ] Record Pixel 8 emulator and Samsung M14 results. Document unresolved issues and obtain release approval.
-- [ ] Update README, changelog, architecture, roadmap and QA notes. Merge, verify main, tag the verified commit, publish release notes and clean up the merged feature branch.
+- [x] Update README, changelog, architecture, roadmap and QA notes.
+- [ ] Merge, verify main, tag the verified commit, publish release notes and clean up the merged feature branch.
 
 ## Development workflow
 
