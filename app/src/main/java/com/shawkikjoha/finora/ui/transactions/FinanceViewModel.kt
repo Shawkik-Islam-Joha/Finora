@@ -218,6 +218,8 @@ internal class FinanceViewModel(private val repository: TransactionRepository, h
 
 internal fun LedgerError.message(): Int = when (this) {
     LedgerError.ENTRY_CHANGED -> R.string.tx_conflict
+    LedgerError.LINKED -> R.string.wealth_linked
+    LedgerError.RESERVED -> R.string.wealth_reserved
     LedgerError.NON_POSITIVE_AMOUNT -> R.string.tx_amount_error
     LedgerError.ACCOUNT_MISSING, LedgerError.ACCOUNT_ARCHIVED -> R.string.tx_account_error
     LedgerError.BEFORE_OPENING -> R.string.tx_opening_error

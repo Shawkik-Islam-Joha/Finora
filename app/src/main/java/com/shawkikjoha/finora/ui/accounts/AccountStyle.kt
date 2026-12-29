@@ -53,5 +53,6 @@ internal fun AccountIssue.message() = when (this) {
     AccountIssue.DUPLICATE_NAME -> R.string.duplicate_account
     AccountIssue.CHANGED -> R.string.account_changed
     AccountIssue.OVERFLOW -> R.string.balance_overflow
+    AccountIssue.RESERVED -> R.string.wealth_reserved
     AccountIssue.STORAGE -> R.string.account_save_failed
 }

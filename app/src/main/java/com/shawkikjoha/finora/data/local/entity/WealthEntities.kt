@@ -2,7 +2,6 @@ package com.shawkikjoha.finora.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
-import androidx.room.ForeignKey.RESTRICT
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.shawkikjoha.finora.domain.LoanDirection
@@ -24,8 +23,8 @@ data class WealthEventEntity(
 @Entity(
     tableName = "wealth_links",
     foreignKeys = [
-        ForeignKey(entity = TransactionEntity::class, parentColumns = ["id"], childColumns = ["transactionId"], onDelete = RESTRICT),
-        ForeignKey(entity = WealthEventEntity::class, parentColumns = ["id"], childColumns = ["eventId"], onDelete = RESTRICT),
+        ForeignKey(entity = TransactionEntity::class, parentColumns = ["id"], childColumns = ["transactionId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = WealthEventEntity::class, parentColumns = ["id"], childColumns = ["eventId"], onDelete = ForeignKey.RESTRICT),
     ],
     indices = [Index("eventId")],
 )
@@ -46,9 +45,9 @@ data class GoalEntity(
     tableName = "goal_allocations",
     primaryKeys = ["eventId", "goalId", "accountId"],
     foreignKeys = [
-        ForeignKey(entity = WealthEventEntity::class, parentColumns = ["id"], childColumns = ["eventId"], onDelete = RESTRICT),
-        ForeignKey(entity = GoalEntity::class, parentColumns = ["id"], childColumns = ["goalId"], onDelete = RESTRICT),
-        ForeignKey(entity = AccountEntity::class, parentColumns = ["id"], childColumns = ["accountId"], onDelete = RESTRICT),
+        ForeignKey(entity = WealthEventEntity::class, parentColumns = ["id"], childColumns = ["eventId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = GoalEntity::class, parentColumns = ["id"], childColumns = ["goalId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = AccountEntity::class, parentColumns = ["id"], childColumns = ["accountId"], onDelete = ForeignKey.RESTRICT),
     ],
     indices = [Index("accountId", "goalId"), Index("goalId", "eventId")],
 )
@@ -58,7 +57,7 @@ data class AllocationEntity(val eventId: String, val goalId: String, val account
 
 @Entity(
     tableName = "deposit_plans",
-    foreignKeys = [ForeignKey(entity = AccountEntity::class, parentColumns = ["id"], childColumns = ["accountId"], onDelete = RESTRICT)],
+    foreignKeys = [ForeignKey(entity = AccountEntity::class, parentColumns = ["id"], childColumns = ["accountId"], onDelete = ForeignKey.RESTRICT)],
     indices = [Index("accountId"), Index("maturityDay")],
 )
 data class DepositPlanEntity(
@@ -79,7 +78,7 @@ data class DepositPlanEntity(
 
 @Entity(
     tableName = "deposit_installments",
-    foreignKeys = [ForeignKey(entity = DepositPlanEntity::class, parentColumns = ["id"], childColumns = ["planId"], onDelete = RESTRICT)],
+    foreignKeys = [ForeignKey(entity = DepositPlanEntity::class, parentColumns = ["id"], childColumns = ["planId"], onDelete = ForeignKey.RESTRICT)],
     indices = [Index("planId", "dueDay", unique = true), Index("dueDay")],
 )
 data class InstallmentEntity(@PrimaryKey val id: String, val planId: String, val dueDay: Long, val amountMinor: Long) {
@@ -90,8 +89,8 @@ data class InstallmentEntity(@PrimaryKey val id: String, val planId: String, val
     tableName = "deposit_payments",
     primaryKeys = ["eventId", "installmentId"],
     foreignKeys = [
-        ForeignKey(entity = WealthEventEntity::class, parentColumns = ["id"], childColumns = ["eventId"], onDelete = RESTRICT),
-        ForeignKey(entity = InstallmentEntity::class, parentColumns = ["id"], childColumns = ["installmentId"], onDelete = RESTRICT),
+        ForeignKey(entity = WealthEventEntity::class, parentColumns = ["id"], childColumns = ["eventId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = InstallmentEntity::class, parentColumns = ["id"], childColumns = ["installmentId"], onDelete = ForeignKey.RESTRICT),
     ],
     indices = [Index("installmentId")],
 )
@@ -107,8 +106,8 @@ data class HoldingEntity(@PrimaryKey val id: String, val name: String, val asset
 @Entity(
     tableName = "asset_movements",
     foreignKeys = [
-        ForeignKey(entity = WealthEventEntity::class, parentColumns = ["id"], childColumns = ["eventId"], onDelete = RESTRICT),
-        ForeignKey(entity = HoldingEntity::class, parentColumns = ["id"], childColumns = ["holdingId"], onDelete = RESTRICT),
+        ForeignKey(entity = WealthEventEntity::class, parentColumns = ["id"], childColumns = ["eventId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = HoldingEntity::class, parentColumns = ["id"], childColumns = ["holdingId"], onDelete = ForeignKey.RESTRICT),
     ],
     indices = [Index("holdingId", "eventId")],
 )
@@ -125,7 +124,7 @@ data class AssetMovementEntity(
 
 @Entity(
     tableName = "valuations",
-    foreignKeys = [ForeignKey(entity = HoldingEntity::class, parentColumns = ["id"], childColumns = ["holdingId"], onDelete = RESTRICT)],
+    foreignKeys = [ForeignKey(entity = HoldingEntity::class, parentColumns = ["id"], childColumns = ["holdingId"], onDelete = ForeignKey.RESTRICT)],
     indices = [Index("holdingId", "asOfMillis", "id")],
 )
 data class ValuationEntity(
@@ -145,8 +144,8 @@ data class CounterpartyEntity(@PrimaryKey val id: String, val name: String) {
 @Entity(
     tableName = "loans",
     foreignKeys = [
-        ForeignKey(entity = CounterpartyEntity::class, parentColumns = ["id"], childColumns = ["counterpartyId"], onDelete = RESTRICT),
-        ForeignKey(entity = WealthEventEntity::class, parentColumns = ["id"], childColumns = ["openingEventId"], onDelete = RESTRICT),
+        ForeignKey(entity = CounterpartyEntity::class, parentColumns = ["id"], childColumns = ["counterpartyId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = WealthEventEntity::class, parentColumns = ["id"], childColumns = ["openingEventId"], onDelete = ForeignKey.RESTRICT),
     ],
     indices = [Index("counterpartyId", "startDay"), Index("dueDay"), Index("openingEventId", unique = true)],
 )
@@ -169,8 +168,8 @@ data class LoanEntity(
 @Entity(
     tableName = "repayments",
     foreignKeys = [
-        ForeignKey(entity = WealthEventEntity::class, parentColumns = ["id"], childColumns = ["eventId"], onDelete = RESTRICT),
-        ForeignKey(entity = LoanEntity::class, parentColumns = ["id"], childColumns = ["loanId"], onDelete = RESTRICT),
+        ForeignKey(entity = WealthEventEntity::class, parentColumns = ["id"], childColumns = ["eventId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = LoanEntity::class, parentColumns = ["id"], childColumns = ["loanId"], onDelete = ForeignKey.RESTRICT),
     ],
     indices = [Index("loanId", "eventId")],
 )
