@@ -11,7 +11,9 @@ import org.junit.Test
 class PreferencesProbe {
     private val store = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext.homeStore
     private val expected = HomeSettings(
-        recent = 10, default = Selection(Period.ALL), disabled = setOf(HomeSection.QUICK),
+        recent = 10, default = Selection(Period.CUSTOM, java.time.YearMonth.of(2025, 6)),
+        masked = InstrumentationRegistry.getArguments().getString("masked") == "true",
+        disabled = setOf(HomeSection.QUICK),
         order = HomeSection.entries.filter {
             it.name in setOf("QUICK", "FLOW", "SPENDING", "CHART", "ACCOUNTS", "RECENT")
         }.reversed(),
