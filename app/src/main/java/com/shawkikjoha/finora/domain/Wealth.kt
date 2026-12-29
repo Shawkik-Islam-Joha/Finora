@@ -90,10 +90,11 @@ data class WealthSummary(
     val liabilities: Bdt,
     val missingPrices: Set<String>,
 ) {
-    val totalAssets: Bdt? get() = if (missingPrices.isEmpty()) listOf(funds, pricedAssets, receivables).sumWide().money() else null
-    val netWorth: Bdt? get() = if (missingPrices.isEmpty()) {
-        (listOf(funds, pricedAssets, receivables).sumWide() - liabilities.poisha.toBigInteger()).money()
-    } else null
+    internal val assetsWide get() = if (missingPrices.isEmpty())
+        listOf(funds, pricedAssets, receivables).sumWide() else null
+    internal val netWide get() = assetsWide?.minus(liabilities.poisha.toBigInteger())
+    val totalAssets: Bdt? get() = assetsWide?.money()
+    val netWorth: Bdt? get() = netWide?.money()
 }
 
 /** Pass one attributable valuation per holding, using null when no price exists at the cutoff. */

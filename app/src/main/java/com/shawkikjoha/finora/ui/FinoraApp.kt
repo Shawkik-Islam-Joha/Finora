@@ -19,6 +19,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.shawkikjoha.finora.BuildConfig
+import com.shawkikjoha.finora.FinoraApplication
+import com.shawkikjoha.finora.data.repository.RoomWealthRepository
+import com.shawkikjoha.finora.ui.home.LocalWealth
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.shawkikjoha.finora.R
@@ -47,8 +50,9 @@ fun FinoraApp(
     categories: CategoryRepository,
     transactions: TransactionRepository,
     preferences: DataStore<Preferences> = LocalContext.current.applicationContext.homeStore,
+    wealth: RoomWealthRepository = (LocalContext.current.applicationContext as FinoraApplication).wealth,
 ) {
-    CompositionLocalProvider(LocalEntryCategories provides categories) {
+    CompositionLocalProvider(LocalEntryCategories provides categories, LocalWealth provides wealth) {
         FinoraContent(accounts, categories, transactions, preferences)
     }
 }
@@ -210,7 +214,19 @@ private fun MoreScreen(transactions: TransactionRepository, onCategories: () -> 
         val app = LocalContext.current.applicationContext as com.shawkikjoha.finora.FinoraApplication
         com.shawkikjoha.finora.ui.accounts.DebtScreen(app.debts, transactions) { debts = false }
     }
-    EmptyPanel(R.drawable.ic_accounts, R.string.savings_assets, R.string.savings_assets_detail)
+    var goals by rememberSaveable { mutableStateOf(false) }
+    var deposits by rememberSaveable { mutableStateOf(false) }
+    val app = LocalContext.current.applicationContext as FinoraApplication
+    Card(Modifier.fillMaxWidth()) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.savings_assets)) },
+            supportingContent = { Text(stringResource(R.string.savings_assets_detail)) },
+        )
+        TextButton({ goals = true }, Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.financial_goals)) }
+        TextButton({ deposits = true }, Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.deposits_title)) }
+    }
+    if (goals) com.shawkikjoha.finora.ui.accounts.GoalScreen(app.goals, app.wealth, transactions) { goals = false }
+    if (deposits) com.shawkikjoha.finora.ui.accounts.DepositScreen(app.deposits, transactions) { deposits = false }
     EmptyPanel(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)
     Text(stringResource(R.string.foundation_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -17,7 +17,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.shawkikjoha.finora.FinoraApplication
+import com.shawkikjoha.finora.data.repository.RoomWealthRepository
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.accounts.monthlyTarget
@@ -30,20 +30,22 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 
+internal val LocalWealth = staticCompositionLocalOf<RoomWealthRepository> { error("Missing wealth repository") }
+
 internal data class DashboardState(val data: WealthDashboardData? = null, val failed: Boolean = false)
 
 @Composable
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 internal fun dashboardState(date: LocalDate?, history: Boolean, retry: Int = 0): DashboardState {
-    val app = LocalContext.current.applicationContext as FinoraApplication
+    val wealth = LocalWealth.current
     return key(date, history, retry) {
-        val source = remember(app) {
+        val source = remember(wealth) {
             flow {
                 while (true) {
                     emit(LocalDate.now())
                     delay(60_000)
                 }
-            }.distinctUntilChanged().flatMapLatest { app.wealth.observeDashboard(date, history) }
+            }.distinctUntilChanged().flatMapLatest { wealth.observeDashboard(date, history) }
                 .map { DashboardState(it) }.catch { emit(DashboardState(failed = true)) }
         }
         source.collectAsStateWithLifecycle(DashboardState()).value
@@ -54,14 +56,9 @@ private val dateFormat = DateTimeFormatter.ofPattern("d MMM uuuu")
 private fun LocalDate.label() = format(dateFormat)
 private fun BigInteger.moneyText() = Bdt.formatPoisha(this)
 
-// Aggregate totals in wide poisha even if combining individually valid balances exceeds Long.
-private val WealthSummary.assetsWide get() = if (missingPrices.isEmpty())
-    funds.poisha.toBigInteger() + pricedAssets.poisha.toBigInteger() + receivables.poisha.toBigInteger() else null
-private val WealthSummary.netWide get() = assetsWide?.minus(liabilities.poisha.toBigInteger())
-
 @Composable
-private fun Panel(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
+private fun Panel(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             content()
@@ -79,6 +76,10 @@ private fun Worth(data: WealthDashboardData) {
     val totals = data.point.summary
     Text(totals.netWide?.moneyText() ?: "Incomplete", Modifier.testTag("wealth-net"),
         style = MaterialTheme.typography.headlineMedium)
+    if (data.staleMetals.isNotEmpty()) {
+        Text("Metal prices over 30 days old · " + data.staleMetals.joinToString(),
+            color = MaterialTheme.colorScheme.error)
+    }
     if (data.missing.isNotEmpty()) {
         Text("Missing prices · " + data.missing.joinToString(), color = MaterialTheme.colorScheme.error)
     } else {
@@ -101,7 +102,7 @@ private fun Savings(data: WealthDashboardData) {
 
 @Composable
 private fun Goals(data: WealthDashboardData) {
-    if (data.goals.isEmpty()) Text("No active goals")
+    if (data.goals.isEmpty()) Text("No goals to display")
     data.goals.forEach { Line(it.label, it.saved.moneyText() + " / " + it.target.format()) }
 }
 
@@ -113,7 +114,7 @@ private fun Due(row: WealthAgenda, today: LocalDate) {
 
 @Composable
 internal fun WealthCard(section: HomeSection, state: DashboardState?, masked: Boolean) {
-    Panel(stringResource(section.label())) {
+    Panel(stringResource(section.label()), Modifier.testTag("home-" + section.name)) {
         val data = state?.data
         when {
             masked -> Text(stringResource(R.string.home_hidden))
@@ -155,7 +156,7 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
                 Text("Net worth", Modifier.weight(1f).testTag("wealth-title").semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall)
                 if (prefs != null) TextButton({ model.save(prefs.copy(masked = !prefs.masked)) },
-                    enabled = !ui.saving) { Text(if (prefs.masked) "Show amounts" else "Hide amounts") }
+                    modifier = Modifier.testTag("wealth-visibility"), enabled = !ui.saving) { Text(if (prefs.masked) "Show amounts" else "Hide amounts") }
             }
             if (ui.failed) TextButton({ model.load() }) { Text("Retry preferences") }
         }
@@ -198,6 +199,7 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
                 Line("Money receivable", totals.receivables.format())
                 if (data.missing.isNotEmpty()) Text("Only priced holdings are included above.")
                 HorizontalDivider()
+                Text("Funds breakdown", style = MaterialTheme.typography.titleSmall)
                 Line("Available", point.ledger.available.format())
                 Line("Regular savings", (point.ledger.savings.poisha.toBigInteger() - data.locked).moneyText())
                 Line("Locked deposits", data.locked.moneyText())

@@ -2,7 +2,7 @@
 
 **Target v0.4.0 (version code 4)** · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md)
 
-**Status — M4.1 through M4.7 implemented and verified on the development branch.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
+**Status — M4.1 through M4.8 implemented on the development branch. See draft PR #4 for CI results.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
 
 ## Progress
 
@@ -13,7 +13,7 @@
 - [x] [M4.5 — Gold and precious metals](#m45)
 - [x] [M4.6 — Other assets and investments](#m46)
 - [x] [M4.7 — Debt, loans and personal lending](#m47)
-- [ ] [M4.8 — Net worth and wealth dashboard](#m48)
+- [x] [M4.8 — Net worth and wealth dashboard](#m48)
 - [ ] [M4.9 — Interface, accessibility and performance](#m49)
 - [ ] [M4.10 — Upgrade testing, device QA and release](#m410)
 
@@ -133,6 +133,8 @@ Track property, vehicles, electronics, business assets, collectibles, shares, mu
 
 <a id="m48"></a>
 ## M4.8 — Net worth and wealth dashboard
+
+Open Insights for the current estimate, five previous month ends and a past-date picker. Use Home → Customize to enable the five optional cards. The visibility control applies to both tabs. Metal quotes older than 30 days carry a warning. See [the architecture notes](M4-ARCHITECTURE.md) for date and valuation rules.
 
 **Net worth = total funds + attributable non-cash asset values + outstanding receivables − outstanding liabilities.**
 

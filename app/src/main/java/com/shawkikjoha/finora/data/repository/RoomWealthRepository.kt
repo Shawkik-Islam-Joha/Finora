@@ -91,7 +91,7 @@ class RoomWealthRepository(
                     portfolio(LedgerSnapshot(opened, categories, posted), cutoff, day.toEpochDay())
                 }
                 fun calculate(): WealthDashboardData {
-                    val points = snapshots.map { it.summarize() }
+                    val points = snapshots.map { it.summarize(local.zone) }
                     val point = points.last()
                     val active = accounts.filter { !it.archived && it.id in point.ledger.balances }
                     val locked = active.filter { it.type == AccountType.DEPOSIT }
@@ -105,7 +105,8 @@ class RoomWealthRepository(
                     }.sumOf { it.savingsChange(it.destinationAccountId in saving) }
                     val byGoal = holds.groupBy { it.goalId }
                     return WealthDashboardData(point, points.dropLast(1),
-                        point.summary.missingPrices.map { names[it] ?: it }, locked, net,
+                        point.summary.missingPrices.map { names[it] ?: it },
+                        point.staleMetalIds.map { names[it] ?: it }, locked, net,
                         holds.filter { it.accountId in saving }.sumOf { it.amount.poisha.toBigInteger() },
                         goals.map { goal ->
                             GoalProgress(goal.name, byGoal[goal.id].orEmpty().sumOf { it.amount.poisha.toBigInteger() },
@@ -188,7 +189,10 @@ private class Portfolio(
     val loans: List<LoanEntity>,
     val repayments: List<RepaymentEntity>,
 ) {
-    fun summarize(): WealthPoint {
+    fun summarize(zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): WealthPoint {
+        val date = LocalDate.ofEpochDay(day)
+        val threshold = date.minusDays(30).atStartOfDay(zone).toInstant().toEpochMilli()
+        val stale = mutableListOf<String>()
         val tracked = investments.toInvestments(java.time.LocalDate.ofEpochDay(day))
         var realized = tracked.sumOf { it.realized.poisha.toBigInteger() }
         val positions = mutableMapOf<String, Position>()
@@ -210,7 +214,10 @@ private class Portfolio(
         val assets = positions.filterValues { it.units.signum() > 0 }.mapValues { (id, position) ->
             val metal = details[id]
             if (metal == null) quotes[id]?.let(position::value)
-            else latest[metal.metal to metal.purity]?.firstOrNull()?.rate()?.value(position.units, resale = true)
+            else latest[metal.metal to metal.purity]?.firstOrNull()?.let {
+                if (it.asOfMillis < threshold) stale.add(id)
+                it.rate().value(position.units, resale = true)
+            }
         }
         val investmentValues = tracked.filter { it.position.units.signum() > 0 }.associate { it.id to it.value }
         val payments = repayments.groupBy { it.loanId }
@@ -227,6 +234,6 @@ private class Portfolio(
         return WealthPoint(LocalDate.ofEpochDay(day), summary, balances,
             assets.filterKeys { it in details }.values.filterNotNull().sumOf { it.poisha.toBigInteger() },
             realized, if (summary.missingPrices.isEmpty()) summary.pricedAssets.poisha.toBigInteger() - basis else null,
-            tracked.sumOf { it.dividends.poisha.toBigInteger() })
+            tracked.sumOf { it.dividends.poisha.toBigInteger() }, stale)
     }
 }

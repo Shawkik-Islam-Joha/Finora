@@ -8,6 +8,7 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.data.repository.RoomAccountRepository
+import com.shawkikjoha.finora.data.repository.RoomWealthRepository
 import com.shawkikjoha.finora.data.repository.RoomCategoryRepository
 import com.shawkikjoha.finora.data.repository.RoomTransactionRepository
 import com.shawkikjoha.finora.domain.*
@@ -33,6 +34,7 @@ class HomeDashboardTest {
     private fun newStore() = PreferenceDataStoreFactory.create(scope = CoroutineScope(job + Dispatchers.IO)) { file }
     private val store = newStore()
     private val db = Room.inMemoryDatabaseBuilder(context, FinoraDatabase::class.java).build()
+    private val wealth = RoomWealthRepository(db)
     private val accounts = RoomAccountRepository(db)
     private val transactions = RoomTransactionRepository(db)
     private val categories = RoomCategoryRepository(db)
@@ -65,8 +67,28 @@ class HomeDashboardTest {
             transactions.create(LedgerEntry("past", cash.id, TransactionKind.INCOME, Bdt(3000), prior))
             transactions.create(LedgerEntry("current", cash.id, TransactionKind.EXPENSE, Bdt(1250), time), "Tea with friends")
         }
-        compose.setContent { FinoraTheme { FinoraApp(accounts, categories, transactions, store) } }
+        compose.setContent { FinoraTheme { FinoraApp(accounts, categories, transactions, store, wealth) } }
         waitFor(hasTestTag("home-total") and hasText("৳117.50"))
+    }
+
+    @Test fun optionalWealthAndInsightsShareBalancesAndPrivacy() {
+        runBlocking {
+            HomePreferences.save(store, HomeSettings(
+                order = listOf(HomeSection.WEALTH) + HomeSection.entries.filterNot { it == HomeSection.WEALTH },
+                disabled = optionalSections - HomeSection.WEALTH))
+        }
+        render()
+        scroll("home-WEALTH")
+        waitFor(hasTestTag("wealth-net") and hasText("৳117.50"))
+        tap("nav-insights")
+        waitFor(hasTestTag("wealth-title"))
+        waitFor(hasTestTag("wealth-net") and hasText("৳117.50"))
+        tap("wealth-visibility")
+        waitFor(hasText("Amounts are hidden on Home and Insights."))
+        compose.onNodeWithTag("wealth-net").assertDoesNotExist()
+        tap("nav-home")
+        waitFor(hasTestTag("home-total") and hasText("••••"))
+        compose.onNodeWithText("৳117.50").assertDoesNotExist()
     }
 
     @Test fun changingPeriodLeavesBalancesAndRecentHistoryIntact() {

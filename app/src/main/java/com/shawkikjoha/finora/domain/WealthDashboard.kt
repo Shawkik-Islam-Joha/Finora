@@ -11,6 +11,7 @@ internal data class WealthPoint(
     val realized: BigInteger,
     val unrealized: BigInteger?,
     val dividends: BigInteger,
+    val staleMetalIds: List<String>,
 )
 
 internal data class WealthAgenda(val date: LocalDate, val label: String, val amount: Bdt, val deposit: Boolean = false)
@@ -19,6 +20,7 @@ internal data class WealthDashboardData(
     val point: WealthPoint,
     val history: List<WealthPoint>,
     val missing: List<String>,
+    val staleMetals: List<String>,
     val locked: BigInteger,
     val monthlyNet: BigInteger,
     val reserved: BigInteger,
