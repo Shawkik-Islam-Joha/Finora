@@ -4,6 +4,10 @@ Finora starts with one Android application module and a small Compose UI layer. 
 
 M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. M2.3 connects the Accounts tab to `AccountsViewModel` and a Room-backed `AccountRepository`. M2.4 connects More → Categories to a Room-backed `CategoryRepository`. M2.5 adds a Room-backed `TransactionRepository` for ledger operations. Preferences DataStore holds dashboard settings.
 
+## Wealth architecture
+
+M4.1 adds [financial contracts and migration rules](M4-ARCHITECTURE.md). The current [Room schema 2](../app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/2.json) retains the original ledger and adds 13 wealth tables. The application exposes a single wealth repository for allocation writes and portfolio reads.
+
 ## Local database
 
 `FinoraApplication` owns a lazy, process-wide `FinoraDatabase`. Room opens the app-private `finora.db` on first use. An empty install starts with no accounts or transactions. Categories are initialized on first use of the category repository. The Accounts screen reads balances and writes account metadata. The transaction repository is available through `FinoraApplication.transactions`. Home and Activity share a transaction entry form and a live read model.

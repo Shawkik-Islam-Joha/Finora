@@ -4,14 +4,30 @@ import androidx.room.withTransaction
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.data.local.entity.*
 import com.shawkikjoha.finora.domain.*
+import java.math.BigDecimal
 import java.math.BigInteger
 import java.time.Clock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class RoomWealthRepository(
     private val db: FinoraDatabase,
     private val clock: Clock? = null,
 ) : WealthRepository {
     private val dao = db.wealth()
+
+    // Read one committed state. Release the database before replaying lots and loans.
+    override suspend fun summary(): WealthSummary {
+        val snapshot = db.withTransaction {
+            val localClock = clock ?: Clock.systemDefaultZone()
+            val instant = localClock.instant()
+            val cutoff = instant.toEpochMilli()
+            val day = instant.atZone(localClock.zone).toLocalDate().toEpochDay()
+            Portfolio(db.ledger().readSnapshot(), dao.postedMovements(cutoff), dao.latestPrices(cutoff),
+                dao.loans().filter { it.startDay <= day }, dao.postedRepayments(cutoff))
+        }
+        return withContext(Dispatchers.Default) { snapshot.summarize() }
+    }
 
     override suspend fun reserved(accountId: String) = dao.allocations(accountId).reservedTotal()
 
@@ -66,4 +82,38 @@ private fun List<AllocationEntity>.reservedTotal(): Bdt {
 internal suspend fun FinoraDatabase.checkReservation(id: String, balance: Bdt) {
     val reserved = wealth().allocations(id).reservedTotal()
     if (reserved > Bdt.ZERO && reserved > balance) throw LedgerViolation(LedgerError.RESERVED)
+}
+
+private class Portfolio(
+    val ledger: LedgerSnapshot,
+    val movements: List<AssetMovementEntity>,
+    val prices: List<ValuationEntity>,
+    val loans: List<LoanEntity>,
+    val repayments: List<RepaymentEntity>,
+) {
+    fun summarize(): WealthSummary {
+        val positions = mutableMapOf<String, Position>()
+        for (movement in movements) {
+            val before = positions[movement.holdingId] ?: Position(BigDecimal.ZERO, Bdt.ZERO)
+            val units = movement.quantity.toBigDecimal()
+            val amount = Bdt(movement.amountMinor)
+            val fees = Bdt(movement.feesMinor)
+            positions[movement.holdingId] = when (movement.action) {
+                AssetAction.OPENING, AssetAction.PURCHASE, AssetAction.GIFT -> before.buy(units, amount, fees)
+                AssetAction.SALE, AssetAction.LOSS -> before.sell(units, amount, fees).remaining
+            }
+        }
+        val quotes = prices.associate { it.holdingId to Bdt(it.unitPriceMinor) }
+        val assets = positions.filterValues { it.units.signum() > 0 }.mapValues { (id, position) ->
+            quotes[id]?.let(position::value)
+        }
+        val payments = repayments.groupBy { it.loanId }
+        val obligations = loans.map { loan ->
+            val opening = LoanBalance(loan.id, loan.direction, Bdt(loan.principalMinor))
+            payments[loan.id].orEmpty().fold(opening) { balance, payment ->
+                balance.repay(Bdt(payment.principalMinor), Bdt(payment.interestMinor), Bdt(payment.feeMinor)).remaining
+            }
+        }
+        return wealthSummary(ledger.summary().total, assets, obligations)
+    }
 }

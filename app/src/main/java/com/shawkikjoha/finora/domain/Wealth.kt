@@ -25,7 +25,7 @@ fun availableSavings(balance: Bdt, locked: Bdt, reserved: Bdt): Bdt {
 /** Nominal annual percentage, complete months. Null frequency means simple interest. */
 fun estimatedMaturity(principal: Bdt, annualPercent: BigDecimal, months: Int, compoundsPerYear: Int? = null): Bdt {
     require(principal >= Bdt.ZERO && months in 0..1200)
-    require(annualPercent.signum() >= 0 && annualPercent.scale() in 0..12 && annualPercent.precision() <= 20)
+    require(annualPercent.signum() >= 0 && annualPercent.scale() in 0..12 && annualPercent.precision() - annualPercent.scale() <= 8)
     val amount = principal.poisha.toBigDecimal()
     val denominator: BigDecimal
     val numerator: BigDecimal
@@ -50,6 +50,7 @@ data class Position(val units: BigDecimal, val basis: Bdt) {
     }
 
     fun buy(quantity: BigDecimal, cost: Bdt, fees: Bdt = Bdt.ZERO): Position {
+        require(quantity.scale() in 0..18 && quantity.precision() <= 38)
         require(quantity.signum() > 0 && cost >= Bdt.ZERO && fees >= Bdt.ZERO)
         return Position(units + quantity, basis + cost + fees)
     }
@@ -60,6 +61,7 @@ data class Position(val units: BigDecimal, val basis: Bdt) {
     }
 
     fun sell(quantity: BigDecimal, proceeds: Bdt, fees: Bdt = Bdt.ZERO): Disposal {
+        require(quantity.scale() in 0..18 && quantity.precision() <= 38)
         require(quantity.signum() > 0 && quantity <= units && proceeds >= Bdt.ZERO && fees >= Bdt.ZERO)
         val used = Bdt((basis.poisha.toBigDecimal() * quantity).divide(units, 0, RoundingMode.HALF_EVEN).longValueExact())
         return Disposal(Position(units - quantity, basis - used), used, proceeds - fees - used)

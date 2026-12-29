@@ -34,9 +34,6 @@ interface WealthDao {
     @Query("SELECT * FROM goal_allocations WHERE accountId = :accountId")
     suspend fun allocations(accountId: String): List<AllocationEntity>
 
-    @Query("SELECT DISTINCT accountId FROM goal_allocations")
-    suspend fun reservedAccounts(): List<String>
-
     @Query("SELECT EXISTS(SELECT 1 FROM deposit_plans WHERE accountId = :id)")
     suspend fun hasPlan(id: String): Boolean
 
@@ -63,6 +60,26 @@ interface WealthDao {
         ORDER BY asOfMillis DESC, id DESC LIMIT 1
     """)
     suspend fun valuation(id: String, cutoff: Long): ValuationEntity?
+
+    @Query("""
+        SELECT m.* FROM asset_movements m JOIN wealth_events e ON m.eventId = e.id
+        WHERE e.occurredAtMillis <= :cutoff ORDER BY e.occurredAtMillis, e.id
+    """)
+    suspend fun postedMovements(cutoff: Long): List<AssetMovementEntity>
+
+    @Query("""
+        SELECT v.* FROM holdings h JOIN valuations v ON v.id = (
+            SELECT id FROM valuations WHERE holdingId = h.id AND asOfMillis <= :cutoff
+            ORDER BY asOfMillis DESC, id DESC LIMIT 1
+        )
+    """)
+    suspend fun latestPrices(cutoff: Long): List<ValuationEntity>
+
+    @Query("""
+        SELECT r.* FROM repayments r JOIN wealth_events e ON r.eventId = e.id
+        WHERE e.occurredAtMillis <= :cutoff ORDER BY e.occurredAtMillis, e.id
+    """)
+    suspend fun postedRepayments(cutoff: Long): List<RepaymentEntity>
 
     @Query("SELECT * FROM loans ORDER BY dueDay, id")
     suspend fun loans(): List<LoanEntity>

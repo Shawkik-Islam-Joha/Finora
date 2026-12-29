@@ -23,5 +23,6 @@ sealed interface Funding {
 interface WealthRepository {
     /** The optional cash posting, link and reservation commit together or all fail. */
     suspend fun allocate(command: SavingsAllocation)
+    suspend fun summary(): WealthSummary
     suspend fun reserved(accountId: String): Bdt
 }

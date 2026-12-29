@@ -30,3 +30,17 @@ M4.1 enables allocation and transfer-backed allocation as the first end-to-end w
 - Term estimates use a nominal annual percent and complete months. Compound only over whole compounding periods. Quoted and estimated proceeds stay outside posted income and net worth.
 - Store contract and due dates as civil epoch days. Store events and valuations as UTC epoch milliseconds. Use the device zone for new posting dates and retain historic instants. Resolve valuation ties by stable ID, excluding prices after the reporting cutoff.
 - Reconcile per account before combining. A locked deposit or reserved goal is already in cash funds. Include each loan once by ID. Distinguish missing valuations from zero. Exclude future interest and scheduled principal until paid.
+
+## Integration points
+
+- `wealth_events` identifies a submission. `wealth_links` gives each ledger transaction one owner and a role. A goal allocation records the signed change per event, goal and savings account. Contributions can reserve existing money, post a new transfer or link a matching existing transfer after checking its version.
+- The deposit plan owns scheduled installments. A payment joins an event to one or more installments. Scheduled amounts do not enter account totals. Deposit accounts already contribute to the ledger.
+- Holdings have quantity movements and timestamped prices per unit. The current position uses average acquisition cost, includes purchase fees and deducts selling fees from proceeds. A sold-out holding needs no price.
+- A loan belongs to one counterparty. Its opening principal is the outstanding balance at onboarding or the amount advanced at origination. Repayments reduce principal only. The interest and fee fields remain separate.
+- The current wealth summary reads one committed snapshot, then processes holdings and loan payments off the UI thread. Missing prices suppress both total assets and net worth while leaving the known components visible. A future valuation cannot fill a missing price.
+
+## Verification
+
+The CI upgrade probe uses disposable installations of the exact v0.2.0 and v0.3.0 releases. It compares every stored ledger field across replacement, verifies schema 2, changes one poisha and reopens the app. The v0.3.0 fixture additionally checks the dashboard order, hidden sections, reporting period and recent count. API 35 also launches the optimized upgrade in both themes.
+
+Use isolated test data on development builds. Schema 2 has no downgrade path to v0.3.0. Do not install a development build over a personal ledger.

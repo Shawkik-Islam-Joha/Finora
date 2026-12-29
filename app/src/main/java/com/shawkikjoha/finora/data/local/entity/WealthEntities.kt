@@ -6,6 +6,9 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.shawkikjoha.finora.domain.LoanDirection
 
+private val rateFormat = Regex("""[0-9]{1,8}(?:\.[0-9]{1,12})?""")
+private val quantityFormat = Regex("""[0-9]{1,20}(?:\.[0-9]{1,18})?""")
+
 enum class WealthKind { ALLOCATION, DEPOSIT, ASSET, LOAN }
 enum class LinkRole { TRANSFER, PRINCIPAL, INTEREST, FEE }
 enum class DepositType { DPS, FDR }
@@ -72,7 +75,7 @@ data class DepositPlanEntity(
 ) {
     init {
         require(id.isNotBlank() && maturityDay > startDay && (quotedMaturityMinor ?: 0) >= 0)
-        require(annualPercent.toBigDecimal().signum() >= 0)
+        require(rateFormat.matches(annualPercent))
     }
 }
 
@@ -119,7 +122,7 @@ data class AssetMovementEntity(
     val amountMinor: Long,
     val feesMinor: Long = 0,
 ) {
-    init { require(quantity.toBigDecimal().signum() > 0 && amountMinor >= 0 && feesMinor >= 0) }
+    init { require(quantityFormat.matches(quantity) && quantity.toBigDecimal().signum() > 0 && amountMinor >= 0 && feesMinor >= 0) }
 }
 
 @Entity(
@@ -161,7 +164,7 @@ data class LoanEntity(
 ) {
     init {
         require(id.isNotBlank() && principalMinor > 0 && (dueDay == null || dueDay >= startDay))
-        require(annualPercent.toBigDecimal().signum() >= 0)
+        require(rateFormat.matches(annualPercent))
     }
 }
 
