@@ -40,7 +40,7 @@ class UpgradeProbe {
         val installed = app.packageManager.getPackageInfo(app.packageName, 0)
         assertEquals(code, installed.versionCode)
         assertEquals(if (code == 4) "0.4.0-dev" else "0.$code.0", installed.versionName)
-        assertEquals(if (code == 4) 3 else 1, app.database.openHelper.readableDatabase.version)
+        assertEquals(if (code == 4) 4 else 1, app.database.openHelper.readableDatabase.version)
     }
 
     private suspend fun verify(extra: Long = 0): String {
