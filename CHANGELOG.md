@@ -2,6 +2,8 @@
 
 ## 0.3.0 · Smart dashboard and transaction management
 
+- Float Add actions above scrollable lists, tighten account filter spacing and remove the trailing dots from spending bars.
+- Dismiss the keyboard and clear input focus before saving. One intermittent API 37.2 emulator crash after duplicate Save remains unconfirmed on retry.
 - Customize Home, compare cash flow across periods, inspect daily and category spending and hide dashboard amounts.
 - Open, edit, duplicate and delete transactions. Review the impact before deleting and use the temporary Undo action to restore an entry.
 - Search, filter and sort Activity. Open an account for its running balance or a category for its history.

@@ -69,18 +69,23 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
     val sourceLabel = if (transfer) R.string.tx_from else R.string.tx_account
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
+            val focus = LocalFocusManager.current
+            val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
             Column(Modifier.imePadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = close, enabled = !busy, modifier = Modifier.testTag("cancel-tx")) {
                         Text(stringResource(android.R.string.cancel))
                     }
-                    Button(onClick = model::submit, enabled = !busy && !state.loadFailed,
+                    Button(onClick = {
+                        focus.clearFocus(force = true)
+                        keyboard?.hide()
+                        model.submit()
+                    }, enabled = !busy && !state.loadFailed,
                         modifier = Modifier.testTag("save-tx")) {
                         Text(stringResource(if (busy) R.string.account_saving else R.string.save_account))
                     }
                 }
-                val focus = LocalFocusManager.current
                 LaunchedEffect(picker) { if (picker != null) focus.clearFocus() }
                 val error = if (state.loadFailed) R.string.tx_load_failed else state.error
                 error?.let {

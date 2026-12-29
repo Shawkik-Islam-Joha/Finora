@@ -80,7 +80,7 @@ internal fun ActivityList(
     ActionList(R.string.tx_add, "add-tx", canPost, {
         focus.clearFocus()
         model.start()
-    }, snackbar) {
+    }, snackbar) { endSpace ->
         Column(Modifier.fillMaxSize()) {
             ActivityToolbar(query, controls)
             if (query.filters.active) {
@@ -88,7 +88,7 @@ internal fun ActivityList(
             }
             LazyColumn(
                 state = list, modifier = Modifier.fillMaxWidth().weight(1f).testTag("finance-list"),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 8.dp + endSpace),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (setup) item { SetupCard(accounts.isEmpty(), onAccounts) }

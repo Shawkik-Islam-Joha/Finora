@@ -1,6 +1,14 @@
 package com.shawkikjoha.finora.ui.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -67,7 +75,7 @@ internal fun BalancePanel(label: Int, amount: Bdt, tag: String, masked: Boolean 
     }
 }
 
-// Reserve actual measured space for the button instead of covering scrollable rows.
+// Leave scrollable end padding for the action without shrinking the viewport.
 @Composable
 internal fun ActionList(
     label: Int,
@@ -75,19 +83,34 @@ internal fun ActionList(
     showAdd: Boolean,
     add: () -> Unit,
     snackbar: SnackbarHostState,
-    content: @Composable () -> Unit,
+    content: @Composable (androidx.compose.ui.unit.Dp) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-        SnackbarHost(snackbar, Modifier.padding(horizontal = 16.dp))
-        if (showAdd) {
-            Button(onClick = add, modifier = Modifier.align(Alignment.End)
-                .padding(horizontal = 16.dp, vertical = 6.dp).heightIn(min = 48.dp).testTag(tag)) {
-                Icon(painterResource(R.drawable.ic_account_plus), null, Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(label))
+    var compact by remember { mutableStateOf(false) }
+    val scroll = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (consumed.y != 0f) compact = consumed.y < 0f
+                return Offset.Zero
             }
         }
+    }
+    val density = LocalDensity.current
+    var height by remember { mutableIntStateOf(0) }
+    val space = if (showAdd) maxOf(56.dp, with(density) { height.toDp() }) + 24.dp else 0.dp
+    Box(Modifier.fillMaxSize().nestedScroll(scroll)) {
+        content(space)
+        if (showAdd) {
+            val title = stringResource(label)
+            ExtendedFloatingActionButton(
+                onClick = add,
+                expanded = !compact && density.fontScale <= 1.5f,
+                icon = { Icon(painterResource(R.drawable.ic_account_plus), null) },
+                text = { Text(title) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp)
+                    .onSizeChanged { height = it.height }.semantics { contentDescription = title }.testTag(tag),
+            )
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = space))
     }
 }
 

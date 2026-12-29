@@ -61,10 +61,10 @@ internal fun AccountsRoute(
                 }
                 val archivedCount = data.rows.count { it.account.archived }
                 val activeCount = data.rows.size - archivedCount
-                ActionList(R.string.add_account, "add-account", true, { model.edit(null) }, snackbar) {
+                ActionList(R.string.add_account, "add-account", true, { model.edit(null) }, snackbar) { endSpace ->
                     LazyColumn(
                         modifier = Modifier.fillMaxSize().testTag("account-list"),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 12.dp + endSpace),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         item { Overview(data) }

@@ -54,7 +54,7 @@ internal fun CategoriesRoute(repository: CategoryRepository, transactions: Trans
 @Composable
 private fun CategoryList(state: CategoriesState, rows: List<Category>, model: CategoriesViewModel, history: (String) -> Unit) {
     val snackbar = rememberSaveFeedback(model.feedback)
-    ActionList(R.string.add_category, "add-category", !state.archived, { model.edit(null) }, snackbar) {
+    ActionList(R.string.add_category, "add-category", !state.archived, { model.edit(null) }, snackbar) { endSpace ->
         Column {
             FlowRow(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -92,7 +92,7 @@ private fun CategoryList(state: CategoriesState, rows: List<Category>, model: Ca
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().testTag("category-list"),
-                    contentPadding = PaddingValues(bottom = 12.dp),
+                    contentPadding = PaddingValues(bottom = 12.dp + endSpace),
                 ) {
                     if (rows.isEmpty()) item {
                         val message = if (state.archived) R.string.category_empty_archive else R.string.category_empty

@@ -139,8 +139,10 @@ private fun Spending(report: DashboardReport, categories: Map<String, Category>,
                 }
             }
             val fraction = (item.amount.poisha.toDouble() / total.poisha).toFloat()
-            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
-                color = ink.onSurfaceOf(surface), trackColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+            val shape = RoundedCornerShape(50)
+            Box(Modifier.fillMaxWidth().height(6.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, shape)) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(ink.onSurfaceOf(surface), shape))
+            }
         }
     }
 }

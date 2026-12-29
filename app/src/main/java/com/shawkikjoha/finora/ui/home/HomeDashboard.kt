@@ -101,10 +101,10 @@ internal fun HomeDashboard(
         }
         if (ui.failed) Text(stringResource(R.string.home_save_error), color = MaterialTheme.colorScheme.error)
         ActionList(R.string.tx_add, "add-tx", active.isNotEmpty() && HomeSection.QUICK in settings.disabled,
-            finance::start, snackbar) {
+            finance::start, snackbar) { endSpace ->
             LazyColumn(
                 state = list, modifier = Modifier.fillMaxSize().testTag("finance-list"),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 8.dp + endSpace),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (accounts.isNotEmpty()) item(key = "home:balances") { HomeBalances(snapshot.accounts, masked) }

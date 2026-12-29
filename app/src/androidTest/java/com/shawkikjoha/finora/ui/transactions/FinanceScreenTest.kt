@@ -90,10 +90,15 @@ class FinanceScreenTest {
         tap("nav-activity")
         waitFor(hasTestTag("activity-search"))
         compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-item-0"))
+        // Scroll through the trailing action clearance, even if the final row is already composed.
+        compose.onNodeWithTag("finance-list").performTouchInput { swipeUp() }
+        compose.waitForIdle()
         val row = compose.onNodeWithTag("tx-item-0").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val add = compose.onNodeWithTag("add-tx").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         compose.onNodeWithText("Note 0").assertIsDisplayed()
         compose.onNodeWithTag("tx-amount-item-0", useUnmergedTree = true).assertTextEquals("−৳0.01")
+        val viewport = compose.onNodeWithTag("finance-list").fetchSemanticsNode().boundsInRoot
+        assertTrue(viewport.bottom > add.bottom)
         assertTrue(row.bottom <= add.top)
     }
 
@@ -524,5 +529,29 @@ class FinanceScreenTest {
         }
         total("home-total", "৳100.00")
         assertTrue(saved().isEmpty())
+    }
+
+    @Test fun duplicateWithFocusedNotePostsOnceAndReturnsToActivity() {
+        runBlocking {
+            accounts.save(cash)
+            transactions.create(LedgerEntry("original", cash.id, TransactionKind.EXPENSE,
+                Bdt(15075), System.currentTimeMillis() - 60_000), "দুপুরের খাবার")
+        }
+        render()
+        tap("nav-activity")
+        waitFor(hasTestTag("tx-original"))
+        repeat(3) { index ->
+            compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-original"))
+            tap("tx-original")
+            tap("duplicate-tx")
+            val note = "Duplicate Test $index"
+            compose.onNodeWithTag("tx-note").performScrollTo().performClick().performTextReplacement(note)
+            compose.onNodeWithTag("save-tx").performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("tx-note").fetchSemanticsNodes().isEmpty() }
+            waitFor(hasText(note))
+            val rows = saved()
+            assertEquals(index + 2, rows.size)
+            assertEquals(1, rows.count { it.description == note })
+        }
     }
 }

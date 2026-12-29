@@ -130,18 +130,20 @@ internal fun ActivityFilterDialog(
                     LimitField(R.string.activity_maximum, "max", f.maximum, !f.validAmounts) { update(f.copy(maximum = it)) }
                     if (!f.validAmounts) Text(stringResource(R.string.activity_amount_error), color = MaterialTheme.colorScheme.error)
                     if (showAccounts) {
-                        Options(R.string.nav_accounts) {
-                            AccountScope.entries.forEach { scope ->
-                                Option(stringResource(scope.label()), "scope-" + scope.name, f.accountScope == scope) {
-                                    update(f.copy(accountScope = scope))
+                        Column {
+                            Options(R.string.nav_accounts) {
+                                AccountScope.entries.forEach { scope ->
+                                    Option(stringResource(scope.label()), "scope-" + scope.name, f.accountScope == scope) {
+                                        update(f.copy(accountScope = scope))
+                                    }
                                 }
                             }
-                        }
-                        Options {
-                            data.accounts.rows.forEach { row ->
-                                val account = row.account
-                                Option(markedName(account.name, account.archived), "account-" + account.id, account.id in f.accounts) {
-                                    update(f.copy(accounts = f.accounts.toggle(account.id)))
+                            Options {
+                                data.accounts.rows.forEach { row ->
+                                    val account = row.account
+                                    Option(markedName(account.name, account.archived), "account-" + account.id, account.id in f.accounts) {
+                                        update(f.copy(accounts = f.accounts.toggle(account.id)))
+                                    }
                                 }
                             }
                         }
