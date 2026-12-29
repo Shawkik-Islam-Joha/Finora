@@ -2,7 +2,7 @@
 
 **Target v0.4.0 (version code 4)** · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md)
 
-**Status — M4.1 through M4.5 verified. M4.6 implemented on the development branch and under verification.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
+**Status — M4.1 through M4.6 implemented and verified on the development branch.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
 
 ## Progress
 
@@ -11,7 +11,7 @@
 - [x] [M4.3 — Financial goals](#m43)
 - [x] [M4.4 — DPS and fixed deposits](#m44)
 - [x] [M4.5 — Gold and precious metals](#m45)
-- [ ] [M4.6 — Other assets and investments](#m46)
+- [x] [M4.6 — Other assets and investments](#m46)
 - [ ] [M4.7 — Debt, loans and personal lending](#m47)
 - [ ] [M4.8 — Net worth and wealth dashboard](#m48)
 - [ ] [M4.9 — Interface, accessibility and performance](#m49)
@@ -101,6 +101,8 @@ See [investment accounting and corrections](M4-ARCHITECTURE.md#m46-other-assets-
 Track property, vehicles, electronics, business assets, collectibles, shares, mutual funds, bonds and custom assets. Record ownership share, quantity, acquisition method, cost, fees and valuation history. Support manual values, unit prices, straight-line or declining-balance depreciation, dividends, average acquisition cost and partial disposal.
 
 **Pass when** ownership share applies once, a sale removes only the sold quantity, and realized returns reconcile separately from unrealized changes. Keep advanced portfolio analytics and live feeds outside this release.
+
+[Android CI #59](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52524854176) passed on `b736f7c` with 81 JVM tests and 89 connected tests on each of API 26, 30 and 35. Coverage includes a populated schema 5 upgrade, both prior releases, Bangla ownership input, partial sales, dividend income, reservation rollback, debug and optimized builds, lint, schema checks and startup in both themes. Physical device and large-font review remains pending.
 
 <a id="m47"></a>
 ## M4.7 — Debt, loans and personal lending
