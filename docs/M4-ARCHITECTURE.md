@@ -41,9 +41,9 @@ M4.1 enables allocation and transfer-backed allocation as the first end-to-end w
 
 ## Verification
 
-The CI upgrade probe uses disposable installations of the exact v0.2.0 and v0.3.0 releases. It compares every stored ledger field across replacement, verifies schema 3, changes one poisha and reopens the app. The v0.3.0 fixture additionally checks the dashboard order, hidden sections, reporting period and recent count. API 35 also launches the optimized upgrade in both themes.
+The CI upgrade probe uses disposable installations of the exact v0.2.0 and v0.3.0 releases. It compares every stored ledger field across replacement, verifies schema 4, changes one poisha and reopens the app. The v0.3.0 fixture additionally checks the dashboard order, hidden sections, reporting period and recent count. API 35 also launches the optimized upgrade in both themes.
 
-Use isolated test data on development builds. Schema 3 has no downgrade path to v0.3.0. Do not install a development build over a personal ledger.
+Use isolated test data on development builds. Schema 4 has no downgrade path to v0.3.0. Do not install a development build over a personal ledger.
 
 ## M4.2 savings management
 
@@ -64,3 +64,14 @@ Open **Accounts → Financial goals**. Choose an emergency fund, sinking fund or
 - Paused and completed goals can release money. Completion requires reaching the target. Falling below the target reopens a completed goal. Release or move all remaining funds before archival. Restoration retains history.
 - Suggested payments round up to whole poisha over remaining days, weeks or calendar months, counting a partial period once. A month-end deadline is clamped to the last valid day. Due and overdue goals show the full remaining gap. Goals without deadlines have no required payment schedule.
 - The completion estimate divides remaining funds by the net daily pace since the first contribution day, excluding that initial day and including idle days. A nonpositive pace or insufficient history leaves the estimate unavailable. Projected shortfall is the remaining amount after extrapolating that pace to the deadline. Estimates never post cash.
+
+## M4.4 DPS and fixed deposits
+
+Open **Accounts → DPS and fixed deposits** with one active Deposit account per open contract and a separate active payment account. Schema 4 adds terms and an action history. Migration does not infer contracts from old balances or modify existing ledger entries.
+
+- A DPS may start without funding. The first due date is the selected day on or after the start. Short months clamp to month end and later dates return to the original due day. A payment fills unpaid installments in date order, including partial and advance payments. An unpaid installment becomes overdue the next day and missed after one calendar month. Partial payments retain the partial label.
+- Fund a new FDR in full. To reconcile old principal, explicitly select opening funds or link an existing transfer with the same accounts and amount. Imported amounts cannot reuse opening funds. Linked transfers retain their original dates and cannot be linked twice. A new transfer moves principal without counting as income or expense.
+- Record interest as gross income on receipt and actual charges as expenses. Scheduled payments, renewal preferences, quotes and projections never post automatically. The payment frequency describes the contract. Review payouts against the bank statement.
+- Estimates use the original full schedule. Simple interest uses actual days divided by 365, including leap days. FDR compounding uses the nominal annual rate over complete calendar periods plus simple interest for any stub. A gross quote overrides that calculation. Apply the signed adjustment, then subtract projected tax and fees. Estimates round half-even to a poisha. Early settlements may differ.
+- To correct a payment, reverse it on the open contract and record the replacement. A reversal removes generated postings, preserves externally linked transfers, and keeps the reversed event in history. A failed reversal rolls back in full. Closed contracts retain their history.
+- Settle some principal or close and return all outstanding principal to the payment account. Renewal carries the outstanding balance to a successor contract on the same deposit account without posting another transfer. Previews and ledger writes protect the principal held by open plans.

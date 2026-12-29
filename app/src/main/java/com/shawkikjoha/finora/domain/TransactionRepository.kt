@@ -8,6 +8,7 @@ data class FinanceOverview(
     val categories: List<Category>,
     val history: List<PostedTransaction>,
     val reservations: List<Reservation> = emptyList(),
+    val lockedPrincipal: Map<String, Bdt> = emptyMap(),
 )
 
 /** The exact version read from storage, including metadata outside the balance calculation. */

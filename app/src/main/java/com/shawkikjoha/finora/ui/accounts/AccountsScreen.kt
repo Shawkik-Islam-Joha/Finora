@@ -39,6 +39,7 @@ internal fun AccountsRoute(
     val model = viewModel<AccountsViewModel> { AccountsViewModel(repository) }
     var savings by rememberSaveable { mutableStateOf(false) }
     var goals by rememberSaveable { mutableStateOf(false) }
+    var deposits by rememberSaveable { mutableStateOf(false) }
     val state by model.state.collectAsStateWithLifecycle()
     val data = state.overview
     val snackbar = rememberSaveFeedback(model.feedback)
@@ -78,6 +79,9 @@ internal fun AccountsRoute(
                                     OutlinedButton({ savings = true }, Modifier.testTag("manage-savings")) {
                                         Text(stringResource(R.string.manage_savings))
                                     }
+                                }
+                                OutlinedButton({ deposits = true }, Modifier.testTag("deposits")) {
+                                    Text(stringResource(R.string.deposits_title))
                                 }
                                 FilledTonalButton({ goals = true }, Modifier.testTag("goals")) {
                                     Text(stringResource(R.string.financial_goals))
@@ -132,6 +136,10 @@ internal fun AccountsRoute(
         }
     }
 
+    if (deposits) {
+        val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.shawkikjoha.finora.FinoraApplication
+        DepositScreen(app.deposits, transactions) { deposits = false }
+    }
     if (goals) {
         val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.shawkikjoha.finora.FinoraApplication
         GoalScreen(app.goals, app.wealth, transactions) { goals = false }

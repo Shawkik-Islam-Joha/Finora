@@ -30,6 +30,7 @@ abstract class FinoraDatabase : RoomDatabase() {
     abstract fun categories(): CategoryDao
     abstract fun transactions(): TransactionDao
     abstract fun ledger(): LedgerDao
+    abstract fun deposits(): com.shawkikjoha.finora.data.local.dao.DepositDao
     abstract fun wealth(): WealthDao
 
     companion object {

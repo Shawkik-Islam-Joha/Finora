@@ -17,6 +17,7 @@ class FinoraApplication : Application() {
     // One handle per process. No database I/O until a feature uses it.
     val database: FinoraDatabase by lazy { FinoraDatabase.open(this) }
     val ledger: LedgerRepository by lazy { RoomLedgerRepository(database) }
+    val deposits by lazy { com.shawkikjoha.finora.data.repository.RoomDepositRepository(database) }
     val goals by lazy { com.shawkikjoha.finora.data.repository.RoomGoalRepository(database) }
     val wealth: WealthRepository by lazy { RoomWealthRepository(database) }
     val accounts: AccountRepository by lazy { RoomAccountRepository(database) }

@@ -95,6 +95,7 @@ private fun List<AllocationEntity>.reservedTotal(): Bdt {
 
 /** Must run under the caller's write transaction. Existing unallocated overdrafts stay valid. */
 internal suspend fun FinoraDatabase.checkReservation(id: String, balance: Bdt) {
+    checkPrincipal(id, balance)
     val reserved = wealth().allocations(id).reservedTotal()
     if (reserved > Bdt.ZERO && reserved > balance) throw LedgerViolation(LedgerError.RESERVED)
 }

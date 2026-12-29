@@ -81,4 +81,31 @@ class SavingsScreenTest {
             org.junit.Assert.assertTrue(transactions.observeAll().first().isEmpty())
         }
     }
+
+    @Test fun openDpsWithoutPostingFutureInstallments() {
+        val deposits = RoomDepositRepository(db)
+        val transactions = RoomTransactionRepository(db)
+        val accounts = RoomAccountRepository(db)
+        runBlocking {
+            accounts.save(Account("d", "Deposit", AccountType.DEPOSIT, LocalDate.of(2020,1,1)))
+            accounts.save(Account("c", "Cash", AccountType.CASH, LocalDate.of(2020,1,1), Bdt(5000000)))
+        }
+        compose.setContent { FinoraTheme { DepositScreen(deposits, transactions) {} } }
+        fun awaitText(text: String) {
+            compose.waitUntil(15000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        }
+        awaitText("New DPS")
+        compose.onNodeWithText("New DPS").performClick()
+        compose.waitUntil(15000) { compose.onAllNodesWithTag("deposit-save").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("Institution").performScrollTo().performTextReplacement("Test Bank")
+        compose.onNodeWithTag("Monthly installment (BDT)").performScrollTo().performTextReplacement("২০০০")
+        compose.onNodeWithTag("deposit-save").performClick()
+        awaitText("DPS · Test Bank")
+        compose.onNodeWithText("DPS · Test Bank").performClick()
+        awaitText("Pay installments")
+        runBlocking {
+            org.junit.Assert.assertEquals(Bdt(2400000), deposits.observe().first().single().terms.total)
+            org.junit.Assert.assertTrue(transactions.observeAll().first().isEmpty())
+        }
+    }
 }

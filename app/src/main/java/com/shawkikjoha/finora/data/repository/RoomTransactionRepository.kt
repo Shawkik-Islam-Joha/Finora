@@ -30,7 +30,7 @@ class RoomTransactionRepository(
     override suspend fun find(id: String): PostedTransaction? = dao.find(id)?.toModel()
 
     override fun observeOverview(): Flow<FinanceOverview> =
-        db.invalidationTracker.createFlow("accounts", "categories", "transactions", "goal_allocations", "goals")
+        db.invalidationTracker.createFlow("accounts", "categories", "transactions", "goal_allocations", "goals", "deposit_terms", "deposit_actions")
             .conflate()
             .map {
                 db.withTransaction {
@@ -51,7 +51,9 @@ class RoomTransactionRepository(
                         categories.map { LedgerCategory(it.id, it.kind, it.archived) },
                         history.map { it.entry },
                     )
-                    FinanceOverview(overview, categories, history, RoomWealthRepository(db).reservations())
+                    val locked = accounts.filter { it.type == com.shawkikjoha.finora.domain.AccountType.DEPOSIT }
+                        .associate { it.id to db.principalHeld(it.id) }.filterValues { it > Bdt.ZERO }
+                    FinanceOverview(overview, categories, history, RoomWealthRepository(db).reservations(), locked)
                 }
             }
             .flowOn(Dispatchers.Default)

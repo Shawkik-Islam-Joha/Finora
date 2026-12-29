@@ -2,14 +2,14 @@
 
 **Target v0.4.0 (version code 4)** · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md)
 
-**Status — M4.1 through M4.3 implemented on the development branch.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
+**Status — M4.1 through M4.4 implemented on the development branch.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
 
 ## Progress
 
 - [x] [M4.1 — Financial engine and database](#m41)
 - [x] [M4.2 — Savings management](#m42)
 - [x] [M4.3 — Financial goals](#m43)
-- [ ] [M4.4 — DPS and fixed deposits](#m44)
+- [x] [M4.4 — DPS and fixed deposits](#m44)
 - [ ] [M4.5 — Gold and precious metals](#m45)
 - [ ] [M4.6 — Other assets and investments](#m46)
 - [ ] [M4.7 — Debt, loans and personal lending](#m47)
