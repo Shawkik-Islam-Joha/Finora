@@ -20,8 +20,8 @@ import com.shawkikjoha.finora.data.local.dao.TransactionDao
         HoldingEntity::class, AssetMovementEntity::class, ValuationEntity::class,
         CounterpartyEntity::class, LoanEntity::class, RepaymentEntity::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
     exportSchema = true,
 )
 abstract class FinoraDatabase : RoomDatabase() {

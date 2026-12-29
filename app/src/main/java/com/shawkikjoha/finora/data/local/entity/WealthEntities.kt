@@ -33,13 +33,25 @@ data class WealthEventEntity(
 )
 data class WealthLinkEntity(@PrimaryKey val transactionId: String, val eventId: String, val role: LinkRole)
 
-@Entity(tableName = "goals", indices = [Index("targetDay")])
+@Entity(
+    tableName = "goals",
+    indices = [Index("targetDay"), Index("preferredAccountId")],
+    foreignKeys = [ForeignKey(entity = AccountEntity::class, parentColumns = ["id"],
+        childColumns = ["preferredAccountId"], onDelete = ForeignKey.RESTRICT)],
+)
 data class GoalEntity(
     @PrimaryKey val id: String,
     val name: String,
     val targetMinor: Long,
     val targetDay: Long? = null,
     val archived: Boolean = false,
+    val goalType: String? = null,
+    val priority: String? = null,
+    val status: String? = null,
+    val preferredAccountId: String? = null,
+    val notes: String? = null,
+    val iconKey: String? = null,
+    val colorArgb: Int? = null,
 ) {
     init { require(id.isNotBlank() && name.isNotBlank() && targetMinor > 0) }
 }

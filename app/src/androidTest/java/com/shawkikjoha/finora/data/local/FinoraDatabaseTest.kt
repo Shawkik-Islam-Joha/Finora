@@ -188,7 +188,7 @@ class FinoraDatabaseTest {
         seed()
         db.transactions().insert(expense)
         // Simulate a newer app having opened this isolated test file.
-        db.openHelper.writableDatabase.version = 3
+        db.openHelper.writableDatabase.version = 4
         db.close()
         db = FinoraDatabase.open(context, name)
         try {
@@ -199,7 +199,7 @@ class FinoraDatabaseTest {
         }
         val path = context.getDatabasePath(name).absolutePath
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY).use { raw ->
-            assertEquals(3, raw.version)
+            assertEquals(4, raw.version)
             raw.rawQuery("SELECT amountMinor FROM transactions WHERE id = 'e'", null).use {
                 assertTrue(it.moveToFirst())
                 assertEquals(expense.amountMinor, it.getLong(0))
