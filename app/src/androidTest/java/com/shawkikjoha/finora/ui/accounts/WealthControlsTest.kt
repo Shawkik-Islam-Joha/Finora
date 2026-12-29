@@ -27,7 +27,7 @@ class WealthControlsTest {
             }
         }
         compose.onNodeWithText("Tuition 999").assertDoesNotExist()
-        compose.onNode(hasSetTextAction()).performTextReplacement("Tuition 999")
+        compose.onNode(hasSetTextAction()).performTextReplacement("999")
         compose.onNodeWithText("Tuition 999").performClick()
         compose.runOnIdle { org.junit.Assert.assertEquals("999", picked) }
     }
