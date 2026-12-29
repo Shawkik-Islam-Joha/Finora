@@ -46,18 +46,20 @@ internal fun MoneyText(value: String, ink: Color, style: TextStyle, modifier: Mo
 }
 
 @Composable
-internal fun BalanceLine(label: Int, amount: Bdt, tag: String, role: Color = LocalContentColor.current) {
-    AmountLine(stringResource(label), amount.format(),
-        balanceColor(amount, MaterialTheme.colorScheme.primaryContainer, role), Modifier.testTag(tag))
+internal fun BalanceLine(label: Int, amount: Bdt, tag: String, role: Color = LocalContentColor.current, masked: Boolean = false) {
+    AmountLine(stringResource(label), if (masked) stringResource(R.string.home_hidden) else amount.format(),
+        if (masked) LocalContentColor.current else balanceColor(amount, MaterialTheme.colorScheme.primaryContainer, role),
+        Modifier.testTag(tag))
 }
 
 @Composable
-internal fun BalancePanel(label: Int, amount: Bdt, tag: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun BalancePanel(label: Int, amount: Bdt, tag: String, masked: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val surface = MaterialTheme.colorScheme.primaryContainer
     Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = surface)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
-            MoneyText(amount.format(), balanceColor(amount, surface), MaterialTheme.typography.headlineLarge,
+            MoneyText(if (masked) stringResource(R.string.home_hidden) else amount.format(),
+                if (masked) LocalContentColor.current else balanceColor(amount, surface), MaterialTheme.typography.headlineLarge,
                 Modifier.testTag(tag))
             HorizontalDivider(Modifier.padding(vertical = 4.dp), color = LocalContentColor.current.copy(alpha = .2f))
             content()

@@ -1,10 +1,7 @@
 package com.shawkikjoha.finora.ui.transactions
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,8 +15,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
+import com.shawkikjoha.finora.ui.home.HomeDashboard
 import com.shawkikjoha.finora.ui.accounts.AccountHistory
 import com.shawkikjoha.finora.ui.categories.symbol
 import com.shawkikjoha.finora.ui.components.*
@@ -33,14 +33,15 @@ import java.time.format.FormatStyle
 internal fun FinanceRoute(
     repository: TransactionRepository,
     activityList: LazyListState,
+    preferences: DataStore<Preferences>,
     home: Boolean,
     onActivity: () -> Unit,
+    openAccount: (String) -> Unit,
     onAccounts: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     FinanceHost(repository, modifier) { data, state, model, snackbar ->
-        if (home) OverviewList(data, state.saved, model::acknowledged, model::start, onActivity, onAccounts,
-            snackbar, model::open)
+        if (home) HomeDashboard(data, state, model, preferences, onActivity, onAccounts, openAccount, snackbar)
         else ActivityList(data, requireNotNull(state.results), state.saved, model, activityList, snackbar, onAccounts)
     }
 }
@@ -85,53 +86,6 @@ internal fun FinanceHost(
 }
 
 @Composable
-private fun OverviewList(
-    data: FinanceOverview,
-    saved: PostedTransaction?,
-    acknowledged: () -> Unit,
-    add: () -> Unit,
-    onActivity: () -> Unit,
-    onAccounts: () -> Unit,
-    snackbar: SnackbarHostState,
-    open: (PostedTransaction) -> Unit,
-) {
-    val accounts = remember(data.accounts) { data.accounts.rows.associate { it.account.id to it.account } }
-    val categories = remember(data.categories) { data.categories.associateBy { it.id } }
-    val canPost = accounts.values.any { !it.archived }
-    val list = rememberLazyListState()
-    LaunchedEffect(saved, data.history) {
-        if (saved != null && saved in data.history) {
-            list.scrollToItem(0)
-            acknowledged()
-        }
-    }
-    ActionList(R.string.tx_add, "add-tx", canPost, add, snackbar) {
-        LazyColumn(
-            state = list, modifier = Modifier.fillMaxSize().testTag("finance-list"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            item { Text(stringResource(R.string.overview), style = MaterialTheme.typography.headlineSmall) }
-            if (accounts.isNotEmpty()) item { Totals(data.accounts) }
-            if (!canPost) item { SetupCard(accounts.isEmpty(), onAccounts) }
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.recent_activity), style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.weight(1f))
-                    TextButton(onClick = onActivity) { Text(stringResource(R.string.view_activity)) }
-                }
-            }
-            if (data.history.isEmpty()) item {
-                EmptyPanel(R.drawable.ic_activity, R.string.empty_activity, R.string.empty_activity_detail)
-            }
-            items(data.history.take(3), key = { it.entry.id }) { row ->
-                HistoryRow(row, accounts, row.entry.categoryId?.let { categories[it] }) { open(row) }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun SetupCard(empty: Boolean, onAccounts: () -> Unit) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -140,23 +94,6 @@ internal fun SetupCard(empty: Boolean, onAccounts: () -> Unit) {
                 Text(stringResource(R.string.tx_open_accounts))
             }
         }
-    }
-}
-
-@Composable
-private fun Totals(data: AccountOverview) {
-    val summary = data.summary
-    val palette = LocalFinanceColors.current
-    BalancePanel(R.string.available_balance, summary.available, "home-available") {
-        BalanceLine(R.string.savings, summary.savings, "home-savings", palette.savings)
-        if (data.rows.any { it.account.archived }) {
-            BalanceLine(R.string.archived_accounts, summary.archived, "home-archived", palette.archived)
-        }
-        BalanceLine(R.string.total_funds, summary.total, "home-total")
-        HorizontalDivider(color = LocalContentColor.current.copy(alpha = .2f))
-        Text(stringResource(R.string.tx_all_time), style = MaterialTheme.typography.labelLarge)
-        BalanceLine(R.string.income, summary.income, "home-income", palette.income)
-        BalanceLine(R.string.expenses, summary.expenses, "home-expenses", palette.expense)
     }
 }
 
@@ -174,6 +111,7 @@ internal fun HistoryRow(
     grouped: Boolean = false,
     history: AccountHistory? = null,
     showBalance: Boolean = grouped,
+    masked: Boolean = false,
     open: () -> Unit,
 ) {
     val entry = posted.entry
@@ -190,7 +128,7 @@ internal fun HistoryRow(
     val date = stamp.format(if (grouped) DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
         else DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     val money = entry.amount.format()
-    val amount = when (entry.kind) {
+    val amount = if (masked) stringResource(R.string.home_hidden) else when (entry.kind) {
         TransactionKind.INCOME -> "+$money"
         TransactionKind.EXPENSE -> "−$money"
         TransactionKind.TRANSFER -> when {
@@ -224,7 +162,7 @@ internal fun HistoryRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 AmountLine(headline, amount, ink, Modifier.testTag("tx-amount-" + entry.id), emphasized = true)
                 Text(route, style = MaterialTheme.typography.bodyMedium)
-                posted.description?.let {
+                if (!masked) posted.description?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (history != null && showBalance) {

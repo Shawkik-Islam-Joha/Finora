@@ -1,6 +1,7 @@
 [versions]
 ksp = "2.3.16"
 room = "2.8.5"
+datastore = "1.1.7"
 agp = "9.5.3"
 coreKtx = "1.10.1"
 junit = "4.13.2"
@@ -12,6 +13,7 @@ kotlin = "2.2.10"
 composeBom = "2026.02.01"
 
 [libraries]
+androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -34,5 +36,6 @@ androidx-compose-material3 = { group = "androidx.compose.material3", name = "mat
 [plugins]
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 room = { id = "androidx.room", version.ref = "room" }
+datastore = "1.1.7"
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

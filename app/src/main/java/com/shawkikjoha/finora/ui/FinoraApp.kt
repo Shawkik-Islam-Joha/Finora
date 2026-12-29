@@ -9,16 +9,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.shawkikjoha.finora.BuildConfig
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.CategoryRepository
 import com.shawkikjoha.finora.domain.TransactionRepository
 import com.shawkikjoha.finora.ui.accounts.AccountsRoute
+import com.shawkikjoha.finora.ui.home.homeStore
 import com.shawkikjoha.finora.ui.categories.CategoriesRoute
 import com.shawkikjoha.finora.ui.components.EmptyPanel
 import com.shawkikjoha.finora.ui.transactions.FinanceRoute
@@ -33,9 +37,15 @@ private enum class Destination(val label: Int, val icon: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository, transactions: TransactionRepository) {
+fun FinoraApp(
+    accounts: AccountRepository,
+    categories: CategoryRepository,
+    transactions: TransactionRepository,
+    preferences: DataStore<Preferences> = LocalContext.current.applicationContext.homeStore,
+) {
     var selectedName by rememberSaveable { mutableStateOf(Destination.HOME.name) }
     var showCategories by rememberSaveable { mutableStateOf(false) }
+    var previewId by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = Destination.valueOf(selectedName)
     val activityList = rememberLazyListState()
     BackHandler(enabled = selected != Destination.HOME) {
@@ -87,15 +97,21 @@ fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository, trans
             FinanceRoute(
                 repository = transactions,
                 activityList = activityList,
+                preferences = preferences,
                 home = selected == Destination.HOME,
                 onActivity = { selectedName = Destination.ACTIVITY.name },
+                openAccount = { id ->
+                    previewId = id
+                    selectedName = Destination.ACCOUNTS.name
+                },
                 onAccounts = { selectedName = Destination.ACCOUNTS.name },
                 modifier = Modifier.fillMaxSize().padding(insets),
             )
             return@Scaffold
         }
         if (selected == Destination.ACCOUNTS) {
-            AccountsRoute(accounts, transactions, Modifier.fillMaxSize().padding(insets))
+            AccountsRoute(accounts, transactions, Modifier.fillMaxSize().padding(insets),
+                previewId = previewId, consumed = { previewId = null })
             return@Scaffold
         }
         Column(

@@ -86,6 +86,9 @@ class FinoraNavigationTest {
         compose.onNodeWithContentDescription("Back to More").performClick()
         compose.onNodeWithText("Finora features").assertIsDisplayed()
         compose.onNodeWithTag("nav-home").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Your finances").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("Your finances").assertIsDisplayed()
     }
 

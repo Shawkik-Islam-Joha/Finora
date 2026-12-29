@@ -55,12 +55,22 @@ class FinanceScreenTest {
     }
 
     private fun start(kind: TransactionKind, amount: String) {
-        compose.onNodeWithTag("add-tx").assertIsDisplayed().performClick()
-        tap("kind-" + kind.name)
+        if (compose.onAllNodesWithTag("home-customize").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("home-quick-" + kind.name))
+            tap("home-quick-" + kind.name)
+            compose.onNodeWithTag("kind-" + kind.name).assertIsSelected()
+        } else {
+            compose.onNodeWithTag("add-tx").assertIsDisplayed().performClick()
+            tap("kind-" + kind.name)
+        }
         compose.onNodeWithTag("tx-amount").performTextReplacement(amount)
     }
 
     private fun total(tag: String, text: String) {
+        if (tag == "home-income" || tag == "home-expenses") {
+            waitFor(hasTestTag("home-customize"))
+            compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag(tag))
+        }
         waitFor(hasTestTag(tag) and hasText(text))
         compose.onNodeWithTag(tag).assertTextEquals(text)
     }
@@ -112,13 +122,13 @@ class FinanceScreenTest {
         select("tx-category", "income.salary")
         compose.onNodeWithTag("tx-note").performScrollTo().performTextReplacement("Sample")
         tap("save-tx")
-        total("home-income", "৳50.05")
         total("home-total", "৳150.05")
+        total("home-income", "৳50.05")
         start(TransactionKind.EXPENSE, "10.01")
         select("tx-category", "expense.food")
         tap("save-tx")
-        total("home-expenses", "৳10.01")
         total("home-available", "৳140.04")
+        total("home-expenses", "৳10.01")
         tap("nav-activity")
         val rows = saved()
         assertEquals(2, rows.size)

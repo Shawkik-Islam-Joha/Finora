@@ -1,0 +1,151 @@
+package com.shawkikjoha.finora.ui.home
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
+import com.shawkikjoha.finora.data.local.database.FinoraDatabase
+import com.shawkikjoha.finora.data.repository.RoomAccountRepository
+import com.shawkikjoha.finora.data.repository.RoomCategoryRepository
+import com.shawkikjoha.finora.data.repository.RoomTransactionRepository
+import com.shawkikjoha.finora.domain.*
+import com.shawkikjoha.finora.ui.FinoraApp
+import com.shawkikjoha.finora.ui.theme.FinoraTheme
+import java.io.File
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.util.UUID
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class HomeDashboardTest {
+    @get:Rule val compose = createComposeRule()
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val file = File(context.cacheDir, UUID.randomUUID().toString() + ".preferences_pb")
+    private var job = SupervisorJob()
+    private fun newStore() = PreferenceDataStoreFactory.create(scope = CoroutineScope(job + Dispatchers.IO)) { file }
+    private val store = newStore()
+    private val db = Room.inMemoryDatabaseBuilder(context, FinoraDatabase::class.java).build()
+    private val accounts = RoomAccountRepository(db)
+    private val transactions = RoomTransactionRepository(db)
+    private val categories = RoomCategoryRepository(db)
+    private val today = LocalDate.now()
+    private val cash = Account("cash", "Cash", AccountType.CASH, today.minusYears(1), Bdt(10000))
+
+    @After fun close() {
+        runBlocking { job.cancelAndJoin() }
+        file.delete()
+        db.close()
+    }
+
+    private fun waitFor(matcher: SemanticsMatcher) {
+        compose.waitUntil(10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun tap(tag: String) {
+        compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    private fun scroll(tag: String) {
+        compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag(tag))
+    }
+
+    private fun render() {
+        runBlocking {
+            accounts.save(cash)
+            val prior = today.withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() - 1
+            val time = today.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            transactions.create(LedgerEntry("past", cash.id, TransactionKind.INCOME, Bdt(3000), prior))
+            transactions.create(LedgerEntry("current", cash.id, TransactionKind.EXPENSE, Bdt(1250), time), "Tea with friends")
+        }
+        compose.setContent { FinoraTheme { FinoraApp(accounts, categories, transactions, store) } }
+        waitFor(hasTestTag("home-total") and hasText("৳117.50"))
+    }
+
+    @Test fun changingPeriodLeavesBalancesAndRecentHistoryIntact() {
+        render()
+        scroll("home-income")
+        compose.onNodeWithTag("home-income").assertTextEquals("৳0.00")
+        compose.onNodeWithTag("home-net").assertTextEquals("-৳12.50")
+        compose.onNodeWithTag("home-ratio").assertTextEquals("—")
+        tap("home-period-FLOW")
+        tap("period-LAST_MONTH")
+        waitFor(hasTestTag("home-income") and hasText("৳30.00"))
+        compose.onNodeWithTag("home-expenses").assertTextEquals("৳0.00")
+        scroll("home-total")
+        compose.onNodeWithTag("home-total").assertTextEquals("৳117.50")
+        scroll("tx-current")
+        compose.onNodeWithTag("tx-current").assertTextContains("Tea with friends")
+    }
+
+    @Test fun privacyMasksEverySectionAndLayoutResetKeepsItHidden() {
+        render()
+        tap("home-visibility")
+        waitFor(hasTestTag("home-total") and hasText("••••"))
+        scroll("home-FLOW")
+        compose.onNodeWithTag("home-income").assertDoesNotExist()
+        scroll("home-account-cash")
+        compose.onNodeWithTag("home-account-cash").assertTextContains("••••")
+        scroll("tx-current")
+        compose.onNodeWithTag("tx-current").assertTextContains("••••")
+        compose.onNodeWithText("Tea with friends").assertDoesNotExist()
+        tap("home-customize")
+        tap("home-reset")
+        tap("home-save")
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("home-save").fetchSemanticsNodes().isEmpty() }
+        scroll("home-total")
+        compose.onNodeWithTag("home-total").assertTextEquals("••••")
+        tap("home-visibility")
+        waitFor(hasTestTag("home-total") and hasText("৳117.50"))
+    }
+
+    @Test fun settingsPersistAcrossARealStoreReopen() = runBlocking {
+        val settings = HomeSettings(disabled = setOf(HomeSection.CHART, HomeSection.ACCOUNTS),
+            recent = 10, default = Selection(Period.CUSTOM, YearMonth.of(2025, 12)), masked = true)
+            .move(HomeSection.FLOW, -1)
+        HomePreferences.save(store, settings)
+        job.cancelAndJoin()
+        job = SupervisorJob()
+        assertEquals(settings, HomePreferences.decode(newStore().data.first()))
+    }
+
+    @Test fun customizeReordersAndHidesSectionsAndKeepsPostingAvailable() {
+        render()
+        tap("home-customize")
+        tap("section-QUICK")
+        tap("up-FLOW")
+        compose.onNodeWithTag("count-3").performScrollTo()
+        tap("count-3")
+        compose.onNodeWithTag("home-default").performScrollTo()
+        tap("home-default")
+        tap("period-ALL")
+        tap("home-save")
+        waitFor(hasTestTag("add-tx"))
+        val saved = runBlocking { HomePreferences.decode(store.data.first()) }
+        assertEquals(3, saved.recent)
+        assertEquals(Period.ALL, saved.default.period)
+        assertEquals(HomeSection.FLOW, saved.order.first())
+        assertEquals(setOf(HomeSection.QUICK), saved.disabled)
+        waitFor(hasTestTag("home-net") and hasText("৳17.50"))
+        tap("add-tx")
+        compose.onNodeWithTag("tx-amount").assertExists()
+    }
+
+    @Test fun chartProvidesDailyAmountsAndPreviewOpensAccountDetails() {
+        render()
+        scroll("home-bars")
+        tap("bar-" + today.toEpochDay())
+        compose.onNodeWithTag("home-day-detail").assertTextContains("৳12.50", substring = true)
+        scroll("home-account-cash")
+        tap("home-account-cash")
+        waitFor(hasTestTag("detail-balance") and hasText("৳117.50"))
+        compose.onNodeWithTag("detail-name").assertTextEquals("Cash")
+    }
+}

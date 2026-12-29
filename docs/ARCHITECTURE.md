@@ -97,3 +97,11 @@ Both active and archived cards open details. Edit and status changes have explic
 - Running balances use the opening amount and every posting in ascending time and ID order. They use wide integer poisha because a historical balance or total transfer volume can exceed the final balance storage range. Filtering leaves each posting’s original balance intact. Amount sorts omit the running balance.
 - Account history restricts the source rows before applying its own search and filters. Clearing filters stays within that account. The main Activity query remains independent. Tapping a posting opens the shared transaction details.
 - Sort by name or balance, optionally within account type. Hiding zeros only affects visible rows. Counts and total funds include hidden accounts. These display options last for the current app session.
+
+## Smart Home dashboard
+
+Home derives all cards from one committed finance overview. The selected period applies to cash flow, category spending and the daily chart. Balances, active account previews and the newest 3, 5 or 10 transactions span the full ledger. Opening balances and transfers never count as income or spending. Account previews open details. The quick actions preselect the posting type, with a general Add transaction button available when the shortcuts are hidden.
+
+Dates use the device time zone. Partial months compare through the same day of the previous month, capped at its end. Completed months compare in full. Year to date compares through the same date last year. All time has no previous period. Cash flow ratio is net cash flow divided by income, reported to one decimal place or shown as unavailable for zero income. The top five expense categories include uncategorized entries, and the rest are combined. The chart shows up to seven days ending on the last date in scope. Tap a bar for its exact value.
+
+Preferences DataStore holds only layout, default period, recent count and Home amount visibility. The current period selection is temporary. Resetting the layout preserves the visibility choice. Home waits for settings before rendering amounts. Hidden mode masks balances, account previews and recent amounts, omits transaction descriptions and suppresses financial charts. This is scoped to Home. Opening details or another tab still shows the underlying records.

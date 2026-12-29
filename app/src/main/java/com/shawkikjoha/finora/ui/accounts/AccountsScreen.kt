@@ -31,11 +31,22 @@ internal fun AccountsRoute(
     repository: AccountRepository,
     transactions: TransactionRepository,
     modifier: Modifier = Modifier,
+    previewId: String? = null,
+    consumed: () -> Unit = {},
 ) {
     val model = viewModel<AccountsViewModel> { AccountsViewModel(repository) }
     val state by model.state.collectAsStateWithLifecycle()
     val data = state.overview
     val snackbar = rememberSaveFeedback(model.feedback)
+    LaunchedEffect(previewId, data) {
+        if (previewId != null && data != null) {
+            data.rows.firstOrNull { it.account.id == previewId }?.let {
+                model.showArchived(it.account.archived)
+                model.open(it.account)
+            }
+            consumed()
+        }
+    }
     Box(modifier, contentAlignment = Alignment.Center) {
         when {
             state.loadFailed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {

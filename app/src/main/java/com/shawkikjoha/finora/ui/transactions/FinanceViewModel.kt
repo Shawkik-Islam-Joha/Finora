@@ -103,11 +103,13 @@ internal class FinanceViewModel(private val repository: TransactionRepository) :
         current.update { it.copy(selected = posted, error = null, notice = null) }
     }
 
-    fun start() {
+    fun start() = start(TransactionKind.EXPENSE)
+
+    fun start(kind: TransactionKind) {
         val rows = current.value.overview?.accounts?.rows ?: return
         val active = rows.filterNot { it.account.archived }
         if (active.isEmpty() || current.value.selected != null) return
-        begin(TransactionDraft(source = active.singleOrNull()?.account?.id))
+        begin(TransactionDraft(source = active.singleOrNull()?.account?.id, kind = kind))
     }
 
     fun startFor(accountId: String, kind: TransactionKind) {
