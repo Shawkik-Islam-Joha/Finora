@@ -2,6 +2,7 @@ package com.shawkikjoha.finora.data.repository
 
 import androidx.room.withTransaction
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
+import com.shawkikjoha.finora.data.local.dao.InvestmentRow
 import com.shawkikjoha.finora.data.local.entity.*
 import com.shawkikjoha.finora.domain.*
 import java.math.BigDecimal
@@ -35,7 +36,7 @@ class RoomWealthRepository(
             val cutoff = instant.toEpochMilli()
             val day = instant.atZone(localClock.zone).toLocalDate().toEpochDay()
             Portfolio(db.ledger().readSnapshot(), dao.postedMovements(cutoff), dao.latestPrices(cutoff),
-                dao.metals(), dao.metalPrices(cutoff),
+                dao.metals(), dao.metalPrices(cutoff), dao.investments(cutoff, day), day,
                 dao.loans().filter { it.startDay <= day }, dao.postedRepayments(cutoff))
         }
         return withContext(Dispatchers.Default) { snapshot.summarize() }
@@ -107,12 +108,16 @@ private class Portfolio(
     val prices: List<ValuationEntity>,
     val metals: List<MetalEntity>,
     val rates: List<MetalPriceEntity>,
+    val investments: List<InvestmentRow>,
+    val day: Long,
     val loans: List<LoanEntity>,
     val repayments: List<RepaymentEntity>,
 ) {
     fun summarize(): WealthSummary {
+        val tracked = investments.toInvestments(java.time.LocalDate.ofEpochDay(day)).associateBy { it.id }
         val positions = mutableMapOf<String, Position>()
         for (movement in movements) {
+            if (movement.holdingId in tracked) continue
             val before = positions[movement.holdingId] ?: Position(BigDecimal.ZERO, Bdt.ZERO)
             val units = movement.quantity.toBigDecimal()
             val amount = Bdt(movement.amountMinor)
@@ -130,6 +135,7 @@ private class Portfolio(
             if (metal == null) quotes[id]?.let(position::value)
             else latest[metal.metal to metal.purity]?.firstOrNull()?.rate()?.value(position.units, resale = true)
         }
+        val investmentValues = tracked.filterValues { it.position.units.signum() > 0 }.mapValues { it.value.value }
         val payments = repayments.groupBy { it.loanId }
         val obligations = loans.map { loan ->
             val opening = LoanBalance(loan.id, loan.direction, Bdt(loan.principalMinor))
@@ -137,6 +143,6 @@ private class Portfolio(
                 balance.repay(Bdt(payment.principalMinor), Bdt(payment.interestMinor), Bdt(payment.feeMinor)).remaining
             }
         }
-        return wealthSummary(ledger.summary().total, assets, obligations)
+        return wealthSummary(ledger.summary().total, assets + investmentValues, obligations)
     }
 }

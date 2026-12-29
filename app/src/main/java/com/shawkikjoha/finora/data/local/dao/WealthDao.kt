@@ -8,6 +8,26 @@ import com.shawkikjoha.finora.data.local.entity.*
 /** Low-level rows. Group financial commands with their links in a single Room transaction. */
 @Dao
 interface WealthDao {
+    @Insert suspend fun addInvestment(row: InvestmentEntity)
+
+    @Query("""
+        SELECT i.*, h.name, h.assetClass, h.unit, m.quantity, m.amountMinor, m.feesMinor, t.accountId
+        FROM investment_entries i JOIN holdings h ON h.id = i.holdingId
+        JOIN wealth_events e ON e.id = i.eventId
+        LEFT JOIN asset_movements m ON m.eventId = i.eventId
+        LEFT JOIN wealth_links l ON l.eventId = i.eventId
+        LEFT JOIN transactions t ON t.id = l.transactionId
+        WHERE e.occurredAtMillis <= :cutoff AND i.day <= :day
+        ORDER BY i.holdingId, i.day, e.occurredAtMillis, i.eventId
+    """)
+    suspend fun investments(cutoff: Long, day: Long): List<InvestmentRow>
+
+    @Query("SELECT transactionId FROM wealth_links JOIN investment_entries USING(eventId)")
+    suspend fun investmentLinks(): List<String>
+
+    @Query("DELETE FROM investment_entries WHERE eventId = :id")
+    suspend fun removeInvestment(id: String): Int
+
     @Insert suspend fun addMetal(row: MetalEntity)
     @Insert suspend fun addPrice(row: MetalPriceEntity)
     @androidx.room.Update suspend fun updateMetal(row: MetalEntity): Int
@@ -144,3 +164,9 @@ data class GoalChange(val goalId: String, val accountId: String, val deltaMinor:
     val eventId: String, val occurredAtMillis: Long, val transferred: Boolean, val peer: String?)
 
 data class MetalEventRow(val id: String, val occurredAtMillis: Long, val accountId: String?)
+
+data class InvestmentRow(
+    @androidx.room.Embedded val entry: InvestmentEntity,
+    val name: String, val assetClass: String, val unit: String,
+    val quantity: String?, val amountMinor: Long?, val feesMinor: Long?, val accountId: String?,
+)

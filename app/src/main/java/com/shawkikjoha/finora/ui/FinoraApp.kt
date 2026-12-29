@@ -178,6 +178,20 @@ private fun MoreScreen(transactions: TransactionRepository, onCategories: () -> 
         val app = LocalContext.current.applicationContext as com.shawkikjoha.finora.FinoraApplication
         com.shawkikjoha.finora.ui.accounts.MetalScreen(app.metals, transactions) { metals = false }
     }
+    var investments by rememberSaveable { mutableStateOf(false) }
+    Card(onClick = { investments = true }, modifier = Modifier.fillMaxWidth().testTag("investments")) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.assets_title)) },
+            supportingContent = { Text(stringResource(R.string.assets_detail)) },
+            leadingContent = { Icon(painterResource(R.drawable.ic_insights), null) },
+            trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        )
+    }
+    if (investments) {
+        val app = LocalContext.current.applicationContext as com.shawkikjoha.finora.FinoraApplication
+        com.shawkikjoha.finora.ui.accounts.InvestmentScreen(app.investments, transactions) { investments = false }
+    }
     EmptyPanel(R.drawable.ic_accounts, R.string.savings_assets, R.string.savings_assets_detail)
     EmptyPanel(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)
     Text(stringResource(R.string.foundation_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,

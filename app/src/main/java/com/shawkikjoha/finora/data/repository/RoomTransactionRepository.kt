@@ -54,7 +54,7 @@ class RoomTransactionRepository(
                     val locked = accounts.filter { it.type == com.shawkikjoha.finora.domain.AccountType.DEPOSIT }
                         .associate { it.id to db.principalHeld(it.id) }.filterValues { it > Bdt.ZERO }
                     FinanceOverview(overview, categories, history, RoomWealthRepository(db).reservations(),
-                        db.deposits().linkedTransfers().toSet(), locked)
+                        db.deposits().linkedTransfers().toSet(), locked, db.wealth().investmentLinks().toSet())
                 }
             }
             .flowOn(Dispatchers.Default)
@@ -69,7 +69,7 @@ class RoomTransactionRepository(
     override suspend fun create(entry: LedgerEntry, description: String?): PostedTransaction =
         post(entry, description, principal = false)
 
-    internal suspend fun postMetal(entry: LedgerEntry, description: String) =
+    internal suspend fun postPrincipal(entry: LedgerEntry, description: String) =
         post(entry, description, principal = true)
 
     private suspend fun post(entry: LedgerEntry, description: String?, principal: Boolean) =

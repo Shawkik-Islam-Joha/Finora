@@ -89,8 +89,8 @@ class LedgerSnapshot(
             val source = entry.accountId
             val previous = amounts.getValue(source)
             when (entry.kind) {
-                TransactionKind.METAL_BUY -> amounts[source] = previous - amount
-                TransactionKind.METAL_SALE -> amounts[source] = previous + amount
+                TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY -> amounts[source] = previous - amount
+                TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE -> amounts[source] = previous + amount
                 TransactionKind.INCOME -> {
                     amounts[source] = previous + amount
                     income += amount

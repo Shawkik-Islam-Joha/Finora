@@ -1,0 +1,7 @@
+<resources>
+    <string name="assets_title">Assets and investments</string>
+    <string name="assets_detail">Track ownership, value changes, sales and dividends.</string>
+    <string name="asset_buy">Asset purchase</string>
+    <string name="asset_sale">Asset sale</string>
+    <string name="asset_manage">Manage this entry in More → Assets and investments.</string>
+</resources>

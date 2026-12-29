@@ -72,7 +72,7 @@ class RoomMetalRepository(private val db: FinoraDatabase, private val clock: Clo
 
     private suspend fun post(id: String, name: String, account: String, kind: TransactionKind, amount: Bdt, at: Long) {
         require(db.accounts().find(account)?.type != AccountType.DEPOSIT)
-        ledger.postMetal(LedgerEntry(id, account, kind, amount, at), name)
+        ledger.postPrincipal(LedgerEntry(id, account, kind, amount, at), name)
         dao.link(WealthLinkEntity(id, id, LinkRole.PRINCIPAL))
     }
 

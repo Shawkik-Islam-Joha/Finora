@@ -18,13 +18,13 @@ import com.shawkikjoha.finora.data.local.dao.TransactionDao
         WealthEventEntity::class, WealthLinkEntity::class, GoalEntity::class, AllocationEntity::class,
         DepositPlanEntity::class, InstallmentEntity::class, DepositPaymentEntity::class,
         DepositTermsEntity::class, DepositActionEntity::class,
-        MetalEntity::class, MetalPriceEntity::class,
+        InvestmentEntity::class, MetalEntity::class, MetalPriceEntity::class,
         HoldingEntity::class, AssetMovementEntity::class, ValuationEntity::class,
         CounterpartyEntity::class, LoanEntity::class, RepaymentEntity::class,
     ],
-    version = 5,
+    version = 6,
     autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
-        AutoMigration(from = 4, to = 5)],
+        AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)],
     exportSchema = true,
 )
 abstract class FinoraDatabase : RoomDatabase() {

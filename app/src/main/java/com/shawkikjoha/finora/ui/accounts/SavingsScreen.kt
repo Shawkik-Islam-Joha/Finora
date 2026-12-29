@@ -152,7 +152,9 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
                                             TransactionKind.INCOME -> stringResource(R.string.sv_income_account, from)
                                             TransactionKind.EXPENSE -> stringResource(R.string.sv_expense_account, from)
                                             TransactionKind.METAL_BUY -> "Metal purchase · $from"
+                                            TransactionKind.ASSET_BUY -> "Asset purchase · $from"
                                             TransactionKind.METAL_SALE -> "Metal sale · $from"
+                                            TransactionKind.ASSET_SALE -> "Asset sale · $from"
                                             TransactionKind.TRANSFER -> "$from → $to"
                                         }
                                         Figure(label, entry.amount.poisha.toBigInteger(), true)

@@ -168,7 +168,7 @@ private fun QuickActions(start: (TransactionKind) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         for (kind in TransactionKind.entries) {
             val (icon, role) = when (kind) {
-                TransactionKind.METAL_BUY, TransactionKind.METAL_SALE -> continue
+                TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE -> continue
                 TransactionKind.INCOME -> R.drawable.ic_home_in to palette.income
                 TransactionKind.EXPENSE -> R.drawable.ic_home_out to palette.expense
                 TransactionKind.TRANSFER -> R.drawable.ic_transfer to palette.transfer

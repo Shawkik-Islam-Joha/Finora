@@ -10,7 +10,7 @@ private val rateFormat = Regex("""[0-9]{1,8}(?:\.[0-9]{1,12})?""")
 private val quantityFormat = Regex("""[0-9]{1,20}(?:\.[0-9]{1,18})?""")
 
 enum class WealthKind { ALLOCATION, DEPOSIT, ASSET, LOAN }
-enum class LinkRole { TRANSFER, PRINCIPAL, INTEREST, FEE }
+enum class LinkRole { TRANSFER, PRINCIPAL, INTEREST, FEE, DIVIDEND }
 enum class DepositType { DPS, FDR }
 enum class AssetAction { OPENING, PURCHASE, GIFT, SALE, LOSS, DAMAGE }
 

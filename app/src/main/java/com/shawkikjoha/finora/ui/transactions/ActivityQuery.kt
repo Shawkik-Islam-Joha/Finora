@@ -85,7 +85,7 @@ internal class ActivityTotals {
         when (entry.kind) {
             TransactionKind.INCOME -> income += entry.amount
             TransactionKind.EXPENSE -> expenses += entry.amount
-            TransactionKind.METAL_BUY, TransactionKind.METAL_SALE -> Unit
+            TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE -> Unit
             TransactionKind.TRANSFER -> transfers += entry.amount.poisha.toBigInteger()
         }
     }
@@ -133,7 +133,9 @@ internal class ActivityIndex(val data: FinanceOverview, val calendar: ActivityCa
                 TransactionKind.INCOME -> "income আয়"
                 TransactionKind.EXPENSE -> "expense খরচ ব্যয়"
                 TransactionKind.METAL_BUY -> "metal purchase"
+                TransactionKind.ASSET_BUY -> "asset purchase"
                 TransactionKind.METAL_SALE -> "metal sale"
+                TransactionKind.ASSET_SALE -> "asset sale"
                 TransactionKind.TRANSFER -> "transfer স্থানান্তর ট্রান্সফার"
             }
             entry.id to listOf(kind, accounts.getValue(entry.accountId).name, target, category,

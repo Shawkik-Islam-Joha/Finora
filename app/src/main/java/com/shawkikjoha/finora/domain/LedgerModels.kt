@@ -5,9 +5,9 @@ import java.time.LocalDate
 // Room persists enum names. Renaming an existing value requires a data migration.
 enum class AccountType { CASH, BANK, MOBILE_WALLET, SAVINGS, DEPOSIT, OTHER }
 enum class CategoryKind { INCOME, EXPENSE }
-enum class TransactionKind { INCOME, EXPENSE, TRANSFER, METAL_BUY, METAL_SALE;
+enum class TransactionKind { INCOME, EXPENSE, TRANSFER, METAL_BUY, METAL_SALE, ASSET_BUY, ASSET_SALE;
 
-    val principal get() = this == METAL_BUY || this == METAL_SALE
+    val principal get() = this == METAL_BUY || this == METAL_SALE || this == ASSET_BUY || this == ASSET_SALE
 }
 
 // Projections contain only the information needed to validate and summarize the ledger.
