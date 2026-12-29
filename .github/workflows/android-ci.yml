@@ -40,12 +40,12 @@ jobs:
       - name: Build and verify optimized release
         if: matrix.api == 35
         run: bash gradlew --no-daemon :app:assembleRelease :app:lintRelease
-      - name: Verify both checked-in Room schemas
+      - name: Verify checked-in Room schemas
         run: |
           test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/2.json
-          git ls-files --error-unmatch app/schemas/*/1.json app/schemas/*/2.json
+          git ls-files --error-unmatch app/schemas/*/1.json app/schemas/*/2.json app/schemas/*/3.json
+          git add --intent-to-add -- app/schemas
           git diff --exit-code -- app/schemas
-          echo "ROOM_EXPORT=$(gzip -nc app/schemas/*/3.json | base64 -w0)"
       - name: Check out v0.2.0
         uses: actions/checkout@v5
         with:

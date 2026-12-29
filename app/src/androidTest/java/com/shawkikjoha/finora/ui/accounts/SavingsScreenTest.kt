@@ -11,6 +11,7 @@ import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.theme.FinoraTheme
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -42,5 +43,42 @@ class SavingsScreenTest {
         compose.onNodeWithTag("deposit-s").performScrollTo().performClick()
         compose.waitUntil(10000) { compose.onAllNodesWithTag("tx-destination").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("tx-destination").assert(hasText("Travel", substring = true))
+    }
+
+    @Test fun createGoalWithInitialSavingsAndReleaseWithoutPostingCash() {
+        val goals = RoomGoalRepository(db)
+        val wealth = RoomWealthRepository(db)
+        val transactions = RoomTransactionRepository(db)
+        runBlocking {
+            RoomAccountRepository(db).save(Account("s", "Savings", AccountType.SAVINGS,
+                LocalDate.of(2020, 1, 1), Bdt(5000000)))
+        }
+        compose.setContent { FinoraTheme { GoalScreen(goals, wealth, transactions) {} } }
+        fun awaitTag(tag: String) {
+            compose.waitUntil(15000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        }
+        fun fill(label: Int, value: String) {
+            compose.onNodeWithTag("goal-field-" + label).performScrollTo().performTextReplacement(value)
+        }
+        awaitTag("new-goal")
+        compose.onNodeWithTag("new-goal").performClick()
+        awaitTag("save-goal")
+        fill(com.shawkikjoha.finora.R.string.goal_name, "Tuition")
+        fill(com.shawkikjoha.finora.R.string.goal_target, "100000")
+        fill(com.shawkikjoha.finora.R.string.goal_initial, "৩৫০০০")
+        compose.onNodeWithTag("save-goal").performClick()
+        compose.waitUntil(15000) { compose.onAllNodesWithText("Tuition").fetchSemanticsNodes().isNotEmpty() &&
+            compose.onAllNodesWithTag("save-goal").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Tuition").performClick()
+        awaitTag("goal-RELEASE")
+        compose.onNodeWithTag("goal-RELEASE").performScrollTo().performClick()
+        awaitTag("save-goal")
+        fill(com.shawkikjoha.finora.R.string.goal_amount, "5000")
+        compose.onNodeWithTag("save-goal").performClick()
+        compose.waitUntil(15000) { compose.onAllNodesWithTag("save-goal").fetchSemanticsNodes().isEmpty() }
+        runBlocking {
+            org.junit.Assert.assertEquals(Bdt(3000000), wealth.reserved("s"))
+            org.junit.Assert.assertTrue(transactions.observeAll().first().isEmpty())
+        }
     }
 }

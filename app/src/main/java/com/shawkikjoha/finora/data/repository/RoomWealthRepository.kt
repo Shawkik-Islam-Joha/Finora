@@ -48,7 +48,8 @@ class RoomWealthRepository(
         db.withTransaction {
             val (id, goal, account, delta, funding) = command
             if (dao.event(id) != null) throw LedgerViolation(LedgerError.DUPLICATE_ID)
-            require(dao.goal(goal)?.archived == false) { "Select an active goal" }
+            val owner = requireNotNull(dao.goal(goal))
+            require(!owner.archived && (delta < Bdt.ZERO || owner.asGoal().status == GoalStatus.ACTIVE))
             val target = db.accounts().find(account) ?: throw LedgerViolation(LedgerError.ACCOUNT_MISSING)
             require(target.type == AccountType.SAVINGS && !target.isArchived && !dao.hasPlan(account))
             val now = localClock.millis()
@@ -75,6 +76,9 @@ class RoomWealthRepository(
             // Re-read inside this transaction, including any new transfer and every other goal.
             val balance = db.ledger().readSnapshot().summary().balances.getValue(account)
             db.checkReservation(account, balance)
+            if (db.goalTotal(goal) < Bdt(owner.targetMinor) && owner.asGoal().status == GoalStatus.COMPLETE) {
+                check(dao.updateGoal(owner.copy(status = GoalStatus.ACTIVE.name)) == 1)
+            }
         }
     }
 }

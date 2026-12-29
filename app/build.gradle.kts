@@ -10,6 +10,7 @@ room {
 }
 
 android {
+    sourceSets.getByName("androidTest").assets.srcDir("schemas")
     namespace = "com.shawkikjoha.finora"
     compileSdk {
         version = release(37)

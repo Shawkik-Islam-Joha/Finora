@@ -6,7 +6,7 @@ M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotl
 
 ## Wealth architecture
 
-M4.1 adds [financial contracts and migration rules](M4-ARCHITECTURE.md). The current [Room schema 2](../app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/2.json) retains the original ledger and adds 13 wealth tables. The application exposes a single wealth repository for allocation writes and portfolio reads.
+M4.1 adds [financial contracts and migration rules](M4-ARCHITECTURE.md). The current [Room schema 3](../app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/3.json) retains the original ledger and adds 13 wealth tables. The goal and wealth repositories share the same database transactions for reservations and ledger transfers.
 
 ## Local database
 

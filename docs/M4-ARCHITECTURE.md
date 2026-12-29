@@ -41,9 +41,9 @@ M4.1 enables allocation and transfer-backed allocation as the first end-to-end w
 
 ## Verification
 
-The CI upgrade probe uses disposable installations of the exact v0.2.0 and v0.3.0 releases. It compares every stored ledger field across replacement, verifies schema 2, changes one poisha and reopens the app. The v0.3.0 fixture additionally checks the dashboard order, hidden sections, reporting period and recent count. API 35 also launches the optimized upgrade in both themes.
+The CI upgrade probe uses disposable installations of the exact v0.2.0 and v0.3.0 releases. It compares every stored ledger field across replacement, verifies schema 3, changes one poisha and reopens the app. The v0.3.0 fixture additionally checks the dashboard order, hidden sections, reporting period and recent count. API 35 also launches the optimized upgrade in both themes.
 
-Use isolated test data on development builds. Schema 2 has no downgrade path to v0.3.0. Do not install a development build over a personal ledger.
+Use isolated test data on development builds. Schema 3 has no downgrade path to v0.3.0. Do not install a development build over a personal ledger.
 
 ## M4.2 savings management
 
@@ -54,3 +54,13 @@ Open **Accounts → Manage savings** with an active Savings or Deposit account. 
 - Current-month movement includes credits and debits crossing the active savings boundary in the device time zone. Internal transfers appear once in history and contribute zero to movement. Growth divides net movement by positive opening savings. New account opening amounts are excluded from movement.
 - A recurring monthly net target and optional account metadata live in local savings preferences. The rate is informational. Account icons and colors use the existing account editor.
 - The calculator starts with total savings and the optional target. It uses monthly compounding and end-of-month contributions over 1–1200 months, rounding once to poisha with half-even rounding. No estimate changes the ledger.
+
+## M4.3 financial goals
+
+Open **Accounts → Financial goals**. Choose an emergency fund, sinking fund or custom goal. A preferred savings account is optional. Contributions may use different active savings accounts. The 2 → 3 migration adds nullable goal metadata and a preferred account reference. Existing goals default to custom, active and normal priority. Archived flags and allocation events remain intact.
+
+- Initial funding and goal creation share a transaction. A transfer creates one linked ledger posting. Allocating existing savings and releasing a reservation leave ledger balances unchanged.
+- Reallocation moves a reservation between goals in the same account under one event. Withdrawal releases the reservation and transfers cash in the same transaction. The entire operation rolls back on failure.
+- Paused and completed goals can release money. Completion requires reaching the target. Falling below the target reopens a completed goal. Release or move all remaining funds before archival. Restoration retains history.
+- Suggested payments round up to whole poisha over remaining days, weeks or calendar months, counting a partial period once. A month-end deadline is clamped to the last valid day. Due and overdue goals show the full remaining gap. Goals without deadlines have no required payment schedule.
+- The completion estimate divides remaining funds by the net daily pace since the first contribution day, excluding that initial day and including idle days. A nonpositive pace or insufficient history leaves the estimate unavailable. Projected shortfall is the remaining amount after extrapolating that pace to the deadline. Estimates never post cash.

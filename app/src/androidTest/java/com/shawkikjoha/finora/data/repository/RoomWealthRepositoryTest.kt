@@ -172,4 +172,89 @@ class RoomWealthRepositoryTest {
         assertEquals(Bdt(58500), wealth.summary().netWorth)
         db.openHelper.readableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
     }
+
+    @Test fun goalCreationAndReallocationCommitOnceAndFailedWithdrawalsRollBack() = runBlocking {
+        val goals = RoomGoalRepository(db)
+        val goal = Goal("new", "বাড়ি", Bdt(5000), LocalDate.of(2030, 2, 1), GoalType.SINKING,
+            Priority.HIGH, preferred = "s", notes = "৩", icon = "bank", color = 44)
+        val initial = command.copy(goalId = goal.id, funding = Funding.Transfer("cash"))
+        reject(LedgerError.RESERVED) { goals.save(goal, initial = command.copy(goalId = goal.id, delta = Bdt(2001))) }
+        assertNull(db.wealth().goal(goal.id))
+        goals.save(goal, initial = initial)
+        reject(LedgerError.ENTRY_CHANGED) { goals.save(goal, initial = initial) }
+        goals.move("move", goal.id, "s", Bdt(700), otherGoal = "g")
+        reject(LedgerError.DUPLICATE_ID) { goals.move("move", goal.id, "s", Bdt(700), otherGoal = "g") }
+        reject(LedgerError.ACCOUNT_MISSING) { goals.move("bad", goal.id, "s", Bdt(800), destination = "missing") }
+        assertNull(db.wealth().event("bad"))
+        assertEquals(Bdt(1500), wealth.reserved("s"))
+        goals.move("out", goal.id, "s", Bdt(100), destination = "cash")
+        db.close()
+        db = FinoraDatabase.open(context, name)
+        val records = RoomGoalRepository(db).observe().first()
+        val record = records.single { it.goal.id == goal.id }
+        assertEquals(goal, record.goal)
+        assertEquals(Bdt(700), record.saved)
+        assertEquals(2, record.history.count { it.transfer })
+        assertEquals("লক্ষ্য", record.history.single { it.eventId == "move" }.peer)
+        assertEquals(Bdt(700), records.single { it.goal.id == "g" }.saved)
+        val overview = ledger.observeOverview().first()
+        assertEquals(2, overview.history.size)
+        assertEquals(Bdt(12000), overview.accounts.summary.total)
+        assertEquals(Bdt(3400), overview.accounts.summary.savings)
+        assertEquals(Bdt.ZERO, overview.accounts.summary.income)
+        assertEquals(Bdt.ZERO, overview.accounts.summary.expenses)
+    }
+
+    @Test fun pausedAndCompletedGoalsGuardContributionsAndArchives() = runBlocking {
+        val goals = RoomGoalRepository(db)
+        val goal = Goal("trip", "Trip", Bdt(2000))
+        val seed = command.copy(goalId = goal.id)
+        goals.save(goal, initial = seed)
+        val paused = goal.copy(status = GoalStatus.PAUSED, target = Bdt(1500))
+        goals.save(paused, goal)
+        try {
+            wealth.allocate(seed.copy(id = "blocked", delta = Bdt(1)))
+            fail("Paused goal accepted a contribution")
+        } catch (_: IllegalArgumentException) { }
+        assertNull(db.wealth().event("blocked"))
+        val done = paused.copy(status = GoalStatus.COMPLETE)
+        goals.save(done, paused)
+        reject(LedgerError.RESERVED) { goals.save(done.copy(archived = true), done) }
+        goals.move("unreserve", goal.id, "s", Bdt(1500))
+        val active = done.copy(status = GoalStatus.ACTIVE)
+        val archived = active.copy(archived = true)
+        goals.save(archived, active)
+        goals.save(active, archived)
+        assertEquals(2, goals.observe().first().single { it.goal == active }.history.size)
+        assertTrue(ledger.observeAll().first().isEmpty())
+    }
+
+    @Test fun upgradePopulatedSchemaTwoKeepsGoalAndReservation() = runBlocking {
+        db.close()
+        context.deleteDatabase(name)
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        val path = "com.shawkikjoha.finora.data.local.database.FinoraDatabase/2.json"
+        val schema = assets.open(path).bufferedReader().use { org.json.JSONObject(it.readText()) }
+        val tables = schema.getJSONObject("database").getJSONArray("entities")
+        context.openOrCreateDatabase(name, 0, null).use { raw ->
+            for (i in 0 until tables.length()) {
+                val table = tables.getJSONObject(i)
+                fun create(sql: String) = raw.execSQL(sql.replace("\${TABLE_NAME}", table.getString("tableName")))
+                create(table.getString("createSql"))
+                val indices = table.optJSONArray("indices") ?: continue
+                for (index in 0 until indices.length()) create(indices.getJSONObject(index).getString("createSql"))
+            }
+            raw.execSQL("INSERT INTO accounts (id,name,type,openedOnEpochDay,openingBalanceMinor,currencyCode,isArchived) VALUES ('s','Savings','SAVINGS',1,5000,'BDT',0)")
+            raw.execSQL("INSERT INTO goals (id,name,targetMinor,archived) VALUES ('g','লক্ষ্য',10000,0)")
+            raw.execSQL("INSERT INTO wealth_events VALUES ('event','ALLOCATION',100)")
+            raw.execSQL("INSERT INTO goal_allocations (eventId,goalId,accountId,deltaMinor) VALUES ('event','g','s',2501)")
+            raw.version = 2
+        }
+        db = FinoraDatabase.open(context, name)
+        val record = RoomGoalRepository(db).observe().first().single()
+        assertEquals(Goal("g", "লক্ষ্য", Bdt(10000)), record.goal)
+        assertEquals(Bdt(2501), record.saved)
+        assertEquals(Bdt(5000), ledger.observeOverview().first().accounts.summary.savings)
+        assertEquals(3, db.openHelper.readableDatabase.version)
+    }
 }

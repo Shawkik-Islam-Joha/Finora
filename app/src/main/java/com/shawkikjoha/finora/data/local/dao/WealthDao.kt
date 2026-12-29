@@ -8,6 +8,21 @@ import com.shawkikjoha.finora.data.local.entity.*
 /** Low-level rows. Group financial commands with their links in a single Room transaction. */
 @Dao
 interface WealthDao {
+    @androidx.room.Update suspend fun updateGoal(row: GoalEntity): Int
+
+    @Query("SELECT * FROM goals ORDER BY name, id")
+    suspend fun goals(): List<GoalEntity>
+
+    @Query("""
+        SELECT a.goalId, a.accountId, a.deltaMinor, a.eventId, e.occurredAtMillis,
+               EXISTS(SELECT 1 FROM wealth_links l WHERE l.eventId = a.eventId) AS transferred,
+               (SELECT g.name FROM goal_allocations b JOIN goals g ON b.goalId = g.id
+                WHERE b.eventId = a.eventId AND b.goalId != a.goalId LIMIT 1) AS peer
+        FROM goal_allocations a JOIN wealth_events e ON e.id = a.eventId
+        ORDER BY e.occurredAtMillis DESC, e.id DESC
+    """)
+    suspend fun contributions(): List<GoalChange>
+
     @Query("SELECT a.accountId, a.goalId, g.name, a.deltaMinor FROM goal_allocations a JOIN goals g ON g.id = a.goalId")
     suspend fun reservationRows(): List<ReservationRow>
 
@@ -95,3 +110,6 @@ interface WealthDao {
 }
 
 data class ReservationRow(val accountId: String, val goalId: String, val name: String, val deltaMinor: Long)
+
+data class GoalChange(val goalId: String, val accountId: String, val deltaMinor: Long,
+    val eventId: String, val occurredAtMillis: Long, val transferred: Boolean, val peer: String?)
