@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import android.app.TimePickerDialog
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -24,10 +27,11 @@ import com.shawkikjoha.finora.ui.components.DayPicker
 import com.shawkikjoha.finora.ui.components.DiscardDialog
 import com.shawkikjoha.finora.ui.theme.LocalFinanceColors
 import com.shawkikjoha.finora.ui.theme.onSurfaceOf
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-private enum class Picker { SOURCE, DESTINATION, CATEGORY, DATE }
+private enum class Picker { SOURCE, DESTINATION, CATEGORY, DATE, TIME }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -35,13 +39,19 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
     val draft = state.draft ?: return
     val busy = state.saving
     val active = data.accounts.rows.filterNot { it.account.archived }
-    val source = active.firstOrNull { it.account.id == draft.source }
+    val source = data.accounts.rows.firstOrNull { it.account.id == draft.source }
     val destinations = active.filterNot { it.account.id == draft.source }
-    val target = destinations.firstOrNull { it.account.id == draft.destination }
+    val target = data.accounts.rows.firstOrNull { it.account.id == draft.destination }
     val transfer = draft.kind == TransactionKind.TRANSFER
     val categoryKind = if (draft.kind == TransactionKind.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
     val categories = data.categories.filter { !it.archived && it.kind == categoryKind }
-    val category = categories.firstOrNull { it.id == draft.category }
+    val category = data.categories.firstOrNull { it.id == draft.category }
+    val title = when {
+        state.editing != null -> R.string.tx_edit
+        state.selected != null -> R.string.tx_copy
+        else -> R.string.tx_add
+    }
+    val time = draft.time
     var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
     var discard by rememberSaveable { mutableStateOf(false) }
     val close: () -> Unit = {
@@ -73,7 +83,7 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(R.string.tx_add), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (kind in listOf(TransactionKind.EXPENSE, TransactionKind.INCOME, TransactionKind.TRANSFER)) {
                             FilterChip(
@@ -94,32 +104,42 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                     )
                     val amount = Bdt.parseOrNull(draft.amount)
                     if (source != null && draft.kind != TransactionKind.INCOME && amount != null &&
-                        amount > Bdt.ZERO && amount > source.balance
+                        amount > Bdt.ZERO && draft.overdraws(source.balance, amount, state.editing?.entry)
                     ) {
                         Text(stringResource(R.string.tx_negative),
                             color = LocalFinanceColors.current.warning.onSurfaceOf(MaterialTheme.colorScheme.surface),
                             style = MaterialTheme.typography.bodyMedium)
                     }
-                    Selection(sourceLabel, source?.display(), "tx-source", !busy) { picker = Picker.SOURCE }
+                    Selection(sourceLabel, source?.let { markedName(it.display(), it.account.archived) }, "tx-source", !busy) { picker = Picker.SOURCE }
                     if (transfer) {
                         if (active.size < 2) {
                             Text(stringResource(R.string.tx_need_two), color = MaterialTheme.colorScheme.error)
-                        } else {
-                            Selection(R.string.tx_to, target?.display(), "tx-destination", !busy) { picker = Picker.DESTINATION }
                         }
+                        Selection(R.string.tx_to, target?.let { markedName(it.display(), it.account.archived) },
+                            "tx-destination", !busy && active.size >= 2) { picker = Picker.DESTINATION }
                         Text(stringResource(R.string.tx_transfer_help), style = MaterialTheme.typography.bodySmall)
                     } else {
-                        Selection(R.string.tx_category, category?.name ?: stringResource(R.string.tx_none),
+                        Selection(R.string.tx_category, category?.let { markedName(it.name, it.archived) } ?: stringResource(R.string.tx_none),
                             "tx-category", !busy) { picker = Picker.CATEGORY }
+                    }
+                    if (source?.account?.archived == true || target?.account?.archived == true || category?.archived == true) {
+                        Text(stringResource(if (state.editing != null) R.string.tx_archived_edit else R.string.tx_archived_copy),
+                            color = LocalFinanceColors.current.warning.onSurfaceOf(MaterialTheme.colorScheme.surface))
                     }
                     Selection(R.string.tx_date, draft.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
                         "tx-date", !busy) { picker = Picker.DATE }
+                    Selection(R.string.tx_time, time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)),
+                        "tx-time", !busy) { picker = Picker.TIME }
                     OutlinedTextField(
                         value = draft.description,
                         onValueChange = { value -> model.change { it.copy(description = value) } },
                         label = { Text(stringResource(R.string.tx_note)) },
                         modifier = Modifier.fillMaxWidth().testTag("tx-note"),
-                        minLines = 2, maxLines = 5, enabled = !busy, isError = error == R.string.invalid_notes,
+                        minLines = 2, maxLines = 5, enabled = !busy,
+                        supportingText = {
+                            Text(stringResource(R.string.tx_counter, draft.description.length, PostedTransaction.DESCRIPTION_LIMIT))
+                        },
+                        isError = draft.description.length > PostedTransaction.DESCRIPTION_LIMIT,
                     )
                     Spacer(Modifier.height(12.dp))
                 }
@@ -147,6 +167,20 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
             Picker.DATE -> DayPicker(draft.date, { picker = null }) { selected ->
                 model.change { it.copy(date = selected) }
                 picker = null
+            }
+            Picker.TIME -> {
+                val context = LocalContext.current
+                DisposableEffect(context) {
+                    val dialog = TimePickerDialog(context, { _, hour, minute ->
+                        if (hour != time.hour || minute != time.minute) {
+                            model.change { it.copy(time = LocalTime.of(hour, minute)) }
+                        }
+                        picker = null
+                    }, time.hour, time.minute, DateFormat.is24HourFormat(context))
+                    dialog.setOnCancelListener { picker = null }
+                    dialog.show()
+                    onDispose { dialog.dismiss() }
+                }
             }
             null -> Unit
         }

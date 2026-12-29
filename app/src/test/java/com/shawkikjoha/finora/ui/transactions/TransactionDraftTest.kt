@@ -8,7 +8,7 @@ import org.junit.Test
 class TransactionDraftTest {
     private val now = ZonedDateTime.parse("2026-01-10T00:01:02+06:00[Asia/Dhaka]")
     private val draft = TransactionDraft(
-        source = "cash", date = now.toLocalDate(), amount = "১২৩.০৫", category = "food",
+        source = "cash", anchor = now, amount = "১২৩.০৫", category = "food",
     )
 
     @Test fun keepsExactPoishaPostingDateAndSubmissionId() {
@@ -43,5 +43,47 @@ class TransactionDraftTest {
         assertEquals(LedgerError.FUTURE_POSTING, assertThrows(LedgerViolation::class.java) {
             draft.copy(date = draft.date.plusDays(1)).entry(now)
         }.reason)
+    }
+
+    @Test fun duplicateEveryKindCopiesInputsAndAllocatesOneNewIdPerDraft() {
+        for (kind in TransactionKind.entries) {
+            val old = draft.selectKind(kind).copy(
+                destination = if (kind == TransactionKind.TRANSFER) "bank" else null,
+                category = if (kind == TransactionKind.INCOME) "salary" else if (kind == TransactionKind.EXPENSE) "food" else null,
+                date = draft.date.minusDays(4),
+            ).entry(now)
+            val posted = PostedTransaction(old, "খাবার\nLunch", 1, 2)
+            val copy = TransactionDraft.from(posted, true, now)
+            assertNotEquals(old.id, copy.id)
+            assertNotEquals(copy.id, TransactionDraft.from(posted, true, now).id)
+            assertEquals(posted.description, copy.description)
+            assertEquals(old.copy(id = copy.id, occurredAtMillis = now.toInstant().toEpochMilli()), copy.entry(now.plusHours(1)))
+            assertEquals(copy.id, copy.copy(amount = "৫০").entry(now).id)
+        }
+    }
+
+    @Test fun editsKeepExactPostingAcrossZonesAndRejectFutureTimesAndSkippedHours() {
+        val old = draft.entry(now).copy(occurredAtMillis = now.toInstant().toEpochMilli() - 123)
+        val posted = PostedTransaction(old, null, 1, 2)
+        val edit = TransactionDraft.from(posted, false, now)
+        assertEquals(old, edit.entry(now.withZoneSameInstant(java.time.ZoneOffset.UTC)))
+        val earlier = edit.copy(time = java.time.LocalTime.MIDNIGHT)
+        assertEquals(now.toLocalDate().atStartOfDay(now.zone).toInstant().toEpochMilli(), earlier.entry(now).occurredAtMillis)
+        assertEquals(LedgerError.FUTURE_POSTING, assertThrows(LedgerViolation::class.java) {
+            edit.copy(time = java.time.LocalTime.NOON).entry(now)
+        }.reason)
+        val spring = ZonedDateTime.parse("2026-03-08T12:00:00-04:00[America/New_York]")
+        assertThrows(LedgerViolation::class.java) {
+            draft.copy(anchor = spring, date = spring.toLocalDate(), time = java.time.LocalTime.of(2, 30)).entry(spring)
+        }
+    }
+
+    @Test fun debitWarningRemovesOriginalPostingIncludingReversedTransfer() {
+        val move = draft.selectKind(TransactionKind.TRANSFER).copy(destination = "save")
+        val old = move.entry(now)
+        assertFalse(move.overdraws(Bdt.ZERO, old.amount, old))
+        assertTrue(move.overdraws(Bdt.ZERO, old.amount + Bdt(1), old))
+        assertTrue(move.selectSource("save").overdraws(old.amount, old.amount, old))
+        assertFalse(move.overdraws(Bdt(Long.MAX_VALUE), old.amount, old))
     }
 }

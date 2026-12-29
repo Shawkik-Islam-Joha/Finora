@@ -82,7 +82,7 @@ class FinanceScreenTest {
         val row = compose.onNodeWithTag("tx-item-0").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val add = compose.onNodeWithTag("add-tx").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         compose.onNodeWithText("Note 0").assertIsDisplayed()
-        compose.onNodeWithTag("tx-amount-item-0").assertTextEquals("−৳0.01")
+        compose.onNodeWithTag("tx-amount-item-0", useUnmergedTree = true).assertTextEquals("−৳0.01")
         assertTrue(row.bottom <= add.top)
     }
 
@@ -102,7 +102,7 @@ class FinanceScreenTest {
         compose.onNodeWithTag("add-tx").assertDoesNotExist()
         tap("nav-activity")
         waitFor(hasTestTag("tx-old"))
-        compose.onNodeWithTag("tx-amount-old").assertTextEquals("+৳1.20")
+        compose.onNodeWithTag("tx-amount-old", useUnmergedTree = true).assertTextEquals("+৳1.20")
     }
 
     @Test fun recordsIncomeAndExpenseWithExactAmountsAndMatchingCategories() {
@@ -125,7 +125,7 @@ class FinanceScreenTest {
         assertEquals("expense.food", rows.first().entry.categoryId)
         assertEquals("income.salary", rows.last().entry.categoryId)
         assertEquals("Sample", rows.last().description)
-        compose.onNodeWithTag("tx-amount-" + rows.first().entry.id).assertTextEquals("−৳10.01")
+        compose.onNodeWithTag("tx-amount-" + rows.first().entry.id, useUnmergedTree = true).assertTextEquals("−৳10.01")
         compose.onNodeWithText("Salary").assertExists()
         tap("nav-accounts")
         total("account-total", "৳140.04")
@@ -165,5 +165,112 @@ class FinanceScreenTest {
         compose.onNodeWithTag("tx-amount").assertDoesNotExist()
         assertTrue(saved().isEmpty())
         total("home-total", "৳100.00")
+    }
+
+    @Test fun homeEditsInPlaceAndActivityDuplicatesOnlyOnExplicitSave() {
+        val original = runBlocking {
+            accounts.save(cash)
+            transactions.create(LedgerEntry("meal", cash.id, TransactionKind.EXPENSE, Bdt(125),
+                System.currentTimeMillis() - 60_000), "Lunch")
+        }
+        render()
+        compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-meal"))
+        tap("tx-meal")
+        tap("edit-tx")
+        compose.onNodeWithTag("tx-time").assertExists()
+        compose.onNodeWithTag("tx-amount").performTextReplacement("২.৫০")
+        compose.onNodeWithTag("tx-note").performScrollTo().performTextReplacement("খাবার\nLunch")
+        tap("save-tx")
+        total("home-total", "৳97.50")
+        val edited = saved().single()
+        assertEquals(original.entry.copy(amount = Bdt(250)), edited.entry)
+        assertEquals("খাবার\nLunch", edited.description)
+        tap("nav-activity")
+        tap("tx-meal")
+        compose.onNodeWithText("Last modified").assertExists()
+        tap("duplicate-tx")
+        compose.onNodeWithTag("tx-amount").assertTextContains("2.50")
+        compose.onNodeWithTag("tx-note").assertTextContains("খাবার\nLunch")
+        assertEquals(listOf(edited), saved())
+        compose.onNodeWithTag("tx-amount").performTextReplacement("5")
+        tap("save-tx")
+        waitFor(hasText("−৳5.00"))
+        val (copy, retained) = saved()
+        assertEquals(edited, retained)
+        assertNotEquals(edited.entry.id, copy.entry.id)
+        assertEquals(Bdt(500), copy.entry.amount)
+        assertEquals(edited.description, copy.description)
+        tap("nav-home")
+        total("home-total", "৳92.50")
+    }
+
+    @Test fun transferDeletionShowsBothBalancesAndSupportsCancelAndUndo() {
+        val move = runBlocking {
+            accounts.save(cash)
+            accounts.save(savings)
+            transactions.create(LedgerEntry("move", cash.id, TransactionKind.TRANSFER,
+                Bdt(2575), System.currentTimeMillis(), savings.id))
+        }
+        render()
+        tap("nav-activity")
+        tap("tx-move")
+        tap("delete-tx")
+        compose.onNodeWithText("৳74.25 → ৳100.00").assertExists()
+        compose.onNodeWithText("৳25.75 → ৳0.00").assertExists()
+        tap("cancel-delete-tx")
+        assertEquals(listOf(move), saved())
+        tap("delete-tx")
+        tap("confirm-delete-tx")
+        waitFor(hasText("Undo"))
+        assertTrue(saved().isEmpty())
+        compose.onNodeWithText("Undo").performSemanticsAction(SemanticsActions.OnClick)
+        waitFor(hasTestTag("tx-move"))
+        assertEquals(move.entry, saved().single().entry)
+        tap("nav-home")
+        total("home-available", "৳74.25")
+        total("home-savings", "৳25.75")
+    }
+
+    @Test fun copyingAnArchivedCategoryRequiresAnExplicitChoice() {
+        runBlocking {
+            accounts.save(cash)
+            val food = categories.observe().first().single { it.id == "expense.food" }
+            transactions.create(LedgerEntry("old", cash.id, TransactionKind.EXPENSE,
+                Bdt(25), System.currentTimeMillis() - 60_000, categoryId = food.id))
+            categories.setArchived(food, true)
+        }
+        render()
+        tap("nav-activity")
+        tap("tx-old")
+        tap("duplicate-tx")
+        tap("save-tx")
+        waitFor(hasTestTag("tx-error"))
+        assertEquals(1, saved().size)
+        select("tx-category", "")
+        tap("save-tx")
+        waitFor(hasText("Transaction saved"))
+        val rows = saved()
+        assertEquals(2, rows.size)
+        assertNull(rows.first().entry.categoryId)
+        assertEquals("expense.food", rows.last().entry.categoryId)
+    }
+
+    @Test fun staleEditorKeepsDraftAndCannotOverwriteNewerChanges() {
+        val original = runBlocking {
+            accounts.save(cash)
+            transactions.create(LedgerEntry("old", cash.id, TransactionKind.EXPENSE, Bdt(25), System.currentTimeMillis()))
+        }
+        render()
+        tap("nav-activity")
+        tap("tx-old")
+        tap("edit-tx")
+        compose.onNodeWithTag("tx-amount").performTextReplacement("11")
+        val newer = runBlocking { transactions.update(original, description = "Changed elsewhere") }
+        tap("save-tx")
+        waitFor(hasTestTag("tx-error"))
+        compose.onNodeWithTag("tx-amount").assertTextContains("11")
+        tap("cancel-tx")
+        compose.onNodeWithText("Discard").performClick()
+        assertEquals(listOf(newer), saved())
     }
 }

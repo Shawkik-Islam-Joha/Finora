@@ -26,7 +26,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun FinanceRoute(
@@ -39,6 +38,19 @@ internal fun FinanceRoute(
     val model = viewModel<FinanceViewModel> { FinanceViewModel(repository) }
     val state by model.state.collectAsStateWithLifecycle()
     val data = state.overview
+    val snackbar = remember { SnackbarHostState() }
+    val notice = state.notice
+    val message = notice?.let { stringResource(it.message) }
+    val undo = stringResource(R.string.tx_undo)
+    LaunchedEffect(notice) {
+        if (notice != null && message != null) {
+            val result = snackbar.showSnackbar(
+                message, actionLabel = if (notice.undo == null) null else undo,
+                duration = if (notice.undo == null) SnackbarDuration.Short else SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) model.undo(notice) else model.clear(notice)
+        }
+    }
     Box(modifier, contentAlignment = Alignment.Center) {
         when {
             state.loadFailed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -47,12 +59,15 @@ internal fun FinanceRoute(
             }
             data == null -> CircularProgressIndicator()
             else -> key(home) {
-                OverviewList(data, home, state.savedId, model::acknowledged, model::start, onActivity, onAccounts)
+                OverviewList(data, home, state.saved, model::acknowledged, model::start, onActivity, onAccounts,
+                    snackbar, model::open)
             }
         }
     }
     if (data != null && state.draft != null) {
         TransactionEditor(data, state, model)
+    } else if (data != null && state.selected != null) {
+        TransactionDetails(data, state, model)
     }
 }
 
@@ -60,27 +75,25 @@ internal fun FinanceRoute(
 private fun OverviewList(
     data: FinanceOverview,
     home: Boolean,
-    savedId: String?,
+    saved: PostedTransaction?,
     acknowledged: () -> Unit,
     add: () -> Unit,
     onActivity: () -> Unit,
     onAccounts: () -> Unit,
+    snackbar: SnackbarHostState,
+    open: (PostedTransaction) -> Unit,
 ) {
     val accounts = remember(data.accounts) { data.accounts.rows.associate { it.account.id to it.account } }
     val categories = remember(data.categories) { data.categories.associateBy { it.id } }
     val canPost = accounts.values.any { !it.archived }
     val list = rememberLazyListState()
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val message = stringResource(R.string.tx_saved)
-    val index = remember(savedId, data.history) {
-        if (savedId == null) -1 else data.history.indexOfFirst { it.entry.id == savedId }
+    // Wait for the committed version before scrolling an edited or backdated entry.
+    val index = remember(saved, data.history) {
+        if (saved == null) -1 else data.history.indexOf(saved)
     }
-    LaunchedEffect(savedId, index) {
+    LaunchedEffect(saved, index) {
         if (index >= 0) {
-            // Activity has no header when an active account exists.
-            list.scrollToItem(if (home) 0 else index)
-            scope.launch { snackbar.showSnackbar(message) }
+            list.scrollToItem(if (home) 0 else if (canPost) index else index + 1)
             acknowledged()
         }
     }
@@ -115,7 +128,7 @@ private fun OverviewList(
                 EmptyPanel(R.drawable.ic_activity, R.string.empty_activity, R.string.empty_activity_detail)
             }
             items(if (home) data.history.take(3) else data.history, key = { it.entry.id }) { row ->
-                HistoryRow(row, accounts, row.entry.categoryId?.let { categories[it] })
+                HistoryRow(row, accounts, row.entry.categoryId?.let { categories[it] }) { open(row) }
             }
         }
     }
@@ -145,7 +158,7 @@ internal fun TransactionKind.label() = when (this) {
 }
 
 @Composable
-private fun HistoryRow(posted: PostedTransaction, accounts: Map<String, Account>, category: Category?) {
+private fun HistoryRow(posted: PostedTransaction, accounts: Map<String, Account>, category: Category?, open: () -> Unit) {
     val entry = posted.entry
     val source = accounts.getValue(entry.accountId)
     val target = entry.destinationAccountId?.let { accounts.getValue(it) }
@@ -175,7 +188,7 @@ private fun HistoryRow(posted: PostedTransaction, accounts: Map<String, Account>
         TransactionKind.EXPENSE -> palette.expense
         TransactionKind.TRANSFER -> palette.transfer
     }.onSurfaceOf(surface)
-    Surface(Modifier.fillMaxWidth().testTag("tx-" + entry.id), shape = MaterialTheme.shapes.large,
+    Surface(onClick = open, modifier = Modifier.fillMaxWidth().testTag("tx-" + entry.id), shape = MaterialTheme.shapes.large,
         color = surface) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {

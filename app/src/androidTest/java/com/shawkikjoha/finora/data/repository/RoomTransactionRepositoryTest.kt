@@ -240,4 +240,41 @@ class RoomTransactionRepositoryTest {
             assertEquals(Bdt(10_000), totals.await().total)
         }
     }
+
+    @Test fun undoRestoresBothSidesOnceAndInvalidatesOldEditors() = runBlocking {
+        val posted = repository.create(transfer, "সঞ্চয়\nReserve")
+        db.accounts().setArchived(savings.id, true)
+        val before = summary()
+        val undo = repository.delete(posted)
+        assertEquals(Bdt.ZERO, summary().archived)
+        val restored = undo.restore()
+        assertEquals(before, summary())
+        assertTrue(restored.updatedAtMillis > posted.updatedAtMillis)
+        assertEquals(posted.copy(updatedAtMillis = restored.updatedAtMillis), restored)
+        rejects(LedgerError.ENTRY_CHANGED) { repository.update(posted, description = "Old") }
+        repository.delete(restored)
+        rejects(LedgerError.ENTRY_CHANGED) { undo.restore() }
+        assertNull(repository.find(transfer.id))
+    }
+
+    @Test fun undoRechecksReferencesAndNeverOverwritesAnotherRow() = runBlocking {
+        val movement = repository.delete(repository.create(transfer))
+        db.accounts().setArchived(savings.id, true)
+        rejects(LedgerError.ENTRY_CHANGED) { movement.restore() }
+        val meal = repository.delete(repository.create(expense))
+        db.categories().setArchived("food", true)
+        rejects(LedgerError.ENTRY_CHANGED) { meal.restore() }
+        val credit = repository.delete(repository.create(income))
+        val newer = repository.create(income.copy(amount = Bdt(1)))
+        rejects(LedgerError.ENTRY_CHANGED) { credit.restore() }
+        assertEquals(listOf(newer), repository.observeAll().first())
+    }
+
+    @Test fun undoRollsBackIfAnotherDepositWouldCauseOverflow() = runBlocking {
+        val undo = repository.delete(repository.create(income))
+        val other = repository.create(income.copy(id = "other", amount = Bdt(Long.MAX_VALUE - 10_000)))
+        rejects(LedgerError.OVERFLOW) { undo.restore() }
+        assertEquals(listOf(other), repository.observeAll().first())
+        assertEquals(Bdt(Long.MAX_VALUE), summary().total)
+    }
 }
