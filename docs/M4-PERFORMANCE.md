@@ -29,3 +29,23 @@ The CI matrix uses emulators at API 26, 30 and 35. A short Compose viewport and 
 2. With a typical ledger, measure five transaction saves and five goal contributions through updated balances. Target under 300 ms each. Time five quote edits through the updated dashboard, targeting under 500 ms. Record separate results for stress data.
 3. Rotate through both orientations with maximum system font and display size, in light and dark modes. With TalkBack enabled verify date input, focused stepper controls, goal labels and progress, chart signs and amounts, and that hidden amounts cannot be read. Check the last item clears the floating button.
 4. On Pixel 8 API 37.2 repeat Activity → Duplicate on a ৳150.75 expense with the keyboard open. Change the note, save once and check exactly one new row with the correct balance delta. Repeat ten times with alternating Bangla and Latin notes. Capture a timestamped crash or ANR trace if the process restarts. Never clear a real user's ledger to run this test.
+
+## Measured Android results
+
+[Run 52561277311](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52561277311), commit `aead413`, GitHub-hosted Linux runner, accelerated API 35 Google APIs x86_64 emulator, animations disabled. The debug Room and Compose tests produced these wall-clock samples. They are observations from one run on shared infrastructure.
+
+| Operation | Measurement |
+| --- | ---: |
+| Small ledger save, five samples | 1, 1, 1, 1, 2 ms |
+| Small ledger goal allocation, five samples | 2, 2, 1, 1, 1 ms |
+| Small ledger six-date refresh, five samples | 6, 8, 6, 5, 6 ms |
+| Stress ledger DAO read | 296 ms |
+| Stress dashboard including history | 736 ms |
+| Stress valuation insert through current snapshot emission | 554 ms |
+| Jump to goal 1,000 and assert visibility | 63 ms |
+
+**Performance exception.** Both stress refresh paths exceeded the proposed 500 ms reference on this emulator. The DAO read by itself took 296 ms. Repricing still re-reads the ledger to preserve a consistent cross-table snapshot. Profile repeated runs on the M14 before deciding whether to add a versioned ledger cache. The small samples measure repository operations and omit keyboard dismissal and UI presentation.
+
+Optimized release activity launches with the upgrade fixture recorded 1,434 ms in light mode and 1,572 ms in dark mode. Final release smoke launches recorded 775 ms and 615 ms respectively. All four reached Home, and both upgrade checks preserved ৳48,099.50. These are Android Activity Manager TotalTime readings, not measurements to interactive Home.
+
+The run passed 86 JVM tests and 100 instrumentation cases per API level on 26, 30 and 35. The large Room fixture runs only on API 35. The focused duplicate-save regression passed on these three system images. API 37.2, hardware timings and manual accessibility checks remain open as listed above.
