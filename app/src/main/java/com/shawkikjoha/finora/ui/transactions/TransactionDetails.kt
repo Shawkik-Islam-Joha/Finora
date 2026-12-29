@@ -41,7 +41,7 @@ internal fun TransactionDetails(data: FinanceOverview, state: FinanceState, mode
     val ink = when (entry.kind) {
         TransactionKind.INCOME -> palette.income
         TransactionKind.EXPENSE -> palette.expense
-        TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.TRANSFER -> palette.transfer
+        TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN, TransactionKind.TRANSFER -> palette.transfer
     }.onSurfaceOf(colors.surfaceContainerLow)
     val formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
     fun stamp(millis: Long) = formatter.format(Instant.ofEpochMilli(millis))
@@ -73,7 +73,8 @@ internal fun TransactionDetails(data: FinanceOverview, state: FinanceState, mode
                 }
                 val error = if (state.loadFailed) R.string.tx_load_failed else state.error
                 error?.let { Text(stringResource(it), color = colors.error, modifier = Modifier.testTag("details-error")) }
-                if (entry.id in data.investmentLinks) Text(stringResource(R.string.asset_manage))
+                if (entry.id in data.loanLinks) Text(stringResource(R.string.loan_manage))
+                else if (entry.id in data.investmentLinks) Text(stringResource(R.string.asset_manage))
                 else if (entry.kind.principal) Text(stringResource(R.string.metal_manage))
                 else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button({ model.edit(false) }, enabled = enabled, modifier = Modifier.testTag("edit-tx")) {

@@ -153,6 +153,8 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
                                             TransactionKind.EXPENSE -> stringResource(R.string.sv_expense_account, from)
                                             TransactionKind.METAL_BUY -> "Metal purchase · $from"
                                             TransactionKind.ASSET_BUY -> "Asset purchase · $from"
+                                            TransactionKind.LOAN_OUT -> "Loan principal out · $from"
+                                            TransactionKind.LOAN_IN -> "Loan principal in · $from"
                                             TransactionKind.METAL_SALE -> "Metal sale · $from"
                                             TransactionKind.ASSET_SALE -> "Asset sale · $from"
                                             TransactionKind.TRANSFER -> "$from → $to"

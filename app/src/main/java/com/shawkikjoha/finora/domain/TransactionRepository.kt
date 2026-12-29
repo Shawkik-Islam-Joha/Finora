@@ -10,6 +10,7 @@ data class FinanceOverview(
     val reservations: List<Reservation> = emptyList(),
     val linkedTransfers: Set<String> = emptySet(),
     val lockedPrincipal: Map<String, Bdt> = emptyMap(),
+    val loanLinks: Set<String> = emptySet(),
     val investmentLinks: Set<String> = emptySet(),
 )
 

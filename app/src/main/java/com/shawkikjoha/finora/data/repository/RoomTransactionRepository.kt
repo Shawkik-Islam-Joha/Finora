@@ -54,7 +54,7 @@ class RoomTransactionRepository(
                     val locked = accounts.filter { it.type == com.shawkikjoha.finora.domain.AccountType.DEPOSIT }
                         .associate { it.id to db.principalHeld(it.id) }.filterValues { it > Bdt.ZERO }
                     FinanceOverview(overview, categories, history, RoomWealthRepository(db).reservations(),
-                        db.deposits().linkedTransfers().toSet(), locked, db.wealth().investmentLinks().toSet())
+                        db.deposits().linkedTransfers().toSet(), locked, db.debts().linkedIds().toSet(), db.wealth().investmentLinks().toSet())
                 }
             }
             .flowOn(Dispatchers.Default)

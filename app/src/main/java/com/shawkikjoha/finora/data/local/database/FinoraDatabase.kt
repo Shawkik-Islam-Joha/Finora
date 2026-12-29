@@ -18,13 +18,15 @@ import com.shawkikjoha.finora.data.local.dao.TransactionDao
         WealthEventEntity::class, WealthLinkEntity::class, GoalEntity::class, AllocationEntity::class,
         DepositPlanEntity::class, InstallmentEntity::class, DepositPaymentEntity::class,
         DepositTermsEntity::class, DepositActionEntity::class,
+        LoanTermsEntity::class, LoanDueEntity::class, LoanReceiptEntity::class,
         InvestmentEntity::class, MetalEntity::class, MetalPriceEntity::class,
         HoldingEntity::class, AssetMovementEntity::class, ValuationEntity::class,
         CounterpartyEntity::class, LoanEntity::class, RepaymentEntity::class,
     ],
-    version = 6,
+    version = 7,
     autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
-        AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)],
+        AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7)],
     exportSchema = true,
 )
 abstract class FinoraDatabase : RoomDatabase() {
@@ -32,6 +34,7 @@ abstract class FinoraDatabase : RoomDatabase() {
     abstract fun categories(): CategoryDao
     abstract fun transactions(): TransactionDao
     abstract fun ledger(): LedgerDao
+    abstract fun debts(): com.shawkikjoha.finora.data.local.dao.DebtDao
     abstract fun deposits(): com.shawkikjoha.finora.data.local.dao.DepositDao
     abstract fun wealth(): WealthDao
 

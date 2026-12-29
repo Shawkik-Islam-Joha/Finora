@@ -153,7 +153,7 @@ private fun AccountOverviewList(
                 if (!account.archived) {
                     for (kind in TransactionKind.entries) {
                         val label = when (kind) {
-                            TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE -> continue
+                            TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN -> continue
                             TransactionKind.INCOME -> R.string.account_add_income
                             TransactionKind.EXPENSE -> R.string.account_add_expense
                             TransactionKind.TRANSFER -> R.string.account_transfer

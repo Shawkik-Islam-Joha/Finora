@@ -67,7 +67,7 @@ internal class CashFlow {
         when (entry.kind) {
             TransactionKind.INCOME -> income += entry.amount
             TransactionKind.EXPENSE -> expenses += entry.amount
-            TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.TRANSFER -> Unit
+            TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN, TransactionKind.TRANSFER -> Unit
         }
     }
 }

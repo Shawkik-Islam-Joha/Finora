@@ -22,8 +22,8 @@ class LedgerReconciliationTest {
             val amount = random.nextLong(1, 100_001)
             val kind = TransactionKind.entries.random(random)
             when (kind) {
-                TransactionKind.METAL_SALE, TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.ASSET_SALE -> {
-                    val delta = if (kind == TransactionKind.METAL_SALE || kind == TransactionKind.ASSET_SALE) amount else -amount
+                TransactionKind.METAL_SALE, TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN -> {
+                    val delta = if (kind == TransactionKind.METAL_SALE || kind == TransactionKind.ASSET_SALE || kind == TransactionKind.LOAN_IN) amount else -amount
                     balances[source] += delta
                     principal += delta
                 }
