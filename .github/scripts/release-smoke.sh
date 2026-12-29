@@ -14,6 +14,8 @@ if grep -q 'android.permission.INTERNET' <<< "$permissions"; then
 fi
 
 package=com.shawkikjoha.finora
+expected="${1:-}"
+
 adb -e install --no-incremental -r "$apk"
 screen=/data/local/tmp/finora-home.xml
 adb -e shell wm dismiss-keyguard
@@ -26,18 +28,20 @@ for mode in no yes; do
         if adb -e shell uiautomator dump "$screen" &&
             adb -e exec-out cat "$screen" > "$RUNNER_TEMP/home.xml" &&
             grep -Fq "package=\"$package\"" "$RUNNER_TEMP/home.xml" &&
-            grep -Fq 'Your finances' "$RUNNER_TEMP/home.xml"; then
+            grep -Fq 'Your finances' "$RUNNER_TEMP/home.xml" &&
+            { [[ -z "$expected" ]] || grep -Fq "$expected" "$RUNNER_TEMP/home.xml"; }; then
             ready=true
             break
         fi
         sleep 1
     done
     if [[ "$ready" != true ]]; then
-        echo "Home content did not appear"
+        echo "Home or the expected upgraded balance did not appear"
         adb -e shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
         grep -oE 'text="[^"]+"' "$RUNNER_TEMP/home.xml" | head -25 || true
         adb -e logcat -d -b crash -t 60
         exit 1
     fi
+    if [[ -n "$expected" ]]; then echo "Optimized upgrade balance verified: $expected"; fi
     echo "Release smoke passed (night mode: $mode)"
 done

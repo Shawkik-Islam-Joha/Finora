@@ -16,14 +16,28 @@ probe() {
     echo "Upgrade phase passed: $1"
 }
 
-adb -e install --no-incremental .baseline/app/build/outputs/apk/debug/app-debug.apk
-adb -e install --no-incremental .baseline/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-probe seed
-adb -e shell am force-stop "$package"
-adb -e install --no-incremental -r app/build/outputs/apk/debug/app-debug.apk
+seed() {
+    adb -e install --no-incremental -t .baseline/app/build/outputs/apk/debug/app-debug.apk
+    adb -e install --no-incremental -t .baseline/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+    probe seed
+    adb -e shell am force-stop "$package"
+}
+cleanup() {
+    adb -e uninstall "$package.test"
+    adb -e uninstall "$package"
+}
+
+seed
+adb -e install --no-incremental -t -r app/build/outputs/apk/debug/app-debug.apk
 probe upgrade
 adb -e shell am force-stop "$package"
 probe reopen
-# Leave a fresh emulator for the clean-install suite.
-adb -e uninstall "$package.test"
-adb -e uninstall "$package"
+cleanup
+
+# Exercise the optimized build directly over a second v0.2.0 install.
+if [[ "$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')" == 35 ]]; then
+    seed
+    bash .github/scripts/release-smoke.sh '৳48,099.50'
+    cleanup
+    adb -e shell cmd uimode night no
+fi
