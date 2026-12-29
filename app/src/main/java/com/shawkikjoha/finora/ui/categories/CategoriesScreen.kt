@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.categories
 
+import com.shawkikjoha.finora.ui.theme.onSurfaceOf
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -140,7 +141,7 @@ internal fun CategoryAvatar(category: Category) {
     Surface(
         shape = CircleShape,
         color = category.colorArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.primaryContainer,
-        contentColor = if (category.colorArgb == null) MaterialTheme.colorScheme.onPrimaryContainer else Color.White,
+        contentColor = if (category.colorArgb == null) MaterialTheme.colorScheme.onPrimaryContainer else Color.White.onSurfaceOf(Color(category.colorArgb)),
     ) {
         Icon(painterResource(category.symbol().icon), null, Modifier.padding(10.dp))
     }

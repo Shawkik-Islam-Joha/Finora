@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import androidx.lifecycle.createSavedStateHandle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -42,7 +43,11 @@ internal fun FinanceRoute(
 ) {
     FinanceHost(repository, modifier) { data, state, model, snackbar ->
         if (home) HomeDashboard(data, state, model, preferences, onActivity, onAccounts, openAccount, snackbar)
-        else ActivityList(data, requireNotNull(state.results), state.saved, model, activityList, snackbar, onAccounts)
+        else if (state.results != null) ActivityList(data, state.results, state.saved, model, activityList, snackbar, onAccounts)
+        else {
+            LaunchedEffect(model) { model.requestActivity() }
+            CircularProgressIndicator()
+        }
     }
 }
 
@@ -52,7 +57,7 @@ internal fun FinanceHost(
     modifier: Modifier,
     content: @Composable (FinanceOverview, FinanceState, FinanceViewModel, SnackbarHostState) -> Unit,
 ) {
-    val model = viewModel<FinanceViewModel> { FinanceViewModel(repository) }
+    val model = viewModel<FinanceViewModel> { FinanceViewModel(repository, createSavedStateHandle()) }
     val state by model.state.collectAsStateWithLifecycle()
     val data = state.overview
     val snackbar = remember { SnackbarHostState() }

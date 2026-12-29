@@ -111,3 +111,16 @@ Preferences DataStore holds only layout, default period, recent count and Home a
 The editor normalizes a leading decimal point before parsing Latin and Bangla digits into exact poisha. It previews changes on a background dispatcher using the committed overview and the same ledger rules as Save. Edits replace one posting and show every affected account, including accounts removed from a transfer. Copies use a new draft ID. A changed posting invalidates the preview. Room checks the current ledger again when saving.
 
 Category search uses active categories of the matching type and promotes up to three distinct recently used categories. Explicitly saving a category is independent of posting the draft. Category history matches stable IDs across renames and archival.
+
+### Performance and accessibility (M3.7)
+
+Room reads the overview in ordered batches of 512 using the existing timestamp and ID index. All pages share one transaction. The overview still retains the full history for reporting and reconciliation. Activity defers date grouping until first use. Category history and ledger projections run off the main thread. A ledger snapshot validates its baseline once and copies account totals for each projection, reversing the original entry before applying edits. Intermediate values remain wide until final overflow checks.
+
+Android saved state retains the transaction draft, its initial form and the original edit version. Recovery never issues a write. The submission ID remains stable across recreation. To bound saved state, malformed drafts over 1,024 amount characters or 4,096 description characters are excluded.
+
+#### Physical review before release
+
+- Use an optimized build on the Samsung M14 with 10,000 test postings. Measure five cold launches to usable Home and ten saves to refreshed balances. Record individual timings and medians. Target under 2 seconds for cold launch and under 300 ms for a typical save.
+- With TalkBack, navigate by heading and inspect the chart, hidden amounts, validation errors, negative balances and transaction details. Check focus after a picker closes.
+- Try maximum font and display size in portrait and landscape with gesture and three-button navigation. Check the keyboard, Save, the last list item and horizontal chart scrolling.
+- Background an unsaved edit, let Android reclaim the process, and return via Recents. Check the amount, note and original version. Confirm Save posts once and cancellation posts nothing.

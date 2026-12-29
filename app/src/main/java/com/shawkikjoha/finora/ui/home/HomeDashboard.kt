@@ -1,5 +1,8 @@
 package com.shawkikjoha.finora.ui.home
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -42,7 +45,7 @@ internal fun HomeDashboard(
     val home = viewModel<HomeViewModel> { HomeViewModel(store) }
     val ui by home.state.collectAsStateWithLifecycle()
     val settings = ui.settings
-    val calendar = requireNotNull(state.results).calendar
+    val calendar = state.calendar
     LifecycleResumeEffect(finance) {
         finance.refreshDate()
         onPauseOrDispose { }
@@ -86,7 +89,7 @@ internal fun HomeDashboard(
     val masked = settings.masked
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.overview), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.overview), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
             IconButton({ home.save(settings.copy(masked = !masked)) }, Modifier.testTag("home-visibility"),
                 enabled = !ui.saving) {
                 Icon(painterResource(if (masked) R.drawable.ic_home_hidden else R.drawable.ic_home_visible),
@@ -104,17 +107,17 @@ internal fun HomeDashboard(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (accounts.isNotEmpty()) item { HomeBalances(snapshot.accounts, masked) }
-                if (active.isEmpty()) item { SetupCard(accounts.isEmpty(), onAccounts) }
+                if (accounts.isNotEmpty()) item(key = "home:balances") { HomeBalances(snapshot.accounts, masked) }
+                if (active.isEmpty()) item(key = "home:setup") { SetupCard(accounts.isEmpty(), onAccounts) }
                 for (section in settings.order) {
                     if (section in settings.disabled) continue
                     when (section) {
-                        HomeSection.QUICK -> if (active.isNotEmpty()) item { QuickActions(finance::start) }
+                        HomeSection.QUICK -> if (active.isNotEmpty()) item(key = "home:quick") { QuickActions(finance::start) }
                         HomeSection.FLOW, HomeSection.SPENDING, HomeSection.CHART ->
-                            if (accounts.isNotEmpty()) item {
+                            if (accounts.isNotEmpty()) item(key = "report:" + section.name) {
                                 ReportCard(section, report, categories, masked, home::select)
                             }
-                        HomeSection.ACCOUNTS -> if (active.isNotEmpty()) item {
+                        HomeSection.ACCOUNTS -> if (active.isNotEmpty()) item(key = "home:accounts") {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 HomeHeading(R.string.home_accounts, "home-accounts", onAccounts)
                                 active.take(3).forEach { row ->
@@ -123,7 +126,7 @@ internal fun HomeDashboard(
                             }
                         }
                         HomeSection.RECENT -> {
-                            item {
+                            item(key = "home:recent") {
                                 HomeHeading(R.string.recent_activity, "home-activity") {
                                     finance.activity.reset()
                                     onActivity()
@@ -132,7 +135,7 @@ internal fun HomeDashboard(
                             if (snapshot.history.isEmpty()) item {
                                 EmptyPanel(R.drawable.ic_activity, R.string.empty_activity, R.string.empty_activity_detail)
                             }
-                            items(snapshot.history.take(settings.recent), key = { it.entry.id }) { row ->
+                            items(snapshot.history.take(settings.recent), key = { "entry:" + it.entry.id }, contentType = { "entry" }) { row ->
                                 HistoryRow(row, accounts, row.entry.categoryId?.let { categories[it] }, masked = masked) {
                                     finance.open(row)
                                 }
@@ -185,8 +188,9 @@ private fun QuickActions(start: (TransactionKind) -> Unit) {
 @Composable
 private fun HomeHeading(title: Int, tag: String, open: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-        TextButton(open, Modifier.testTag(tag)) { Text(stringResource(R.string.view_activity)) }
+        Text(stringResource(title), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        val action = stringResource(R.string.open_section, stringResource(title))
+        TextButton(open, Modifier.testTag(tag).semantics { contentDescription = action }) { Text(stringResource(R.string.view_activity)) }
     }
 }
 

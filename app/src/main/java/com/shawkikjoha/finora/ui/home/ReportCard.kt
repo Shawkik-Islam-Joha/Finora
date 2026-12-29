@@ -1,7 +1,13 @@
 package com.shawkikjoha.finora.ui.home
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -45,7 +51,7 @@ internal fun ReportCard(
         modifier = Modifier.fillMaxWidth().testTag("home-" + section.name)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(section.label()), Modifier.padding(top = 12.dp, end = 6.dp),
+                Text(stringResource(section.label()), Modifier.padding(top = 12.dp, end = 6.dp).semantics { heading() },
                     style = MaterialTheme.typography.titleMedium)
                 PeriodSelector(report.selection, "home-period-" + section.name, select)
             }
@@ -133,7 +139,7 @@ private fun Spending(report: DashboardReport, categories: Map<String, Category>,
                 }
             }
             val fraction = (item.amount.poisha.toDouble() / total.poisha).toFloat()
-            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(),
+            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
                 color = ink.onSurfaceOf(surface), trackColor = MaterialTheme.colorScheme.surfaceContainerHighest)
         }
     }
@@ -153,21 +159,24 @@ private fun DailyChart(days: Map<LocalDate, Bdt>) {
     var selected by remember(days) { mutableStateOf<LocalDate?>(null) }
     val primary = MaterialTheme.colorScheme.primary
     val shape = RoundedCornerShape(6.dp)
-    Row(Modifier.fillMaxWidth().testTag("home-bars"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for ((date, amount) in days) {
-            val description = stringResource(R.string.home_bar, date.displayDate(), amount.format())
-            val ratio = (amount.poisha.toDouble() / peak.poisha).toFloat()
-            Column(Modifier.weight(1f).testTag("bar-" + date.toEpochDay()).clickable {
-                selected = if (selected == date) null else date
-            }.semantics { contentDescription = description },
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.height(96.dp).width(26.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, shape),
-                    contentAlignment = Alignment.BottomCenter) {
-                    if (ratio > 0f) Box(Modifier.fillMaxWidth().fillMaxHeight(ratio)
-                        .background(if (selected == date) MaterialTheme.colorScheme.tertiary else primary, shape))
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("home-bars")) {
+        val width = maxOf(maxWidth / days.size, 48.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            for ((date, amount) in days) {
+                val description = stringResource(R.string.home_bar, date.displayDate(), amount.format())
+                val ratio = (amount.poisha.toDouble() / peak.poisha).toFloat()
+                Column(Modifier.width(width).testTag("bar-" + date.toEpochDay()).toggleable(value = selected == date, role = Role.Button) {
+                    selected = if (selected == date) null else date
+                }.semantics { contentDescription = description },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.height(96.dp).width(26.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, shape),
+                        contentAlignment = Alignment.BottomCenter) {
+                        if (ratio > 0f) Box(Modifier.fillMaxWidth().fillMaxHeight(ratio)
+                            .background(if (selected == date) MaterialTheme.colorScheme.tertiary else primary, shape))
+                    }
+                    Text(date.format(DateTimeFormatter.ofPattern("EEE")), Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelSmall)
+                    Text(date.dayOfMonth.toString(), Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelMedium)
                 }
-                Text(date.format(DateTimeFormatter.ofPattern("EEE")), style = MaterialTheme.typography.labelSmall)
-                Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.labelMedium)
             }
         }
     }

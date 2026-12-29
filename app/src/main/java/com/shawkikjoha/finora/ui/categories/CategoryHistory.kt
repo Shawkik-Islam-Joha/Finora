@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.categories
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,8 +25,13 @@ internal fun CategoryHistory(id: String, repository: TransactionRepository, clos
             FinanceHost(repository, Modifier.fillMaxSize()) { data, state, model, snackbar ->
                 val category = data.categories.find { it.id == id }
                 val accounts = remember(data.accounts) { data.accounts.rows.associate { it.account.id to it.account } }
-                val rows = remember(data.history, id) { data.history.filter { it.entry.categoryId == id } }
-                val total = remember(rows) { rows.fold(Bdt.ZERO) { sum, row -> sum + row.entry.amount } }
+                val report by produceState<Pair<List<PostedTransaction>, Bdt>?>(null, data.history, id) {
+                    value = withContext(Dispatchers.Default) {
+                        val matches = data.history.filter { it.entry.categoryId == id }
+                        matches to matches.fold(Bdt.ZERO) { sum, row -> sum + row.entry.amount }
+                    }
+                }
+                val (rows, total) = report ?: return@FinanceHost CircularProgressIndicator()
                 LaunchedEffect(state.saved) { if (state.saved != null) model.acknowledged() }
                 Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

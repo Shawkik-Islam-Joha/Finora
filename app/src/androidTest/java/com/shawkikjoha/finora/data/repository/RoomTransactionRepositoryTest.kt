@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.data.repository
 
+import androidx.room.withTransaction
+import com.shawkikjoha.finora.data.local.entity.TransactionEntity
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
@@ -132,7 +134,7 @@ class RoomTransactionRepositoryTest {
     }
 
     @Test fun simultaneousRetriesPostOnceAndCompetingEditsHaveOneWinner() = runBlocking {
-        val attempts = List(4) { async {
+        val attempts = List(100) { async {
             try {
                 repository.create(income)
                 null
@@ -141,7 +143,7 @@ class RoomTransactionRepositoryTest {
             }
         } }.awaitAll()
         assertEquals(1, attempts.count { it == null })
-        assertEquals(3, attempts.count { it == LedgerError.DUPLICATE_ID })
+        assertEquals(99, attempts.count { it == LedgerError.DUPLICATE_ID })
         val original = repository.observeAll().first().single()
         val edits = listOf(1L, 2L).map { value -> async {
             try {
@@ -276,5 +278,29 @@ class RoomTransactionRepositoryTest {
         rejects(LedgerError.OVERFLOW) { undo.restore() }
         assertEquals(listOf(other), repository.observeAll().first())
         assertEquals(Bdt(Long.MAX_VALUE), summary().total)
+    }
+
+    @Test fun tenThousandPostingsAcrossTiedPageBoundariesRemainOrderedAndComplete() = runBlocking {
+        db.withTransaction {
+            repeat(10_000) { i ->
+                db.transactions().insert(TransactionEntity("row-$i", cash.id, TransactionKind.INCOME,
+                    1L, first + i / 800, first))
+            }
+        }
+        val overview = repository.observeOverview().first()
+        assertEquals(10_000, overview.history.size)
+        assertEquals(10_000, overview.history.map { it.entry.id }.toSet().size)
+        assertEquals(Bdt(20_000), overview.accounts.summary.total)
+        assertEquals(repository.observeAll().first(), overview.history)
+        val plan = db.openHelper.readableDatabase.query(
+            "EXPLAIN QUERY PLAN SELECT * FROM transactions WHERE occurredAtMillis <= 123 " +
+                "AND (occurredAtMillis < 123 OR id < 'x') ORDER BY occurredAtMillis DESC, id DESC LIMIT 512"
+        ).use { cursor ->
+            buildString { while (cursor.moveToNext()) append(cursor.getString(3)) }
+        }
+        assertTrue(plan, plan.contains("index_transactions_occurredAtMillis_id"))
+        assertFalse(plan, plan.contains("TEMP B-TREE"))
+        repository.create(income)
+        assertEquals(Bdt(23_000), summary().total)
     }
 }

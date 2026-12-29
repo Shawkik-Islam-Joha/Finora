@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shawkikjoha.finora.R
@@ -24,6 +25,7 @@ internal data class FinanceState(
     val selected: PostedTransaction? = null,
     val notice: TransactionNotice? = null,
     val overview: FinanceOverview? = null,
+    val calendar: ActivityCalendar = ActivityCalendar(),
     val results: ActivityResults? = null,
     val loadFailed: Boolean = false,
     val draft: TransactionDraft? = null,
@@ -61,16 +63,22 @@ internal class HistoryControls {
     }
 }
 
-internal class FinanceViewModel(private val repository: TransactionRepository) : ViewModel() {
-    private val current = MutableStateFlow(FinanceState())
+internal class FinanceViewModel(private val repository: TransactionRepository, handle: SavedStateHandle) : ViewModel() {
+    private val current = MutableStateFlow(restoreEditor(handle.remove("editor")))
     val state = current.asStateFlow()
     private var loading: Job? = null
     private val calendar = MutableStateFlow(ActivityCalendar())
     val activity = HistoryControls()
+    private val requested = MutableStateFlow(false)
+
+    fun requestActivity() { requested.value = true }
 
     fun refreshDate() { calendar.value = ActivityCalendar() }
 
-    init { load() }
+    init {
+        handle.setSavedStateProvider("editor") { current.value.editorBundle() }
+        load()
+    }
 
     fun load() {
         loading?.cancel()
@@ -80,14 +88,14 @@ internal class FinanceViewModel(private val repository: TransactionRepository) :
                 val index = combine(repository.observeOverview(), calendar) { data, day ->
                     ActivityIndex(data, day)
                 }.flowOn(Dispatchers.Default)
-                combine(index, activity.query) { snapshot, query -> snapshot to query }
-                    .collectLatest { (snapshot, query) ->
+                combine(index, activity.query, requested) { snapshot, query, ready -> Triple(snapshot, query, ready) }
+                    .collectLatest { (snapshot, query, ready) ->
                         val previous = current.value.results
                         if (previous != null && query.search.isNotEmpty() && query.search != previous.query.search) {
                             delay(120)
                         }
-                        val results = withContext(Dispatchers.Default) { snapshot.run(query) }
-                        current.update { it.copy(overview = snapshot.data, results = results) }
+                        val results = if (ready) withContext(Dispatchers.Default) { snapshot.run(query) } else null
+                        current.update { it.copy(overview = snapshot.data, calendar = snapshot.calendar, results = results) }
                     }
             } catch (cancelled: CancellationException) {
                 throw cancelled

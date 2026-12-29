@@ -7,7 +7,8 @@ internal data class BalanceChange(val row: AccountBalance, val after: Bdt)
 internal data class Projection(val changes: List<BalanceChange> = emptyList(), val error: LedgerError? = null)
 
 // Use one committed snapshot for both columns. Rebuild only when the observed ledger changes.
-internal class PreviewLedger(private val data: FinanceOverview) {
+internal class PreviewLedger(data: FinanceOverview) {
+    private val posted = data.history.associateBy { it.entry.id }
     private val ledger = LedgerSnapshot(
         data.accounts.rows.map { row ->
             val a = row.account
@@ -20,7 +21,7 @@ internal class PreviewLedger(private val data: FinanceOverview) {
 
     fun preview(draft: TransactionDraft, original: PostedTransaction?, now: ZonedDateTime): Projection {
         return try {
-            if (original != null && original !in data.history) throw LedgerViolation(LedgerError.ENTRY_CHANGED)
+            if (original != null && posted[original.entry.id] != original) throw LedgerViolation(LedgerError.ENTRY_CHANGED)
             val old = original?.entry
             val entry = draft.entry(now, old?.occurredAtMillis)
             val result = if (old == null) ledger.previewNew(entry, now.zone) else ledger.previewEdit(entry, now.zone)

@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -102,7 +104,7 @@ internal fun ActivityList(
                     }
                 } else {
                     item { ActivitySummary(results) }
-                    itemsIndexed(results.rows, key = { _, row -> row.entry.id }) { index, row ->
+                    itemsIndexed(results.rows, key = { _, row -> row.entry.id }, contentType = { i, _ -> i in results.days }) { index, row ->
                         Column {
                             results.days[index]?.let { (day, totals) ->
                                 DayHeading(day, results.calendar.today, totals)
@@ -186,7 +188,7 @@ private fun ActivitySummary(results: ActivityResults) {
     val colors = LocalFinanceColors.current
     val surface = MaterialTheme.colorScheme.surfaceContainerLow
     Surface(onClick = { expanded = !expanded }, color = surface, shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth().testTag("activity-summary")) {
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("activity-summary")) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.activity_summary, results.rows.size), Modifier.weight(1f),
@@ -220,7 +222,7 @@ private fun DayHeading(day: LocalDate, today: LocalDate, totals: ActivityTotals)
             today.minusDays(1) -> stringResource(R.string.activity_yesterday)
             else -> day.displayDate()
         }
-        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         Text(stringResource(R.string.activity_day_totals, totals.income.format(), totals.expenses.format()),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

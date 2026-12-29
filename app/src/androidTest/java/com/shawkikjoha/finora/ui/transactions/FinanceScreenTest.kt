@@ -88,6 +88,7 @@ class FinanceScreenTest {
         }
         render()
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-item-0"))
         val row = compose.onNodeWithTag("tx-item-0").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val add = compose.onNodeWithTag("add-tx").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -111,6 +112,7 @@ class FinanceScreenTest {
         total("home-available", "৳0.00")
         compose.onNodeWithTag("add-tx").assertDoesNotExist()
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         waitFor(hasTestTag("tx-old"))
         compose.onNodeWithTag("tx-amount-old", useUnmergedTree = true).assertTextEquals("+৳1.20")
     }
@@ -130,6 +132,7 @@ class FinanceScreenTest {
         total("home-available", "৳140.04")
         total("home-expenses", "৳10.01")
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         val rows = saved()
         assertEquals(2, rows.size)
         assertEquals("expense.food", rows.first().entry.categoryId)
@@ -145,6 +148,7 @@ class FinanceScreenTest {
     @Test fun transferFromActivityUpdatesBalancesWithoutCountingIncomeOrExpenses() {
         render(cash, savings)
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         compose.onNodeWithText("No transactions yet").assertExists()
         start(TransactionKind.TRANSFER, "25.75")
         compose.onNodeWithTag("tx-category").assertDoesNotExist()
@@ -200,6 +204,7 @@ class FinanceScreenTest {
         assertEquals(original.entry.copy(amount = Bdt(250)), edited.entry)
         assertEquals("খাবার\nLunch", edited.description)
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         tap("tx-meal")
         compose.onNodeWithText("Last modified").assertExists()
         tap("duplicate-tx")
@@ -227,6 +232,7 @@ class FinanceScreenTest {
         }
         render()
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         tap("tx-move")
         tap("delete-tx")
         compose.onNodeWithText("৳74.25 → ৳100.00").assertExists()
@@ -255,6 +261,7 @@ class FinanceScreenTest {
         }
         render()
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         tap("tx-old")
         tap("duplicate-tx")
         tap("save-tx")
@@ -276,6 +283,7 @@ class FinanceScreenTest {
         }
         render()
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         tap("tx-old")
         tap("edit-tx")
         compose.onNodeWithTag("tx-amount").performTextReplacement("11")
@@ -298,6 +306,7 @@ class FinanceScreenTest {
         }
         render()
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         waitFor(hasText("Matches · 2"))
     }
 
@@ -309,6 +318,7 @@ class FinanceScreenTest {
         tap("nav-home")
         total("home-total", "৳89.50")
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         compose.onNodeWithTag("activity-search").assertTextContains("চা TEA")
         compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-fee"))
         tap("tx-fee")
@@ -418,6 +428,7 @@ class FinanceScreenTest {
         tap("account-back")
         tap("account-back")
         tap("nav-activity")
+        waitFor(hasTestTag("activity-search"))
         compose.onNodeWithTag("activity-search").assertTextContains("Tea")
         waitFor(hasText("Matches · 1"))
     }
@@ -485,5 +496,33 @@ class FinanceScreenTest {
         tap("category-history-" + row.categoryId)
         waitFor(hasTestTag("tx-" + row.id))
         compose.onNodeWithText("Transactions · 1").assertExists()
+    }
+
+    @Test fun restoredEditorKeepsIdentityAndChecksTheOriginalVersion() {
+        val initial = TransactionDraft(source = cash.id, amount = "10.00")
+        val posted = PostedTransaction(initial.entry(initial.anchor), null, 1L, 2L)
+        val edited = initial.copy(amount = ".৫0", description = "চা")
+        val state = FinanceState(selected = posted, initial = initial, draft = edited, saving = true)
+        val restored = restoreEditor(state.editorBundle())
+        assertEquals(posted, restored.editing)
+        assertEquals(edited, restored.draft)
+        assertFalse(restored.saving)
+        val copy = TransactionDraft.from(posted, true, java.time.ZonedDateTime.now())
+        val fresh = restoreEditor(state.copy(initial = copy, draft = copy).editorBundle())
+        assertNull(fresh.editing)
+        assertEquals(copy, fresh.draft)
+        assertNull(restoreEditor(FinanceState().editorBundle()).draft)
+    }
+
+    @Test fun rapidTabChangesKeepTheSameCommittedLedger() {
+        render(cash)
+        repeat(25) {
+            tap("nav-activity")
+            tap("nav-accounts")
+            tap("nav-more")
+            tap("nav-home")
+        }
+        total("home-total", "৳100.00")
+        assertTrue(saved().isEmpty())
     }
 }

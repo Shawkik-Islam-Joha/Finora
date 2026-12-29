@@ -1,5 +1,8 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,7 +37,7 @@ internal fun ProjectedBalances(data: FinanceOverview, draft: TransactionDraft, o
         }
         result?.let { preview ->
             if (preview.error != null) {
-                Text(stringResource(preview.error.message()), Modifier.testTag("preview-error"),
+                Text(stringResource(preview.error.message()), Modifier.testTag("preview-error").semantics { liveRegion = LiveRegionMode.Polite },
                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             } else {
                 val surface = MaterialTheme.colorScheme.surfaceContainerLow
@@ -46,7 +49,7 @@ internal fun ProjectedBalances(data: FinanceOverview, draft: TransactionDraft, o
                                 balanceColor(after, surface), Modifier.testTag("projected-" + row.account.id))
                         }
                         if (preview.changes.any { it.after < Bdt.ZERO }) {
-                            Text(stringResource(R.string.tx_negative),
+                            Text(stringResource(R.string.tx_negative), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                 color = LocalFinanceColors.current.warning.onSurfaceOf(surface),
                                 style = MaterialTheme.typography.bodyMedium)
                         }

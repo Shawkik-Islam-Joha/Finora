@@ -68,6 +68,7 @@ class FinoraNavigationTest {
         }
         compose.onNodeWithText("Your finances").assertIsDisplayed()
         compose.onNodeWithTag("nav-activity").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("activity-search").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("finance-list").assertIsDisplayed()
         compose.onNodeWithTag("nav-accounts").performClick()
         compose.waitUntil(10_000) {

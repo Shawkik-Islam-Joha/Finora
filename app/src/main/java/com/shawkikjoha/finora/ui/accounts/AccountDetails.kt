@@ -93,7 +93,7 @@ private fun AccountTransactions(
     back: () -> Unit,
 ) {
     val query by controls.query.collectAsStateWithLifecycle()
-    val calendar = requireNotNull(state.results).calendar
+    val calendar = state.calendar
     // Restrict the source rows before searching. Even a cleared query stays in this account.
     val index = remember(history, calendar) { lazy { ActivityIndex(history.scoped, calendar) } }
     // Publish the filtered rows and their running balances together during edits and deletions.

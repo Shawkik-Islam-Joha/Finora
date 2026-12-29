@@ -1,5 +1,9 @@
 package com.shawkikjoha.finora.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -66,16 +70,19 @@ private fun FinoraContent(
         if (showCategories) showCategories = false else selectedName = Destination.HOME.name
     }
 
+    val config = LocalConfiguration.current
+    val short = config.screenHeightDp < 480
+    val compact = short || config.screenWidthDp < 360 || LocalDensity.current.fontScale > 1.2f
     Scaffold(
         topBar = {
-            TopAppBar(
+            if (!short || showCategories) TopAppBar(
                 title = {
                     val title = when {
                         showCategories -> R.string.categories
                         selected == Destination.HOME -> R.string.app_name
                         else -> selected.label
                     }
-                    Text(stringResource(title))
+                    Text(stringResource(title), Modifier.semantics { heading() })
                 },
                 navigationIcon = {
                     if (showCategories) {
@@ -95,8 +102,8 @@ private fun FinoraContent(
                             showCategories = false
                             selectedName = destination.name
                         },
-                        icon = { Icon(painterResource(destination.icon), contentDescription = null) },
-                        label = { Text(stringResource(destination.label)) },
+                        icon = { Icon(painterResource(destination.icon), contentDescription = if (compact) stringResource(destination.label) else null) },
+                        label = if (compact) null else ({ Text(stringResource(destination.label)) }),
                         modifier = Modifier.testTag("nav-" + destination.name.lowercase(java.util.Locale.ROOT))
                     )
                 }

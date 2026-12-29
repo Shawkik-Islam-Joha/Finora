@@ -117,8 +117,10 @@ private val byAmount = compareBy<PostedTransaction> { it.entry.amount }
 internal class ActivityIndex(val data: FinanceOverview, val calendar: ActivityCalendar) {
     private val accounts = data.accounts.rows.associate { it.account.id to it.account }
     private val categories = data.categories.associateBy { it.id }
-    private val dates = data.history.associate { row ->
-        row.entry.id to Instant.ofEpochMilli(row.entry.occurredAtMillis).atZone(calendar.zone).toLocalDate()
+    private val dates by lazy {
+        data.history.associate { row ->
+            row.entry.id to Instant.ofEpochMilli(row.entry.occurredAtMillis).atZone(calendar.zone).toLocalDate()
+        }
     }
     private val text by lazy {
         data.history.associate { row ->

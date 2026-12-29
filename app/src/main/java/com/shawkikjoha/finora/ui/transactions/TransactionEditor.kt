@@ -1,5 +1,9 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
@@ -80,7 +84,7 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                 LaunchedEffect(picker) { if (picker != null) focus.clearFocus() }
                 val error = if (state.loadFailed) R.string.tx_load_failed else state.error
                 error?.let {
-                    Text(stringResource(it), Modifier.padding(horizontal = 20.dp).testTag("tx-error"),
+                    Text(stringResource(it), Modifier.padding(horizontal = 20.dp).testTag("tx-error").semantics { liveRegion = LiveRegionMode.Polite },
                         color = MaterialTheme.colorScheme.error)
                 }
                 Column(
@@ -88,7 +92,7 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (kind in listOf(TransactionKind.EXPENSE, TransactionKind.INCOME, TransactionKind.TRANSFER)) {
                             FilterChip(
@@ -112,10 +116,10 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                             val amount = draft.parsedAmount()
                             if (amount != null && amount > Bdt.ZERO) {
                                 Text(amount.format(), Modifier.testTag("formatted-amount"))
-                            } else if (draft.amount.isNotEmpty()) Text(stringResource(R.string.tx_amount_error))
+                            } else if (draft.amount.isNotEmpty() && error != R.string.tx_amount_error) Text(stringResource(R.string.tx_amount_error))
                         },
                     )
-                    ProjectedBalances(data, draft, state.editing)
+                    if (error == null) ProjectedBalances(data, draft, state.editing)
                     Selection(sourceLabel, source?.let { markedName(it.display(), it.account.archived) }, "tx-source", !busy) { picker = Picker.SOURCE }
                     if (transfer) {
                         if (active.size < 2) {

@@ -77,13 +77,14 @@ class LedgerSnapshot(
 
     // Use wide intermediates so traversal order cannot cause spurious overflow.
     // Every returned balance and aggregate must still fit the signed storage type.
-    private fun calculate(candidate: LedgerEntry?): LedgerSummary {
-        val amounts = accountsById.mapValuesTo(mutableMapOf()) { it.value.opening.wide() }
-        var income = BigInteger.ZERO
-        var expenses = BigInteger.ZERO
+    private inner class Totals(base: Totals? = null) {
+        val amounts: MutableMap<String, BigInteger> = base?.amounts?.toMutableMap()
+            ?: accountsById.mapValuesTo(mutableMapOf()) { it.value.opening.wide() }
+        var income: BigInteger = base?.income ?: BigInteger.ZERO
+        var expenses: BigInteger = base?.expenses ?: BigInteger.ZERO
 
-        fun applyEntry(entry: LedgerEntry) {
-            val amount = entry.amount.wide()
+        fun applyEntry(entry: LedgerEntry, reverse: Boolean = false) {
+            val amount = if (reverse) -entry.amount.wide() else entry.amount.wide()
             val source = entry.accountId
             val previous = amounts.getValue(source)
             when (entry.kind) {
@@ -103,13 +104,24 @@ class LedgerSnapshot(
             }
         }
 
-        for (entry in entriesById.values) {
-            if (entry.id == candidate?.id) continue
-            validate(entry, postingDay = null)
-            applyEntry(entry)
-        }
-        if (candidate != null) applyEntry(candidate)
+    }
 
+    // Each snapshot owns an immutable baseline. Repeated previews copy only account totals.
+    private val baseline by lazy {
+        Totals().also { totals ->
+            for (entry in entriesById.values) {
+                validate(entry, postingDay = null)
+                totals.applyEntry(entry)
+            }
+        }
+    }
+
+    private fun calculate(candidate: LedgerEntry?): LedgerSummary {
+        val totals = if (candidate == null) baseline else Totals(baseline).also { next ->
+            entriesById[candidate.id]?.let { next.applyEntry(it, reverse = true) }
+            next.applyEntry(candidate)
+        }
+        val amounts = totals.amounts
         var available = BigInteger.ZERO
         var savings = BigInteger.ZERO
         var archived = BigInteger.ZERO
@@ -123,8 +135,8 @@ class LedgerSnapshot(
         }
         return LedgerSummary(
             balances = amounts.mapValues { it.value.checkedBdt() },
-            income = income.checkedBdt(),
-            expenses = expenses.checkedBdt(),
+            income = totals.income.checkedBdt(),
+            expenses = totals.expenses.checkedBdt(),
             available = available.checkedBdt(),
             savings = savings.checkedBdt(),
             archived = archived.checkedBdt(),

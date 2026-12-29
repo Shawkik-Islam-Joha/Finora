@@ -141,7 +141,10 @@ class HomeDashboardTest {
     @Test fun chartProvidesDailyAmountsAndPreviewOpensAccountDetails() {
         render()
         scroll("home-bars")
+        val target = compose.onNodeWithTag("bar-" + today.toEpochDay())
+        target.performScrollTo().assertWidthIsAtLeast(androidx.compose.ui.unit.Dp(48f)).assertIsOff()
         tap("bar-" + today.toEpochDay())
+        target.assertIsOn()
         compose.onNodeWithTag("home-day-detail").assertTextContains("৳12.50", substring = true)
         scroll("home-account-cash")
         tap("home-account-cash")

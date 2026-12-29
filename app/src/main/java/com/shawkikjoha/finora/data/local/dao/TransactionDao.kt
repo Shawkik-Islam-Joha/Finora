@@ -21,8 +21,15 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun find(id: String): TransactionEntity?
 
-    @Query("SELECT * FROM transactions ORDER BY occurredAtMillis DESC, id DESC")
-    suspend fun all(): List<TransactionEntity>
+    @Query("SELECT * FROM transactions ORDER BY occurredAtMillis DESC, id DESC LIMIT :size")
+    suspend fun firstPage(size: Int): List<TransactionEntity>
+
+    @Query("""
+        SELECT * FROM transactions
+        WHERE occurredAtMillis <= :time AND (occurredAtMillis < :time OR id < :id)
+        ORDER BY occurredAtMillis DESC, id DESC LIMIT :size
+    """)
+    suspend fun nextPage(time: Long, id: String, size: Int): List<TransactionEntity>
 
     @Query("SELECT * FROM transactions ORDER BY occurredAtMillis DESC, id DESC")
     fun observeAll(): Flow<List<TransactionEntity>>

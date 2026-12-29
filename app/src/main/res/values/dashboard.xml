@@ -38,4 +38,5 @@
     <string name="home_save_error">Could not save your settings. Try again.</string>
     <string name="home_range">%1$s – %2$s</string>
     <string name="home_period_description">Balances and recent activity always include all dates.</string>
+    <string name="open_section">View all %1$s</string>
 </resources>

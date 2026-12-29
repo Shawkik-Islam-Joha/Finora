@@ -36,7 +36,16 @@ class RoomTransactionRepository(
                     val accounts = db.accounts().all().map { it.toModel() }
                     val categories = db.categories().initializedRows().map { it.toCategory() }
                         .sortedBy { it.name.lowercase() }
-                    val history = dao.all().map { it.toModel() }
+                    // Bound temporary entity allocations and keep all pages in this read transaction.
+                    val history = ArrayList<PostedTransaction>()
+                    val size = 512
+                    var page = dao.firstPage(size)
+                    while (true) {
+                        page.mapTo(history) { it.toModel() }
+                        if (page.size < size) break
+                        val cursor = page.last()
+                        page = dao.nextPage(cursor.occurredAtMillis, cursor.id, size)
+                    }
                     val overview = accounts.overview(
                         categories.map { LedgerCategory(it.id, it.kind, it.archived) },
                         history.map { it.entry },
