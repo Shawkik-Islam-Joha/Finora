@@ -67,7 +67,7 @@ internal class CashFlow {
         when (entry.kind) {
             TransactionKind.INCOME -> income += entry.amount
             TransactionKind.EXPENSE -> expenses += entry.amount
-            TransactionKind.TRANSFER -> Unit
+            TransactionKind.METAL_BUY, TransactionKind.METAL_SALE, TransactionKind.TRANSFER -> Unit
         }
     }
 }
@@ -99,7 +99,7 @@ internal class DashboardReport(
             .associateWith { Bdt.ZERO }.toMutableMap()
         for (posted in overview.history) {
             val entry = posted.entry
-            if (entry.kind == TransactionKind.TRANSFER) continue
+            if (entry.kind.principal || entry.kind == TransactionKind.TRANSFER) continue
             val date = Instant.ofEpochMilli(entry.occurredAtMillis).atZone(zone).toLocalDate()
             if (window.previous != null && date in window.previous) previous?.include(entry)
             if (window.dates != null && date !in window.dates) continue

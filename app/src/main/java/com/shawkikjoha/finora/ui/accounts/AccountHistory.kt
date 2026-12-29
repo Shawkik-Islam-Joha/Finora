@@ -50,6 +50,8 @@ internal class AccountHistory(data: FinanceOverview, val row: AccountBalance) {
             val entry = posted.entry
             val value = entry.amount.poisha.toBigInteger()
             when (entry.kind) {
+                TransactionKind.METAL_BUY -> balance -= value
+                TransactionKind.METAL_SALE -> balance += value
                 TransactionKind.INCOME -> {
                     earned += entry.amount
                     balance += value

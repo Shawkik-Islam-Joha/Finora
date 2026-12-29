@@ -19,7 +19,7 @@ import java.time.ZoneId
 import java.util.UUID
 
 @Composable
-private fun DepositField(label: String, value: String, numeric: Boolean = true, set: (String) -> Unit) {
+internal fun WealthField(label: String, value: String, numeric: Boolean = true, set: (String) -> Unit) {
     OutlinedTextField(value, { if (it.length <= 500) set(it) }, Modifier.fillMaxWidth().testTag(label),
         label = { Text(label) }, singleLine = numeric,
         keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text))
@@ -27,7 +27,7 @@ private fun DepositField(label: String, value: String, numeric: Boolean = true, 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Options(title: String, values: List<Pair<String, String>>, current: String?, choose: (String) -> Unit) {
+internal fun WealthOptions(title: String, values: List<Pair<String, String>>, current: String?, choose: (String) -> Unit) {
     Text(title, style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         values.forEach { (key, label) -> FilterChip(key == current, { choose(key) }, { Text(label) }) }
@@ -124,16 +124,16 @@ internal fun DepositForm(
                 if (reverse) Text("This removes the payment and any postings made by this entry. A linked pre-existing transfer stays in your ledger. Record the corrected entry afterward.")
                 else {
                     if (new) {
-                        DepositField("Institution", bank, false) { bank = it }
-                        if (!renew) Options("Deposit account", free.map { it.account.id to (it.account.name + " · " + it.balance.format()) }, account) {
+                        WealthField("Institution", bank, false) { bank = it }
+                        if (!renew) WealthOptions("Deposit account", free.map { it.account.id to (it.account.name + " · " + it.balance.format()) }, account) {
                             account = it; confirmed = false
                         }
-                        Options("Payment account", payments.map { it.account.id to it.account.name }, payment) { payment = it }
+                        WealthOptions("Payment account", payments.map { it.account.id to it.account.name }, payment) { payment = it }
                         if (renew) Text("Carry forward " + record!!.outstanding.format() + " without posting another transfer.")
                     }
                     TextButton({ picker = "start" }) { Text((if (new) "Start · " else "Date · ") + from) }
                     if (mode == "Close") Text("Return principal · " + record!!.outstanding.format())
-                    else if (!(renew && !dps)) DepositField(when {
+                    else if (!(renew && !dps)) WealthField(when {
                         new && dps -> "Monthly installment (BDT)"
                         new -> "Principal (BDT)"
                         mode == "Interest" -> "Gross interest received (BDT)"
@@ -141,29 +141,29 @@ internal fun DepositForm(
                     }, amount) { amount = it; confirmed = false }
                     if (new) {
                         if (dps) {
-                            DepositField("Term in months", term) { term = it }
-                            DepositField("Due day (1–31)", due) { due = it }
+                            WealthField("Term in months", term) { term = it }
+                            WealthField("Due day (1–31)", due) { due = it }
                         } else {
                             TextButton({ picker = "end" }) { Text("Maturity · " + LocalDate.ofEpochDay(end)) }
                             val periods = listOf("1" to "Monthly", "3" to "Quarterly", "6" to "Half-yearly", "12" to "Yearly")
-                            Options("Interest payout", listOf("0" to "At maturity") + periods, frequency.toString()) { frequency = it.toInt() }
-                            Options("Compounding", listOf("0" to "Simple") + periods, compounds.toString()) { compounds = it.toInt() }
+                            WealthOptions("Interest payout", listOf("0" to "At maturity") + periods, frequency.toString()) { frequency = it.toInt() }
+                            WealthOptions("Compounding", listOf("0" to "Simple") + periods, compounds.toString()) { compounds = it.toInt() }
                         }
-                        DepositField("Annual rate (%)", rate) { rate = it }
-                        DepositField("Gross maturity quote (optional)", quote) { quote = it }
-                        DepositField("Expected tax (BDT)", tax) { tax = it }
-                        DepositField("Expected fees (BDT)", fees) { fees = it }
-                        DepositField("Signed estimate adjustment", adjustment, false) { adjustment = it }
+                        WealthField("Annual rate (%)", rate) { rate = it }
+                        WealthField("Gross maturity quote (optional)", quote) { quote = it }
+                        WealthField("Expected tax (BDT)", tax) { tax = it }
+                        WealthField("Expected fees (BDT)", fees) { fees = it }
+                        WealthField("Signed estimate adjustment", adjustment, false) { adjustment = it }
                         FilterChip(auto, { auto = !auto }, { Text("Prefer renewal") })
-                        DepositField("Notes", notes, false) { notes = it }
+                        WealthField("Notes", notes, false) { notes = it }
                         if (terms != null) Text("Scheduled principal · " + terms.total.format() + " · " + terms.maturity)
                         if (dps && !renew) Text("After saving, reconcile historical installments from opening funds or link existing transfers.")
                     } else {
                         if (mode == "Payment") Text("Remaining · " + (old!!.total - record!!.paid).format() + ". Payments fill the earliest unpaid dates first.")
-                        DepositField("Actual fees or withholding (BDT)", fees) { fees = it }
+                        WealthField("Actual fees or withholding (BDT)", fees) { fees = it }
                     }
                     if (fundingNeeded) {
-                        Options("Funding", listOf("PAY" to "New transfer", "IMPORT" to "Opening balance", "LINK" to "Link transfer"), funding.name) {
+                        WealthOptions("Funding", listOf("PAY" to "New transfer", "IMPORT" to "Opening balance", "LINK" to "Link transfer"), funding.name) {
                             funding = DepositOperation.valueOf(it); confirmed = false
                         }
                         if (funding == DepositOperation.IMPORT) {
@@ -175,7 +175,7 @@ internal fun DepositForm(
                             TextButton({ funding = DepositOperation.LINK }) { Text("Matching transfer found · Link instead") }
                         if (funding == DepositOperation.LINK) {
                             if (matches.isEmpty()) Text("No matching transfer for these accounts and amount.")
-                            Options("Use original transfer date", matches.map { it.entry.id to
+                            WealthOptions("Use original transfer date", matches.map { it.entry.id to
                                 (day(it).toString() + " · " + it.entry.amount.format() + " · " + (it.description ?: it.entry.id.takeLast(6))) }, match) { match = it }
                         }
                     }

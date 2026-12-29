@@ -255,6 +255,6 @@ class RoomWealthRepositoryTest {
         assertEquals(Goal("g", "লক্ষ্য", Bdt(10000)), record.goal)
         assertEquals(Bdt(2501), record.saved)
         assertEquals(Bdt(5000), ledger.observeOverview().first().accounts.summary.savings)
-        assertEquals(4, db.openHelper.readableDatabase.version)
+        assertEquals(5, db.openHelper.readableDatabase.version)
     }
 }

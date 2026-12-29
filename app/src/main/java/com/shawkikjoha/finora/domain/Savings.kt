@@ -49,7 +49,7 @@ internal fun FinanceOverview.savingsReport(
         val destination = entry.destinationAccountId in ids
         if (source != destination && entry.occurredAtMillis < end) {
             val amount = entry.amount.poisha.toBigInteger()
-            val credit = destination || entry.kind == TransactionKind.INCOME
+            val credit = destination || entry.kind == TransactionKind.INCOME || entry.kind == TransactionKind.METAL_SALE
             if (entry.occurredAtMillis < start) opening += if (credit) amount else -amount
             else if (credit) incoming += amount else outgoing += amount
         }

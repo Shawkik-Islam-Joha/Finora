@@ -41,7 +41,7 @@ internal fun TransactionDetails(data: FinanceOverview, state: FinanceState, mode
     val ink = when (entry.kind) {
         TransactionKind.INCOME -> palette.income
         TransactionKind.EXPENSE -> palette.expense
-        TransactionKind.TRANSFER -> palette.transfer
+        TransactionKind.METAL_BUY, TransactionKind.METAL_SALE, TransactionKind.TRANSFER -> palette.transfer
     }.onSurfaceOf(colors.surfaceContainerLow)
     val formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
     fun stamp(millis: Long) = formatter.format(Instant.ofEpochMilli(millis))
@@ -64,7 +64,7 @@ internal fun TransactionDetails(data: FinanceOverview, state: FinanceState, mode
                             markedName(source.account.name, source.account.archived))
                         if (target != null) {
                             Detail(R.string.tx_to, markedName(target.account.name, target.account.archived))
-                        } else {
+                        } else if (!entry.kind.principal) {
                             Detail(R.string.tx_group, category?.let { markedName(it.name, it.archived) }
                                 ?: stringResource(R.string.tx_none))
                         }
@@ -73,7 +73,8 @@ internal fun TransactionDetails(data: FinanceOverview, state: FinanceState, mode
                 }
                 val error = if (state.loadFailed) R.string.tx_load_failed else state.error
                 error?.let { Text(stringResource(it), color = colors.error, modifier = Modifier.testTag("details-error")) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (entry.kind.principal) Text(stringResource(R.string.metal_manage))
+                else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button({ model.edit(false) }, enabled = enabled, modifier = Modifier.testTag("edit-tx")) {
                         Text(stringResource(R.string.edit_short))
                     }

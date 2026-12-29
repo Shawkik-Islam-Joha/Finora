@@ -67,7 +67,14 @@ class RoomTransactionRepository(
         dao.observeBetween(fromInclusive, toExclusive).toHistory()
 
     override suspend fun create(entry: LedgerEntry, description: String?): PostedTransaction =
+        post(entry, description, principal = false)
+
+    internal suspend fun postMetal(entry: LedgerEntry, description: String) =
+        post(entry, description, principal = true)
+
+    private suspend fun post(entry: LedgerEntry, description: String?, principal: Boolean) =
         write { localClock ->
+            require(entry.kind.principal == principal)
             val now = localClock.millis()
             if (entry.occurredAtMillis > now) throw LedgerViolation(LedgerError.FUTURE_POSTING)
             val posted = PostedTransaction(entry, description.normalized(), now, now)
@@ -84,6 +91,7 @@ class RoomTransactionRepository(
     ): PostedTransaction = write { localClock ->
         if (entry.id != original.entry.id) throw LedgerViolation(LedgerError.ENTRY_CHANGED)
         requireCurrent(original)
+        require(entry.kind == original.entry.kind || !entry.kind.principal)
         val memo = description.normalized()
         if (entry == original.entry && memo == original.description) return@write original
 

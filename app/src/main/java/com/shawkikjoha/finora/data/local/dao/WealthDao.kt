@@ -8,6 +8,29 @@ import com.shawkikjoha.finora.data.local.entity.*
 /** Low-level rows. Group financial commands with their links in a single Room transaction. */
 @Dao
 interface WealthDao {
+    @Insert suspend fun addMetal(row: MetalEntity)
+    @Insert suspend fun addPrice(row: MetalPriceEntity)
+    @androidx.room.Update suspend fun updateMetal(row: MetalEntity): Int
+    @androidx.room.Update suspend fun updateHolding(row: HoldingEntity): Int
+
+    @Query("SELECT * FROM metal_details")
+    suspend fun metals(): List<MetalEntity>
+
+    @Query("SELECT * FROM holdings WHERE id IN (SELECT holdingId FROM metal_details) ORDER BY name, id")
+    suspend fun metalHoldings(): List<HoldingEntity>
+
+    @Query("SELECT * FROM metal_prices WHERE asOfMillis <= :cutoff ORDER BY asOfMillis DESC, id DESC")
+    suspend fun metalPrices(cutoff: Long): List<MetalPriceEntity>
+
+    @Query("SELECT * FROM wealth_events WHERE kind = 'ASSET'")
+    suspend fun assetEvents(): List<WealthEventEntity>
+
+    @Query("DELETE FROM asset_movements WHERE eventId = :id")
+    suspend fun removeMovement(id: String): Int
+
+    @Query("DELETE FROM metal_prices WHERE id = :id")
+    suspend fun removePrice(id: String): Int
+
     @androidx.room.Update suspend fun updateGoal(row: GoalEntity): Int
 
     @Query("SELECT * FROM goals ORDER BY name, id")

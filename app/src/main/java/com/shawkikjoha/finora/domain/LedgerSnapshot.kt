@@ -61,6 +61,7 @@ class LedgerSnapshot(
         }
         if (destination != null) throw LedgerViolation(LedgerError.UNEXPECTED_DESTINATION)
         val id = entry.categoryId ?: return
+        if (entry.kind.principal) throw LedgerViolation(LedgerError.CATEGORY_KIND_MISMATCH)
         val category = categoriesById[id] ?: throw LedgerViolation(LedgerError.CATEGORY_MISSING)
         if (postingDay != null && category.archived) throw LedgerViolation(LedgerError.CATEGORY_ARCHIVED)
         val expected = if (entry.kind == TransactionKind.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
@@ -88,6 +89,8 @@ class LedgerSnapshot(
             val source = entry.accountId
             val previous = amounts.getValue(source)
             when (entry.kind) {
+                TransactionKind.METAL_BUY -> amounts[source] = previous - amount
+                TransactionKind.METAL_SALE -> amounts[source] = previous + amount
                 TransactionKind.INCOME -> {
                     amounts[source] = previous + amount
                     income += amount

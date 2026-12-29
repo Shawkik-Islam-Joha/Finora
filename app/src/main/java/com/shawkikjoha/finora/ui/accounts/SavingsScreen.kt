@@ -151,6 +151,8 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
                                         val label = when (entry.kind) {
                                             TransactionKind.INCOME -> stringResource(R.string.sv_income_account, from)
                                             TransactionKind.EXPENSE -> stringResource(R.string.sv_expense_account, from)
+                                            TransactionKind.METAL_BUY -> "Metal purchase · $from"
+                                            TransactionKind.METAL_SALE -> "Metal sale · $from"
                                             TransactionKind.TRANSFER -> "$from → $to"
                                         }
                                         Figure(label, entry.amount.poisha.toBigInteger(), true)

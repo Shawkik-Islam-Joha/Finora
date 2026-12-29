@@ -35,6 +35,7 @@ class RoomWealthRepository(
             val cutoff = instant.toEpochMilli()
             val day = instant.atZone(localClock.zone).toLocalDate().toEpochDay()
             Portfolio(db.ledger().readSnapshot(), dao.postedMovements(cutoff), dao.latestPrices(cutoff),
+                dao.metals(), dao.metalPrices(cutoff),
                 dao.loans().filter { it.startDay <= day }, dao.postedRepayments(cutoff))
         }
         return withContext(Dispatchers.Default) { snapshot.summarize() }
@@ -104,6 +105,8 @@ private class Portfolio(
     val ledger: LedgerSnapshot,
     val movements: List<AssetMovementEntity>,
     val prices: List<ValuationEntity>,
+    val metals: List<MetalEntity>,
+    val rates: List<MetalPriceEntity>,
     val loans: List<LoanEntity>,
     val repayments: List<RepaymentEntity>,
 ) {
@@ -116,12 +119,16 @@ private class Portfolio(
             val fees = Bdt(movement.feesMinor)
             positions[movement.holdingId] = when (movement.action) {
                 AssetAction.OPENING, AssetAction.PURCHASE, AssetAction.GIFT -> before.buy(units, amount, fees)
-                AssetAction.SALE, AssetAction.LOSS -> before.sell(units, amount, fees).remaining
+                AssetAction.SALE, AssetAction.LOSS, AssetAction.DAMAGE -> before.sell(units, amount, fees).remaining
             }
         }
         val quotes = prices.associate { it.holdingId to Bdt(it.unitPriceMinor) }
+        val details = metals.associateBy { it.holdingId }
+        val latest = rates.groupBy { it.metal to it.purity }
         val assets = positions.filterValues { it.units.signum() > 0 }.mapValues { (id, position) ->
-            quotes[id]?.let(position::value)
+            val metal = details[id]
+            if (metal == null) quotes[id]?.let(position::value)
+            else latest[metal.metal to metal.purity]?.firstOrNull()?.rate()?.value(position.units, resale = true)
         }
         val payments = repayments.groupBy { it.loanId }
         val obligations = loans.map { loan ->
