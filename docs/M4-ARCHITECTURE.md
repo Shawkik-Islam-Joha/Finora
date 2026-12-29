@@ -21,7 +21,7 @@ Room schema 2 adds tables to schema 1 via an explicit 1 → 2 auto-migration. No
 
 The existing ledger owns cash. Use one stable submission ID per wealth event and a unique link for each posted transaction. Existing links do not reissue cash. A transaction may fund only one event. Multiple components may belong to that event. A linked transaction may receive a memo correction, but changes to its financial fields or deletion require the owning feature to reverse the event atomically. Foreign keys restrict parent deletion. Preserve history through archival.
 
-M4.1 enables allocation and transfer-backed allocation as the first end-to-end write path. Later segments supply the remaining feature commands. M4.5 introduces separate metal principal kinds. Loan principal remains pending. Never encode principal as a fake expense or income.
+M4.1 enables allocation and transfer-backed allocation as the first end-to-end write path. Later segments supply the remaining feature commands. M4.5 and M4.6 introduce separate metal and investment principal kinds. Loan principal remains pending. Never encode principal as a fake expense or income.
 
 ## Precision and time
 
@@ -41,9 +41,9 @@ M4.1 enables allocation and transfer-backed allocation as the first end-to-end w
 
 ## Verification
 
-The CI upgrade probe uses disposable installations of the exact v0.2.0 and v0.3.0 releases. It compares every stored ledger field across replacement, verifies schema 5, changes one poisha and reopens the app. The v0.3.0 fixture additionally checks the dashboard order, hidden sections, reporting period and recent count. API 35 also launches the optimized upgrade in both themes.
+The CI upgrade probe uses disposable installations of the exact v0.2.0 and v0.3.0 releases. It compares every stored ledger field across replacement, verifies schema 6, changes one poisha and reopens the app. The v0.3.0 fixture additionally checks the dashboard order, hidden sections, reporting period and recent count. API 35 also launches the optimized upgrade in both themes.
 
-Use isolated test data on development builds. Schema 5 has no downgrade path to v0.3.0. Do not install a development build over a personal ledger.
+Use isolated test data on development builds. Schema 6 has no downgrade path to v0.3.0. Do not install a development build over a personal ledger.
 
 ## M4.2 savings management
 
@@ -95,3 +95,28 @@ Opening balances and gifts establish basis without cash. A purchase debits purch
 A loss or damage entry writes off the affected net weight without proceeds. Each disposal uses proportional remaining basis rounded half-even, consuming any residual on the final disposal. Realized change equals net proceeds less disposed basis. Unrealized change compares remaining resale value to remaining basis.
 
 Edit the name and notes directly. Correct financial details by reversing newest movements first and entering the replacement. Removing the initial entry removes the position from the list. Shared prices and consumed submission IDs remain. The repository checks the original record and commits the movement, ledger leg and link together. A failed cash or reservation check rolls the entire operation back.
+
+## M4.6 Other assets and investments
+
+Open **More → Assets and investments**. Choose property, vehicle, electronics, business asset, collectible, shares, mutual fund, bond or custom. Give each holding a name and unit label. Enter an ownership percentage above zero and at most 100. Keep positions with different ownership percentages separate.
+
+### Quantities and valuation
+
+- Enter the quantity of the underlying asset. A quarter interest in one property uses quantity 1 and ownership 25%. The personal cost, fees, actual sale proceeds and dividends already represent your share. Never multiply these amounts by ownership again.
+- A manual total represents 100% of all units held on the valuation date. A unit price represents 100% of one unit. Divide the total by the quantity at valuation, then scale by current units and ownership. Keep the ratio exact through the final half-even rounding to poisha. A later quantity change retains that implied unit price until the next valuation.
+- Straight-line and declining-balance valuations start with a full total on the selected date. Count complete calendar months from that date, clamping anniversaries to month end. Straight-line deducts the annual percentage of the starting value pro rata and stops at zero. Declining balance compounds annually and prorates the remaining complete months against the last anniversary value. At 20% annually, ৳100,000 falls to ৳60,000 or ৳64,000 respectively after two years.
+- A zero quote is valid. An unpriced open holding leaves the wealth total incomplete. A fully disposed holding contributes zero and retains history. Live feeds and portfolio analytics are outside M4.6.
+
+### Cash, basis and corrections
+
+Opening and gift entries establish basis without moving cash. Purchases add personal cost and fees to pooled basis and debit the selected account once. Average cost is remaining basis divided by units. The displayed average is rounded to eight decimal places and is never used for disposal math.
+
+A sale credits net proceeds. A write-off has no proceeds. Remove basis in proportion to units disposed, rounding half-even and assigning all remaining poisha on final disposal. Realized gain equals net proceeds less removed basis. Unrealized change equals the attributable current value less remaining basis. Dividends are posted once as income when received and shown separately. The principal kinds `ASSET_BUY` and `ASSET_SALE` affect balances and savings movements while remaining outside income, expenses and transfer turnover.
+
+For example, buy ten shares for a personal total of ৳100 including fees. With 50% ownership and a whole-unit price of ৳30, selling four for personal net proceeds of ৳50 removes ৳40 of basis. The six remaining shares have ৳60 basis and ৳90 attributable value. Realized gain is ৳10 and unrealized change is ৳30. A ৳3 dividend adds ৳3 to cash and income.
+
+Append entries in date order through today. Same-day entries use increasing millisecond timestamps. Edit the name or unit label directly. To correct financial inputs, reverse from the latest entry, review the cash impact and re-enter. Reversing the opening acquisition removes the position. Event IDs remain reserved against duplicate retries.
+
+### Storage
+
+Room auto-migration 5 → 6 adds `investment_entries` with restricted references to holdings and wealth events and an index by holding, day and event. Existing tables and stored enum names remain intact. Movement quantities, acquisition costs and fees remain in `asset_movements`. The new table stores ownership, method, civil day, notes, valuation or dividend amount and depreciation rate. Each generated cash posting has one wealth link. The shared wealth summary uses the investment projection once per holding and preserves the earlier metals and legacy valuation paths.

@@ -22,7 +22,7 @@ class RoomMetalRepository(private val db: FinoraDatabase, private val clock: Clo
         .conflate().map { db.withTransaction { records() } }.flowOn(Dispatchers.Default)
 
     private suspend fun records(): List<MetalRecord> {
-        val all = dao.postedMovements(Long.MAX_VALUE).groupBy { it.holdingId }
+        val all = dao.nonInvestmentMovements(Long.MAX_VALUE).groupBy { it.holdingId }
         val events = dao.metalEvents().associateBy { it.id }
         val details = dao.metals().associateBy { it.holdingId }
         val prices = dao.metalPrices(time.millis()).map { it.rate() }.groupBy { it.metal to it.purity }

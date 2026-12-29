@@ -130,9 +130,11 @@ interface WealthDao {
 
     @Query("""
         SELECT m.* FROM asset_movements m JOIN wealth_events e ON m.eventId = e.id
-        WHERE e.occurredAtMillis <= :cutoff ORDER BY e.occurredAtMillis, e.id
+        WHERE e.occurredAtMillis <= :cutoff
+          AND NOT EXISTS (SELECT 1 FROM investment_entries i WHERE i.eventId = m.eventId)
+        ORDER BY e.occurredAtMillis, e.id
     """)
-    suspend fun postedMovements(cutoff: Long): List<AssetMovementEntity>
+    suspend fun nonInvestmentMovements(cutoff: Long): List<AssetMovementEntity>
 
     @Query("""
         SELECT v.* FROM holdings h JOIN valuations v ON v.id = (

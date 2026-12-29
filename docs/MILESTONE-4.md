@@ -2,7 +2,7 @@
 
 **Target v0.4.0 (version code 4)** · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md)
 
-**Status — M4.1 through M4.5 implemented and verified on the development branch.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
+**Status — M4.1 through M4.5 verified. M4.6 implemented on the development branch and under verification.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
 
 ## Progress
 
@@ -95,6 +95,8 @@ See [metal accounting and corrections](M4-ARCHITECTURE.md#m45-gold-and-precious-
 
 <a id="m46"></a>
 ## M4.6 — Other assets and investments
+
+See [investment accounting and corrections](M4-ARCHITECTURE.md#m46-other-assets-and-investments). Open **More → Assets and investments**.
 
 Track property, vehicles, electronics, business assets, collectibles, shares, mutual funds, bonds and custom assets. Record ownership share, quantity, acquisition method, cost, fees and valuation history. Support manual values, unit prices, straight-line or declining-balance depreciation, dividends, average acquisition cost and partial disposal.
 

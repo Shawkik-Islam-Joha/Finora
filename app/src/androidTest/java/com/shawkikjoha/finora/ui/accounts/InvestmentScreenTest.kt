@@ -31,6 +31,7 @@ class InvestmentScreenTest {
             compose.onNodeWithTag(tag).performScrollTo().performTextReplacement(value)
         }
         fun save() {
+            compose.waitUntil(15000) { compose.onAllNodes(hasTestTag("save-investment") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("save-investment").assertIsEnabled().performClick()
             compose.waitUntil(15000) { compose.onAllNodesWithTag("save-investment").fetchSemanticsNodes().isEmpty() }
         }

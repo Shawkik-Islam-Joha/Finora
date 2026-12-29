@@ -32,7 +32,7 @@ class RoomInvestmentTest {
                 try { block(); fail("Expected rejection") } catch (_: IllegalArgumentException) { }
             }
             RoomAccountRepository(db).save(Account("s", "Savings", AccountType.SAVINGS, today, Bdt(20000)))
-            db.wealth().addGoal(GoalEntity("goal", "Travel", 10000))
+            db.wealth().addGoal(GoalEntity("goal", "Travel", 20000))
             wealth.allocate(SavingsAllocation("reserve", "goal", "s", Bdt(10000)))
             reject { repo.save(info, buy.copy(id = "bad", fees = Bdt(101))) }
             assertNull(db.wealth().event("bad"))
@@ -66,7 +66,15 @@ class RoomInvestmentTest {
             assertEquals(Bdt(1000), saved().realized)
             assertEquals(Bdt(3000), saved().unrealized)
             assertEquals(Bdt(300), saved().dividends)
-            repeat(4) { reopened.reverse(saved()) }
+            reopened.reverse(saved())
+            val savings = RoomWealthRepository(db)
+            savings.allocate(SavingsAllocation("extra", "goal", "s", Bdt(1)))
+            reject { reopened.reverse(saved()) }
+            assertEquals(Bdt(15000), savings.summary().funds)
+            assertTrue(db.wealth().linked("sell"))
+            assertEquals(Bdt(6000), saved().position.basis)
+            savings.allocate(SavingsAllocation("release", "goal", "s", Bdt(-1)))
+            repeat(3) { reopened.reverse(saved()) }
             assertTrue(reopened.observe().first().isEmpty())
             assertTrue(RoomTransactionRepository(db).observeAll().first().isEmpty())
             assertEquals(Bdt(20000), RoomWealthRepository(db).summary().netWorth)

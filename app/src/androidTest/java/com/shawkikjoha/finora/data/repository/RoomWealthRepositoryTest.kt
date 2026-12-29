@@ -229,11 +229,11 @@ class RoomWealthRepositoryTest {
         assertTrue(ledger.observeAll().first().isEmpty())
     }
 
-    @Test fun upgradePopulatedSchemaTwoKeepsGoalAndReservation() = runBlocking {
+    private fun openPriorSchema(version: Int, populate: (android.database.sqlite.SQLiteDatabase) -> Unit) {
         db.close()
         context.deleteDatabase(name)
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
-        val path = "com.shawkikjoha.finora.data.local.database.FinoraDatabase/2.json"
+        val path = "com.shawkikjoha.finora.data.local.database.FinoraDatabase/$version.json"
         val schema = assets.open(path).bufferedReader().use { org.json.JSONObject(it.readText()) }
         val tables = schema.getJSONObject("database").getJSONArray("entities")
         context.openOrCreateDatabase(name, 0, null).use { raw ->
@@ -244,13 +244,39 @@ class RoomWealthRepositoryTest {
                 val indices = table.optJSONArray("indices") ?: continue
                 for (index in 0 until indices.length()) create(indices.getJSONObject(index).getString("createSql"))
             }
+            populate(raw)
+            raw.version = version
+        }
+        db = FinoraDatabase.open(context, name)
+    }
+
+    @Test fun upgradePopulatedSchemaFivePreservesMetalsAndSeparatesNewInvestments() = runBlocking {
+        openPriorSchema(5) { raw ->
+            raw.execSQL("INSERT INTO holdings VALUES ('gold','Ring','METAL','GRAM')")
+            raw.execSQL("INSERT INTO metal_details VALUES ('gold','gold','Ring','22','2','0','BHORI',0,'সোনা')")
+            raw.execSQL("INSERT INTO wealth_events VALUES ('gold','ASSET',100)")
+            raw.execSQL("INSERT INTO asset_movements VALUES ('gold','gold','OPENING','23.328',123,0)")
+            raw.execSQL("INSERT INTO metal_prices VALUES ('p','gold','22',100,'BHORI',15000000,'0')")
+        }
+        val repo = RoomInvestmentRepository(db)
+        assertTrue(repo.observe().first().isEmpty())
+        assertEquals(Bdt(30000000), wealth.summary().pricedAssets)
+        val day = LocalDate.now().minusDays(1)
+        val info = AssetInfo("Fund", AssetClass.FUND, "units", 100.toBigDecimal())
+        repo.save(info, InvestmentEntry("fund", day, InvestmentAction.GIFT, 2.toBigDecimal()))
+        repo.save(info, InvestmentEntry("price", day, InvestmentAction.UNIT, amount = Bdt(101)), repo.observe().first().single())
+        assertEquals(Bdt(30000202), wealth.summary().netWorth)
+        assertEquals("সোনা", RoomMetalRepository(db).observe().first().single().lot.notes)
+        db.openHelper.readableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+    }
+
+    @Test fun upgradePopulatedSchemaTwoKeepsGoalAndReservation() = runBlocking {
+        openPriorSchema(2) { raw ->
             raw.execSQL("INSERT INTO accounts (id,name,type,openedOnEpochDay,openingBalanceMinor,currencyCode,isArchived) VALUES ('s','Savings','SAVINGS',1,5000,'BDT',0)")
             raw.execSQL("INSERT INTO goals (id,name,targetMinor,archived) VALUES ('g','লক্ষ্য',10000,0)")
             raw.execSQL("INSERT INTO wealth_events VALUES ('event','ALLOCATION',100)")
             raw.execSQL("INSERT INTO goal_allocations (eventId,goalId,accountId,deltaMinor) VALUES ('event','g','s',2501)")
-            raw.version = 2
         }
-        db = FinoraDatabase.open(context, name)
         val record = RoomGoalRepository(db).observe().first().single()
         assertEquals(Goal("g", "লক্ষ্য", Bdt(10000)), record.goal)
         assertEquals(Bdt(2501), record.saved)

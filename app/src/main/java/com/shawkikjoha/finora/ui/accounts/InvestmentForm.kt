@@ -16,6 +16,8 @@ import com.shawkikjoha.finora.ui.accounts.AssetMode.*
 import com.shawkikjoha.finora.ui.components.DayPicker
 import java.math.BigDecimal
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 @Composable
@@ -65,15 +67,17 @@ internal fun InvestmentForm(
     val entry = if (choices.isEmpty()) null else runCatching {
         InvestmentEntry(id, date, action, units!!, money!!, charges!!, annual!!, account.takeIf { action.posts }, notes.trim())
     }.getOrNull()
-    val preview = remember(old, info, entry, mode) {
-        runCatching {
-            when {
-                mode == EDIT || mode == REVERSE && old!!.entries.size == 1 -> null
-                mode == REVERSE -> Investment(info!!, old!!.entries.dropLast(1), LocalDate.now())
-                else -> Investment(info!!, old?.entries.orEmpty() + entry!!, LocalDate.now())
+    val calculation by key(old, info, entry, mode) {
+        produceState<Result<Investment>?>(null) {
+            if (info != null && (entry != null || mode == REVERSE && old!!.entries.size > 1)) {
+                val history = if (mode == REVERSE) old!!.entries.dropLast(1) else old?.entries.orEmpty() + entry!!
+                value = withContext(Dispatchers.Default) {
+                    runCatching { Investment(info, history, LocalDate.now()) }
+                }
             }
-        }.getOrNull()
+        }
     }
+    val preview = calculation?.getOrNull()
     val source = data.accounts.rows.find { it.account.id == if (mode == REVERSE) last?.account else account }
     val delta = if (mode == REVERSE) Bdt.ZERO - last!!.cash else entry?.cash ?: Bdt.ZERO
     val balance = source?.let { runCatching { it.balance + delta }.getOrNull() }
@@ -90,8 +94,10 @@ internal fun InvestmentForm(
         action.posts && accounts.none { it.account.id == account } -> "Select an active cash, bank, wallet or savings account."
         action.posts && source != null && date < source.account.openedOn -> "The account was not open on that date."
         action.depreciates && (annual == null || annual > BigDecimal(100)) -> "Annual depreciation must be between 0 and 100%."
-        choices.isNotEmpty() && entry == null -> "Check amounts and fees. Use up to two decimal places. Sale proceeds must exceed fees."
-        choices.isNotEmpty() && preview == null -> "The resulting position exceeds the supported range."
+        action == SALE && money != null && charges != null && money <= charges -> "Sale proceeds must exceed fees."
+        choices.isNotEmpty() && entry == null -> "Check the amount and fees. Use up to two decimal places."
+        calculation?.isFailure == true -> "The resulting position exceeds the supported range."
+        (choices.isNotEmpty() || mode == REVERSE && old!!.entries.size > 1) && preview == null -> "Calculating…"
         delta != Bdt.ZERO && balance == null -> "Check the account balance."
         delta < Bdt.ZERO && held.signum() > 0 && balance!!.poisha.toBigInteger() < held ->
             "Release or move reserved savings first."
@@ -117,7 +123,10 @@ internal fun InvestmentForm(
                     OutlinedButton({ picker = true }) { Text("Date · $date") }
                     if (mode == SELL) FilterChip(full, { full = !full }, { Text("All remaining · ${old!!.position.units.plain()}") })
                     if (!full && (action.acquisition || action.disposal)) WealthField("Quantity", quantity) { quantity = it }
-                    if (action.valuation) Text("Enter the value at 100% ownership. Your $share% share applies once.")
+                    if (action.valuation) {
+                        Text("Enter the value at 100% ownership. Your $share% share applies once.")
+                        if (action != UNIT) Text("Total for ${old!!.position.units.plain()} $unit on the selected date.")
+                    }
                     else if (action != LOSS) Text("Enter your actual amounts after splitting ownership.")
                     if (action != LOSS) WealthField(when (action) {
                         SALE -> "Your gross proceeds (৳)"
