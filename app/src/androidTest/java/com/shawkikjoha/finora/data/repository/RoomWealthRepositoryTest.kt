@@ -283,4 +283,47 @@ class RoomWealthRepositoryTest {
         assertEquals(Bdt(5000), ledger.observeOverview().first().accounts.summary.savings)
         assertEquals(7, db.openHelper.readableDatabase.version)
     }
+
+    @Test fun upgradePopulatedSchemaSixKeepsOriginalDebtAndLegacyPayment() = runBlocking {
+        openPriorSchema(6) { raw ->
+            raw.execSQL("INSERT INTO counterparties VALUES ('p','রহিম')")
+            raw.execSQL("INSERT INTO loans (id,counterpartyId,direction,principalMinor,startDay,annualPercent) VALUES ('l','p','LENT',500000,1,'0')")
+            raw.execSQL("INSERT INTO wealth_events VALUES ('old','LOAN',172800000)")
+            raw.execSQL("INSERT INTO repayments (eventId,loanId,principalMinor,interestMinor,feeMinor) VALUES ('old','l',200000,10000,0)")
+        }
+        val debts = RoomDebtRepository(db)
+        val old = debts.observe().first().single()
+        assertEquals("রহিম", old.terms.party)
+        assertEquals(Bdt(300000), old.remaining)
+        assertFalse(old.managed)
+        assertEquals(Bdt(300000), wealth.summary().receivables)
+        assertTrue(ledger.observeAll().first().isEmpty())
+        debts.pay(old, DebtPayment("loss", LocalDate.now(), old.remaining, note = "Forgiven", writeOff = true))
+        assertEquals(Bdt.ZERO, wealth.summary().receivables)
+        debts.reverse(debts.observe().first().single())
+        assertEquals(old, debts.observe().first().single())
+        db.openHelper.readableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+    }
+
+    @Test fun correctingACollectionChecksOnlyFinalCoverageAndRollsBackOnConflict() = runBlocking {
+        val repo = RoomDebtRepository(db)
+        val today = LocalDate.now()
+        val amount = Bdt(5000)
+        repo.open(DebtTerms("personal", "Sam", LoanDirection.LENT, amount, amount, today, null, "s", false))
+        suspend fun debt() = repo.observe().first().single()
+        val payment = DebtPayment("receipt", today, Bdt(1000), account = "s")
+        repo.pay(debt(), payment)
+        wealth.allocate(command.copy(delta = Bdt(3000)))
+        repo.correct(debt(), payment.copy(id = "higher", principal = Bdt(1001)))
+        val before = debt()
+        val saved = ledger.observeOverview().first()
+        reject(LedgerError.RESERVED) {
+            repo.correct(before, payment.copy(id = "lower", principal = Bdt(999)))
+        }
+        reject(LedgerError.RESERVED) { repo.reverse(before) }
+        assertEquals(before, debt())
+        assertEquals(saved.history, ledger.observeOverview().first().history)
+        assertNull(db.wealth().event("lower"))
+        assertEquals(Bdt(3000), wealth.reserved("s"))
+    }
 }

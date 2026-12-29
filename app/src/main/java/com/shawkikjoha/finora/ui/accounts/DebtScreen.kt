@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.catch
 
 internal enum class DebtMode(val label: String) {
     NEW("New record"), PAY("Record payment"), NEXT("Pay installment"), SETTLE("Settle early"),
-    WRITE_OFF("Write off"), NOTES("Edit notes"), REVERSE("Reverse last entry"), ARCHIVE("Archive"), RESTORE("Restore")
+    EDIT("Edit last payment"), WRITE_OFF("Write off"), NOTES("Edit notes"), REVERSE("Reverse last entry"), ARCHIVE("Archive"), RESTORE("Restore")
 }
 
 internal val LoanDirection.title get() = if (this == LENT) "Owed to me" else "I owe"
@@ -215,6 +215,9 @@ private fun DebtActions(row: Debt, open: (DebtMode) -> Unit) {
             } else Button({ open(DebtMode.ARCHIVE) }) { Text("Archive") }
             TextButton({ open(DebtMode.NOTES) }) { Text("Edit notes") }
             val last = row.history.lastOrNull()
+            if (last?.account != null) {
+                TextButton({ open(DebtMode.EDIT) }) { Text(DebtMode.EDIT.label) }
+            }
             if (last?.writeOff == true || last?.account != null || last == null && row.managed) {
                 TextButton({ open(DebtMode.REVERSE) }) { Text(if (last == null) "Remove record" else "Reverse last entry") }
             }

@@ -21,7 +21,7 @@ Room schema 2 adds tables to schema 1 via an explicit 1 → 2 auto-migration. No
 
 The existing ledger owns cash. Use one stable submission ID per wealth event and a unique link for each posted transaction. Existing links do not reissue cash. A transaction may fund only one event. Multiple components may belong to that event. A linked transaction may receive a memo correction, but changes to its financial fields or deletion require the owning feature to reverse the event atomically. Foreign keys restrict parent deletion. Preserve history through archival.
 
-M4.1 enables allocation and transfer-backed allocation as the first end-to-end write path. Later segments supply the remaining feature commands. M4.5 and M4.6 introduce separate metal and investment principal kinds. Loan principal remains pending. Never encode principal as a fake expense or income.
+M4.1 enables allocation and transfer-backed allocation as the first end-to-end write path. Later segments supply the remaining feature commands. M4.5 and M4.6 introduce separate metal and investment principal kinds. M4.7 adds separate loan principal kinds. Never encode principal as a fake expense or income.
 
 ## Precision and time
 
@@ -41,9 +41,9 @@ M4.1 enables allocation and transfer-backed allocation as the first end-to-end w
 
 ## Verification
 
-The CI upgrade probe uses disposable installations of the exact v0.2.0 and v0.3.0 releases. It compares every stored ledger field across replacement, verifies schema 6, changes one poisha and reopens the app. The v0.3.0 fixture additionally checks the dashboard order, hidden sections, reporting period and recent count. API 35 also launches the optimized upgrade in both themes.
+The CI upgrade probe uses disposable installations of the exact v0.2.0 and v0.3.0 releases. It compares every stored ledger field across replacement, verifies schema 7, changes one poisha and reopens the app. The v0.3.0 fixture additionally checks the dashboard order, hidden sections, reporting period and recent count. API 35 also launches the optimized upgrade in both themes.
 
-Use isolated test data on development builds. Schema 6 has no downgrade path to v0.3.0. Do not install a development build over a personal ledger.
+Use isolated test data on development builds. Schema 7 has no downgrade path to v0.3.0. Do not install a development build over a personal ledger.
 
 ## M4.2 savings management
 
@@ -120,3 +120,14 @@ Append entries in date order through today. Same-day entries use increasing mill
 ### Storage
 
 Room auto-migration 5 → 6 adds `investment_entries` with restricted references to holdings and wealth events and an index by holding, day and event. Existing tables and stored enum names remain intact. Movement quantities, acquisition costs and fees remain in `asset_movements`. The new table stores ownership, method, civil day, notes, valuation or dividend amount and depreciation rate. Each generated cash posting has one wealth link. The shared wealth summary uses the investment projection once per holding and preserves the earlier metals and legacy valuation paths.
+
+## M4.7 Debt, loans and personal lending
+
+Open **More → Debt and loans**. Choose **Owed to me** for lending or **I owe** for borrowing. Each name groups records in both directions while preserving the two gross balances. Counterparties are labels for the underlying loans. Only the loans contribute to wealth.
+
+- Choose **Existing balance** to record original and outstanding principal without moving cash. **Lend today** and **Borrow today** post the opening principal once. Loan principal changes an account and the corresponding obligation together. It is excluded from income, spending and transfer turnover.
+- Interest collected is income. Interest paid and fees paid are expenses. Principal and each nonzero charge have their own linked Activity entry. A write-off requires a reason and reduces outstanding principal without a cash posting. Archive only settled obligations.
+- Interest-free, flat and reducing schedules use equal principal, distributing leftover poisha to the earliest installments. Flat interest uses opening principal. Reducing interest uses each projected opening balance. Divide the nominal annual percentage by the number of periods per year and round each charge half-even. The lender schedule option accepts one date, principal, interest and fee per line. Dates must increase and principal must reconcile to the opening balance.
+- Scheduled charges are estimates. No automatic payments post. Principal covers the oldest installments first. Record actual charges separately. An early settlement clears remaining projections.
+- Edit the latest payment directly, including the account and split. A principal change converts an installment payment to a custom payment. To correct older entries, reverse in newest-first order. The database checks the original record and final account balances, including savings reservations. Failed changes roll back the entire operation. Submission IDs remain consumed after reversal.
+- Room schema 7 adds terms, installment dates and receipts. Pre-existing loan balances and repayment rows are retained without inventing historical cash movements. Legacy rows without ownership metadata cannot be reversed through the new controls.

@@ -28,31 +28,35 @@ internal fun DebtForm(
 ) {
     val today = LocalDate.now()
     val new = mode == NEW
-    val paying = mode in listOf(PAY, SETTLE, NEXT, WRITE_OFF)
+    val editing = mode == EDIT
+    val paying = mode in listOf(EDIT, PAY, SETTLE, NEXT, WRITE_OFF)
     val writeOff = mode == WRITE_OFF
     val next = old?.next?.takeIf { mode == NEXT }
     val last = old?.history?.lastOrNull()
+    val prior = if (editing) old!!.history.dropLast(1).lastOrNull() else last
+    val corrected = last?.takeIf { editing }
     val initial = rememberSaveable { last?.id.orEmpty() }
     val id = rememberSaveable { UUID.randomUUID().toString() }
     val active = data.accounts.rows.filter { !it.account.archived && it.account.type != AccountType.DEPOSIT }
-    var account by rememberSaveable { mutableStateOf(old?.terms?.account ?: active.singleOrNull()?.account?.id) }
+    var account by rememberSaveable { mutableStateOf(corrected?.account ?: old?.terms?.account ?: active.singleOrNull()?.account?.id) }
     var party by rememberSaveable { mutableStateOf("") }
-    var notes by rememberSaveable { mutableStateOf(if (mode == NOTES) old!!.terms.notes else "") }
+    var notes by rememberSaveable { mutableStateOf(if (mode == NOTES) old!!.terms.notes else corrected?.note.orEmpty()) }
     var funded by rememberSaveable { mutableStateOf(false) }
     var principal by rememberSaveable { mutableStateOf(when (mode) {
+        EDIT -> corrected?.principal?.decimal().orEmpty()
         NEXT -> next?.left?.decimal().orEmpty()
         SETTLE, WRITE_OFF -> old!!.remaining.decimal()
         else -> ""
     }) }
     var outstanding by rememberSaveable { mutableStateOf("") }
-    var interest by rememberSaveable { mutableStateOf(next?.interest?.decimal().orEmpty()) }
-    var fee by rememberSaveable { mutableStateOf(next?.fee?.decimal().orEmpty()) }
+    var interest by rememberSaveable { mutableStateOf((corrected?.interest ?: next?.interest)?.decimal().orEmpty()) }
+    var fee by rememberSaveable { mutableStateOf((corrected?.fee ?: next?.fee)?.decimal().orEmpty()) }
     var method by rememberSaveable { mutableStateOf(LoanMethod.PERSONAL) }
     var frequency by rememberSaveable { mutableStateOf(LoanFrequency.MONTHLY) }
     var count by rememberSaveable { mutableStateOf("12") }
     var rate by rememberSaveable { mutableStateOf("") }
     var manual by rememberSaveable { mutableStateOf("") }
-    var date by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
+    var date by rememberSaveable { mutableLongStateOf((corrected?.day ?: today).toEpochDay()) }
     var dueDay by rememberSaveable { mutableLongStateOf(today.plusMonths(1).toEpochDay()) }
     var dueSet by rememberSaveable { mutableStateOf(false) }
     var picker by rememberSaveable { mutableStateOf<String?>(null) }
@@ -84,7 +88,7 @@ internal fun DebtForm(
     }.getOrNull()
     val payment = if (!paying) null else runCatching {
         DebtPayment(id, day, amount!!, if (writeOff) Bdt.ZERO else interest.optionalMoney()!!,
-            fees!!, account.takeUnless { writeOff }, notes.trim(), writeOff, next?.number)
+            fees!!, account.takeUnless { writeOff }, notes.trim(), writeOff, next?.number ?: corrected?.takeIf { amount == it.principal }?.installment)
     }.getOrNull()
     val reverse = mode == REVERSE
     val sourceId = if (reverse) last?.account ?: old?.terms?.account else account
@@ -96,16 +100,27 @@ internal fun DebtForm(
         reverse -> Bdt.ZERO - (last?.cash(direction) ?: old!!.terms.cash)
         else -> Bdt.ZERO
     }
-    val after = if (source == null || delta == null) null else runCatching { source.balance + delta }.getOrNull()
+    val previousAccount = corrected?.account?.let { id -> data.accounts.rows.find { it.account.id == id } }
+    val undo = corrected?.cash(direction) ?: Bdt.ZERO
+    val same = previousAccount?.account?.id == sourceId
+    val restored = if (previousAccount == null || same) null else runCatching { previousAccount.balance - undo }.getOrNull()
+    val after = if (source == null || delta == null) null else runCatching {
+        val value = source.balance.poisha.toBigInteger() + delta.poisha.toBigInteger() -
+            (if (same) undo.poisha.toBigInteger() else java.math.BigInteger.ZERO)
+        check(value.bitLength() <= 63)
+        Bdt(value.toLong())
+    }.getOrNull()
     val remaining = when {
         new -> terms?.opening
         reverse && last == null -> Bdt.ZERO
         reverse -> old!!.remaining + last!!.principal
-        paying && payment != null -> old!!.remaining - payment.principal
+        paying && payment != null -> old!!.remaining + (corrected?.principal ?: Bdt.ZERO) - payment.principal
         else -> old?.remaining
     }
     val held = data.reservations.filter { it.accountId == sourceId }.sumOf { it.amount.poisha.toBigInteger() }
     val problem = when {
+        editing && corrected?.account == null -> "Reopen the record to refresh this payment."
+        editing && previousAccount != null && !same && restored == null -> "Check the original account balance."
         initial != last?.id.orEmpty() -> "The history changed. Reopen this record."
         new && party.trim().length !in 1..80 -> "Enter a person or institution, up to 80 characters."
         (new || paying) && day > today -> "Select today or an earlier date."
@@ -116,7 +131,7 @@ internal fun DebtForm(
         needsAccount && source != null && day < source.account.openedOn -> "This account was not open on that date."
         new && terms == null && manualPlan -> "Use increasing dates after issue. Principal amounts must sum to the opening balance."
         new && terms == null -> "Check the first due date, term, rate and fees. Installments must start after issue."
-        paying && day < (last?.day ?: old!!.terms.issue) -> "Choose a date on or after the most recent entry."
+        paying && day < (prior?.day ?: old!!.terms.issue) -> "Choose a date on or after the most recent entry."
         writeOff && notes.isBlank() -> "Give a reason for this write-off."
         paying && payment == null -> "Enter a positive total with nonnegative amounts and up to two decimal places."
         paying && remaining!! < Bdt.ZERO -> "Principal exceeds the outstanding balance."
@@ -187,7 +202,10 @@ internal fun DebtForm(
                     else "Reverse the entry from ${last.day}? Principal ${last.principal.format()}, interest ${last.interest.format()}, fees ${last.fee.format()}.")
                 if (mode == ARCHIVE || mode == RESTORE) Text("${mode.label} ${old!!.terms.party}? History stays available.")
                 if (remaining != null && remaining >= Bdt.ZERO) Text("Remaining principal · ${remaining.format()}")
-                if (delta == Bdt.ZERO) Text("No net cash change")
+                if (restored != null && previousAccount != null) {
+                    Text("${previousAccount.account.name} · ${previousAccount.balance.format()} → ${restored.format()}")
+                }
+                if (!editing && delta == Bdt.ZERO) Text("No net cash change")
                 else if (source != null && after != null) {
                     Text("${source.account.name} · ${source.balance.format()} → ${after.format()}")
                     if (after < Bdt.ZERO) Text("Negative balance", color = MaterialTheme.colorScheme.error)
@@ -201,6 +219,7 @@ internal fun DebtForm(
                     when (mode) {
                         NEW -> repo.open(terms!!)
                         PAY, SETTLE, WRITE_OFF, NEXT -> repo.pay(old!!, payment!!)
+                        EDIT -> repo.correct(old!!, payment!!)
                         REVERSE -> repo.reverse(old!!)
                         NOTES -> repo.update(old!!, notes, old.archived)
                         ARCHIVE, RESTORE -> repo.update(old!!, old.terms.notes, mode == ARCHIVE)

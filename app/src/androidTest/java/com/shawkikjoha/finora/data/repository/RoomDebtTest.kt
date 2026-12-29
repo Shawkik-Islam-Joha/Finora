@@ -4,6 +4,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.domain.LoanDirection.*
+import com.shawkikjoha.finora.ui.accounts.AccountHistory
+import com.shawkikjoha.finora.ui.transactions.*
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -66,6 +68,31 @@ class RoomDebtTest {
             db = FinoraDatabase.open(context, name)
             assertEquals("ঋণ", record("borrow").terms.notes)
             assertEquals(2, record("borrow").next!!.number)
+            val snapshot = overview()
+            val activity = ActivityIndex(snapshot, ActivityCalendar()).run(ActivityQuery())
+            assertEquals(7, activity.rows.size)
+            assertEquals(Bdt(10000), activity.totals.income)
+            assertEquals(Bdt(30000), activity.totals.expenses)
+            assertEquals(java.math.BigInteger.ZERO, activity.totals.transfers)
+            val bank = AccountHistory(snapshot, snapshot.accounts.rows.single { it.account.id == "bank" })
+            assertEquals(770000.toBigInteger(), bank.balances.getValue(bank.scoped.history.first().entry.id))
+            val paid = record("borrow")
+            val correction = bill.copy(id = "replacement", principal = Bdt(150000), interest = Bdt(10000),
+                fee = Bdt.ZERO, account = "cash", installment = null)
+            reject { repo().correct(paid, correction.copy(principal = Bdt(1000001))) }
+            assertEquals(paid, record("borrow"))
+            assertEquals(snapshot.history, overview().history)
+            assertEquals(snapshot.loanLinks, overview().loanLinks)
+            repo().correct(paid, correction)
+            reject { repo().correct(paid, correction.copy(id = "stale-edit")) }
+            assertEquals(Bdt(50000), record("borrow").next!!.left)
+            assertEquals(Bdt(850000), totals().liabilities)
+            assertEquals(Bdt(1000000), totals().netWorth)
+            assertEquals(Bdt(1000000), overview().accounts.summary.balances["bank"])
+            assertEquals(Bdt(550000), overview().accounts.summary.balances["cash"])
+            assertEquals(Bdt(10000), overview().accounts.summary.expenses)
+            reject { repo().correct(record("borrow"), bill) }
+            repo().correct(record("borrow"), bill.copy(id = "final"))
             assertEquals(Bdt(980000), totals().netWorth)
             repo().reverse(record("borrow"))
             assertEquals(before, record("borrow"))

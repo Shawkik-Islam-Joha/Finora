@@ -139,27 +139,48 @@ class RoomDebtRepository(private val db: FinoraDatabase, private val clock: Cloc
         }
     }
 
+    // Remove only postings owned by this receipt. Validate the final balance after
+    // all legs change so an intermediate debit cannot invalidate a safe correction.
+    private suspend fun removeLast(old: Debt) {
+        current(old)
+        require(!old.archived)
+        val last = old.history.lastOrNull()
+        val id = last?.id ?: old.terms.id
+        if (last == null) require(old.managed)
+        else require(dao.removeReceipt(id) == 1)
+        val links = db.deposits().links(id)
+        db.deposits().unlink(id)
+        for (link in links) check(db.transactions().deleteById(link.transactionId) == 1)
+        if (last != null) check(dao.removePayment(id) == 1)
+        else {
+            dao.removeDues(id)
+            dao.removeTerms(id)
+            check(dao.removeLoan(id) == 1)
+        }
+        // Retain the event ID so a delayed retry cannot recreate the old payment.
+    }
+
+    private suspend fun verifyRemoval(old: Debt) {
+        val account = old.history.lastOrNull()?.account ?: old.terms.account
+        val totals = db.ledger().readSnapshot().summary()
+        if (account != null) db.checkReservation(account, totals.balances.getValue(account))
+        RoomWealthRepository(db, clock).summary().netWorth
+    }
+
+    suspend fun correct(old: Debt, replacement: DebtPayment) {
+        db.withTransaction {
+            val last = requireNotNull(old.history.lastOrNull())
+            require(last.writeOff == replacement.writeOff)
+            removeLast(old)
+            pay(old.copy(history = old.history.dropLast(1)), replacement)
+            verifyRemoval(old)
+        }
+    }
+
     suspend fun reverse(old: Debt) {
         db.withTransaction {
-            current(old)
-            require(!old.archived)
-            val last = old.history.lastOrNull()
-            val id = last?.id ?: old.terms.id
-            if (last == null) require(old.managed)
-            else check(dao.removeReceipt(id) == 1) // Earlier schemas have no reversible receipt.
-            val links = db.deposits().links(id)
-            db.deposits().unlink(id)
-            for (link in links.sortedByDescending { it.role == LinkRole.FEE }) {
-                ledger.delete(requireNotNull(ledger.find(link.transactionId)))
-            }
-            if (last != null) check(dao.removePayment(id) == 1)
-            else {
-                dao.removeDues(id)
-                dao.removeTerms(id)
-                check(dao.removeLoan(id) == 1)
-            }
-            // Keep the event ID reserved after correction. Never replay the original posting.
-            RoomWealthRepository(db, clock).summary().netWorth
+            removeLast(old)
+            verifyRemoval(old)
         }
     }
 }
