@@ -1,7 +1,7 @@
 package com.shawkikjoha.finora.data.repository
 
 import android.os.Build
-import android.util.Log
+import com.shawkikjoha.finora.profileLog
 import androidx.room.withTransaction
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
@@ -80,7 +80,7 @@ class WealthProfileTest {
                         changed.await()
                     }
                 }
-                Log.i("FinoraProfile", "API35 synthetic ms save=$saves goal=$contributions refresh=$refresh query=$query full=$full invalidation=$invalidate")
+                profileLog("db", "API35 synthetic ms save=$saves goal=$contributions refresh=$refresh query=$query full=$full invalidation=$invalidate")
             }
         } finally {
             db.close()

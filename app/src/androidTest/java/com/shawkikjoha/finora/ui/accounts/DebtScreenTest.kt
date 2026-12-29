@@ -43,8 +43,10 @@ class DebtScreenTest {
             RoomAccountRepository(db).save(Account("c", "Cash", AccountType.CASH, LocalDate.now()))
         }
         compose.setContent { FinoraTheme { DebtScreen(debts, ledger) {} } }
-        awaitText("Add lending")
-        compose.onNodeWithText("Add lending").performClick()
+        compose.waitUntil(15000) {
+            compose.onAllNodesWithContentDescription("Add lending").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Add lending").assertIsDisplayed().assertHasClickAction().performClick()
         field("Person or institution", "Sam")
         field("Original principal (৳)", "৫০০০")
         save()

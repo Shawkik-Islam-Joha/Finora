@@ -35,8 +35,10 @@ class InvestmentScreenTest {
             compose.onNodeWithTag("save-investment").assertIsEnabled().performClick()
             compose.waitUntil(15000) { compose.onAllNodesWithTag("save-investment").fetchSemanticsNodes().isEmpty() }
         }
-        awaitText("Add asset")
-        compose.onNodeWithText("Add asset").performClick()
+        compose.waitUntil(15000) {
+            compose.onAllNodesWithContentDescription("Add asset").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Add asset").assertIsDisplayed().assertHasClickAction().performClick()
         fill("Asset name", "Office")
         fill("Ownership (%)", "২৫")
         save()

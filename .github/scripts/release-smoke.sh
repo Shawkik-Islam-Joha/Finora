@@ -15,7 +15,10 @@ fi
 
 package=com.shawkikjoha.finora
 expected="${1:-}"
-if [[ -z "$expected" ]]; then adb -e logcat -d -s FinoraProfile:I; fi
+if [[ -z "$expected" ]]; then
+    adb -e logcat -d -s FinoraProfile:I
+    find app/build/outputs -name "finora-profile-*.txt" -exec cat {} +
+fi
 
 adb -e install --no-incremental -r "$apk"
 screen=/data/local/tmp/finora-home.xml

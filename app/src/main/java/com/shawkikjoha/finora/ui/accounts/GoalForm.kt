@@ -22,6 +22,10 @@ import java.util.UUID
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Choices(values: List<Pair<String, String>>, selected: String?, select: (String) -> Unit) {
+    if (values.size > 16) {
+        LongChoiceList(values, selected, select)
+        return
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         values.forEach { (id, name) ->
             FilterChip(selected == id, { select(id) }, { Text(name) })
@@ -69,7 +73,11 @@ internal fun GoalForm(
     var other by rememberSaveable { mutableStateOf<String?>(null) }
     val active = savings.find { it.account.id == account }
     val candidates = rows.filter { it.account.id != account && it.account.type != AccountType.DEPOSIT }
-    val peers = records.filter { it.goal.id != goal?.id && !it.goal.archived && it.goal.status == GoalStatus.ACTIVE }
+    val peers = remember(records, goal?.id, action) {
+        if (action != GoalAction.MOVE) emptyList() else records.filter {
+            it.goal.id != goal?.id && !it.goal.archived && it.goal.status == GoalStatus.ACTIVE
+        }.map { it.goal.id to it.goal.name }
+    }
     val money = Bdt.parseOrNull(amount)
     val price = Bdt.parseOrNull(target)
     val funded = !creating || amount.isNotBlank()
@@ -81,7 +89,7 @@ internal fun GoalForm(
         (!needsAmount || (active != null && money != null && money > Bdt.ZERO &&
             (adding && transfer || available != null && money <= available))) &&
         (!needsAccount || counter != null) &&
-        (action != GoalAction.MOVE || peers.any { it.goal.id == other })
+        (action != GoalAction.MOVE || peers.any { it.first == other })
     val deadline = day?.let(LocalDate::ofEpochDay)
     AlertDialog(
         onDismissRequest = close,
@@ -119,7 +127,7 @@ internal fun GoalForm(
                     }
                     if (action == GoalAction.MOVE) {
                         Text(stringResource(R.string.goal_destination))
-                        Choices(peers.map { it.goal.id to it.goal.name }, other) { other = it }
+                        Choices(peers, other) { other = it }
                         if (peers.isEmpty()) Text(stringResource(R.string.goal_need_peer))
                     }
                     if (action == GoalAction.RELEASE) Text(stringResource(R.string.sv_release_help))

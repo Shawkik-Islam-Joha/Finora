@@ -167,6 +167,8 @@ Show liquid and locked funds, allocation, historical wealth, gains and losses, s
 <a id="m49"></a>
 ## M4.9 — Interface, accessibility and performance
 
+[Measurements, test methods and device exceptions](M4-PERFORMANCE.md)
+
 Use compact cards, consistent floating actions, readable charts, continuous progress bars and accessible date and duration controls. Cover empty, loading, error and stale-data states. Test Bangla and Latin input, TalkBack, maximum scaling, landscape, keyboard focus, both themes and privacy masking. Retest the intermittent API 37.2 duplicate-save crash documented in v0.3.0.
 
 Run calculations off the main thread. Profile queries, lazy lists and cache invalidation. Record build, device, dataset and measurement method.

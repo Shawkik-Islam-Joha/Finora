@@ -18,6 +18,20 @@ import org.junit.Rule
 import org.junit.Test
 
 class WealthControlsTest {
+    @Test fun searchNarrowsLargeGoalChoicesAndKeepsTheCorrectId() {
+        var picked: String? = null
+        val choices = List(1000) { it.toString() to ("Tuition " + it) }
+        compose.setContent {
+            FinoraTheme {
+                Column { LongChoiceList(choices, null) { picked = it } }
+            }
+        }
+        compose.onNodeWithText("Tuition 999").assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).performTextReplacement("Tuition 999")
+        compose.onNodeWithText("Tuition 999").performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals("999", picked) }
+    }
+
     @get:Rule val compose = createComposeRule()
 
     @Test fun bilingualInputAndProgressAreAccessibleAtDoubleScale() {

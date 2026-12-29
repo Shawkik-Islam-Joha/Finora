@@ -33,6 +33,19 @@ import org.junit.Rule
 import org.junit.Test
 
 class HomeDashboardTest {
+    @Test fun loadingFailureAndMaskDoNotShowPreviousWealth() {
+        val state = androidx.compose.runtime.mutableStateOf(DashboardState())
+        val hide = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent { FinoraTheme { WealthCard(HomeSection.WEALTH, state.value, hide.value) } }
+        compose.onNodeWithText("Loading…").assertIsDisplayed()
+        compose.runOnIdle { state.value = DashboardState(failed = true) }
+        compose.onNodeWithText("Unable to load. Open Insights to retry.").assertIsDisplayed()
+        compose.runOnIdle { hide.value = true }
+        compose.onNodeWithText("••••").assertIsDisplayed()
+        compose.onNodeWithText("Unable to load. Open Insights to retry.").assertDoesNotExist()
+        compose.onNodeWithTag("wealth-net").assertDoesNotExist()
+    }
+
     @Test fun insightsJumpsToLastOfThousandGoalsInShortViewport() {
         runBlocking {
             db.withTransaction {
@@ -59,7 +72,7 @@ class HomeDashboardTest {
             compose.onNodeWithTag("progress-0999").assertIsDisplayed()
         }
         compose.onNodeWithTag("progress-0000").assertDoesNotExist()
-        android.util.Log.i("FinoraProfile", "1000 goals jump and assertion ms=" + elapsed)
+        com.shawkikjoha.finora.profileLog("list", "1000 goals jump and assertion ms=" + elapsed)
     }
 
     @get:Rule val compose = createComposeRule()

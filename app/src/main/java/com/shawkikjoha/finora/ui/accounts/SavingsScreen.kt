@@ -124,6 +124,8 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
                                         Text(stringResource(R.string.sv_growth) + (report.growth?.let { stringResource(R.string.sv_growth_percent, it) } ?: stringResource(R.string.sv_no_positive_opening_balance)))
                                         target?.let {
                                             Figure(stringResource(R.string.sv_monthly_net_target), it.poisha.toBigInteger())
+                                            if (it.poisha > 0) com.shawkikjoha.finora.ui.components.WealthProgress(
+                                                stringResource(R.string.sv_monthly_net_target), report.net.toDouble() / it.poisha)
                                             val left = it.poisha.toBigInteger() - report.net
                                             if (left.signum() > 0) Figure(stringResource(R.string.sv_still_needed), left) else Text(stringResource(R.string.sv_target_reached))
                                         }

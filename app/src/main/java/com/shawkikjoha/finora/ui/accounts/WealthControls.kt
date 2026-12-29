@@ -2,6 +2,8 @@ package com.shawkikjoha.finora.ui.accounts
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -42,11 +44,27 @@ internal fun CountField(label: String, text: String, limit: Int = 1200, update: 
         leadingIcon = {
             val description = stringResource(R.string.wealth_decrease, label)
             IconButton({ value?.let { update((it - 1).toString()) } }, enabled = value != null && value > 1,
-                modifier = Modifier.semantics { contentDescription = description }) { Text("−") }
+                modifier = Modifier.size(48.dp).semantics { contentDescription = description }) { Text("−") }
         },
         trailingIcon = {
             val description = stringResource(R.string.wealth_increase, label)
             IconButton({ value?.let { update((it + 1).toString()) } }, enabled = value != null && value < limit,
-                modifier = Modifier.semantics { contentDescription = description }) { Text("+") }
+                modifier = Modifier.size(48.dp).semantics { contentDescription = description }) { Text("+") }
         })
+}
+
+@Composable
+internal fun LongChoiceList(values: List<Pair<String, String>>, selected: String?, choose: (String) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val filtered = remember(values, query) {
+        if (query.isBlank()) values else values.filter { it.second.contains(query.trim(), ignoreCase = true) }
+    }
+    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+        label = { Text("Search choices") })
+    if (filtered.isEmpty()) Text("No matching choices")
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 200.dp)) {
+        items(filtered, key = { it.first }) { (id, name) ->
+            FilterChip(selected == id, { choose(id) }, { Text(name) })
+        }
+    }
 }

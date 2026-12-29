@@ -17,6 +17,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun WealthField(label: String, value: String, numeric: Boolean = true, set: (String) -> Unit) {
@@ -29,6 +31,10 @@ internal fun WealthField(label: String, value: String, numeric: Boolean = true, 
 @Composable
 internal fun WealthOptions(title: String, values: List<Pair<String, String>>, current: String?, choose: (String) -> Unit) {
     Text(title, style = MaterialTheme.typography.titleSmall)
+    if (values.size > 16) {
+        LongChoiceList(values, current, choose)
+        return
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         values.forEach { (key, label) -> FilterChip(key == current, { choose(key) }, { Text(label) }) }
     }
@@ -92,13 +98,20 @@ internal fun DepositForm(
     val fundingNeeded = mode == "Payment" || new && !dps && !renew
     fun day(row: PostedTransaction) = Instant.ofEpochMilli(row.entry.occurredAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
     val earliest = old?.start ?: from
-    val matches = remember(data, account, payment, money, fundingNeeded, earliest) {
-        if (!fundingNeeded) emptyList() else data.history.filter {
-            it.entry.kind == TransactionKind.TRANSFER && it.entry.accountId == payment &&
-                it.entry.destinationAccountId == account && it.entry.amount == money &&
-                it.entry.id !in data.linkedTransfers && day(it) >= earliest
+    // Clear previous results as soon as any input changes. A stale transfer cannot be submitted.
+    val matching by key(data, account, payment, money, fundingNeeded, earliest) {
+        produceState<List<PostedTransaction>?>(null) {
+            value = if (!fundingNeeded || money == null || money <= Bdt.ZERO) emptyList()
+            else withContext(Dispatchers.Default) {
+                data.history.filter {
+                    it.entry.kind == TransactionKind.TRANSFER && it.entry.accountId == payment &&
+                        it.entry.destinationAccountId == account && it.entry.amount == money &&
+                        it.entry.id !in data.linkedTransfers && day(it) >= earliest
+                }
+            }
         }
     }
+    val matches = matching.orEmpty()
     val existing = if (funding == DepositOperation.LINK) matches.find { it.entry.id == match } else null
     val eventDay = existing?.let { day(it) } ?: from
     val valid = when {
@@ -174,7 +187,8 @@ internal fun DepositForm(
                         if (matches.isNotEmpty() && funding != DepositOperation.LINK)
                             TextButton({ funding = DepositOperation.LINK }) { Text("Matching transfer found · Link instead") }
                         if (funding == DepositOperation.LINK) {
-                            if (matches.isEmpty()) Text("No matching transfer for these accounts and amount.")
+                            if (matching == null) Text("Checking transfers…")
+                            else if (matches.isEmpty()) Text("No matching transfer for these accounts and amount.")
                             WealthOptions("Use original transfer date", matches.map { it.entry.id to
                                 (day(it).toString() + " · " + it.entry.amount.format() + " · " + (it.description ?: it.entry.id.takeLast(6))) }, match) { match = it }
                         }

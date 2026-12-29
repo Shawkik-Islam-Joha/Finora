@@ -36,8 +36,10 @@ class MetalScreenTest {
             compose.waitUntil(15000) { compose.onAllNodesWithText("Save").fetchSemanticsNodes().isEmpty() }
         }
 
-        awaitText("Add holding")
-        compose.onNodeWithText("Add holding").performClick()
+        compose.waitUntil(15000) {
+            compose.onAllNodesWithContentDescription("Add holding").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Add holding").assertIsDisplayed().assertHasClickAction().performClick()
         fill("Name", "Bangle")
         fill("Gross weight", "২")
         save()
