@@ -38,13 +38,13 @@ class RoomWealthRepository(
             val instant = localClock.instant()
             val cutoff = instant.toEpochMilli()
             val day = instant.atZone(localClock.zone).toLocalDate().toEpochDay()
-            portfolio(db.ledger().readSnapshot(), cutoff, day)
+            db.ledger().readSnapshot() to portfolio(cutoff, day)
         }
-        return withContext(Dispatchers.Default) { snapshot.summarize().summary }
+        return withContext(Dispatchers.Default) { snapshot.second.summarize(snapshot.first.summary()).summary }
     }
 
-    private suspend fun portfolio(ledger: LedgerSnapshot, cutoff: Long, day: Long) =
-        Portfolio(ledger, dao.nonInvestmentMovements(cutoff), dao.latestPrices(cutoff),
+    private suspend fun portfolio(cutoff: Long, day: Long) =
+        Portfolio(dao.nonInvestmentMovements(cutoff), dao.latestPrices(cutoff),
             dao.metals(), dao.metalPrices(cutoff), dao.investments(cutoff, day), day,
             dao.loans().filter { it.startDay <= day }, dao.postedRepayments(cutoff))
 
@@ -79,19 +79,14 @@ class RoomWealthRepository(
                 val goals = if (current) dao.goals().filterNot { it.archived } else emptyList()
                 val deposits = if (current) RoomDepositRepository(db, local).records() else emptyList()
                 val debts = if (current) RoomDebtRepository(db, local).records() else emptyList()
-                val snapshots = days.map { day ->
-                    val cutoff = if (day == today) instant.toEpochMilli()
-                        else day.plusDays(1).atStartOfDay(local.zone).toInstant().toEpochMilli() - 1
-                    val opened = accounts.filter { it.openedOn <= day }
-                    val ids = opened.mapTo(hashSetOf()) { it.id }
-                    val posted = entries.filter {
-                        it.occurredAtMillis <= cutoff && it.accountId in ids &&
-                            (it.destinationAccountId == null || it.destinationAccountId in ids)
-                    }
-                    portfolio(LedgerSnapshot(opened, categories, posted), cutoff, day.toEpochDay())
+                val cutoffs = days.map { day ->
+                    if (day == today) instant.toEpochMilli()
+                    else day.plusDays(1).atStartOfDay(local.zone).toInstant().toEpochMilli() - 1
                 }
+                val snapshots = days.mapIndexed { i, day -> portfolio(cutoffs[i], day.toEpochDay()) }
                 fun calculate(): WealthDashboardData {
-                    val points = snapshots.map { it.summarize(local.zone) }
+                    val ledger = LedgerSnapshot(accounts, categories, entries).history(days, cutoffs)
+                    val points = snapshots.mapIndexed { i, snapshot -> snapshot.summarize(ledger[i], local.zone) }
                     val point = points.last()
                     val active = accounts.filter { !it.archived && it.id in point.ledger.balances }
                     val locked = active.filter { it.type == AccountType.DEPOSIT }
@@ -109,7 +104,7 @@ class RoomWealthRepository(
                         point.staleMetalIds.map { names[it] ?: it }, locked, net,
                         holds.filter { it.accountId in saving }.sumOf { it.amount.poisha.toBigInteger() },
                         goals.map { goal ->
-                            GoalProgress(goal.name, byGoal[goal.id].orEmpty().sumOf { it.amount.poisha.toBigInteger() },
+                            GoalProgress(goal.id, goal.name, byGoal[goal.id].orEmpty().sumOf { it.amount.poisha.toBigInteger() },
                                 Bdt(goal.targetMinor))
                         }, agenda(deposits, debts))
                 }
@@ -179,7 +174,6 @@ internal suspend fun FinoraDatabase.checkReservation(id: String, balance: Bdt) {
 }
 
 private class Portfolio(
-    val ledger: LedgerSnapshot,
     val movements: List<AssetMovementEntity>,
     val prices: List<ValuationEntity>,
     val metals: List<MetalEntity>,
@@ -189,7 +183,7 @@ private class Portfolio(
     val loans: List<LoanEntity>,
     val repayments: List<RepaymentEntity>,
 ) {
-    fun summarize(zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): WealthPoint {
+    fun summarize(balances: LedgerSummary, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): WealthPoint {
         val date = LocalDate.ofEpochDay(day)
         val threshold = date.minusDays(30).atStartOfDay(zone).toInstant().toEpochMilli()
         val stale = mutableListOf<String>()
@@ -227,7 +221,6 @@ private class Portfolio(
                 balance.repay(Bdt(payment.principalMinor), Bdt(payment.interestMinor), Bdt(payment.feeMinor)).remaining
             }
         }
-        val balances = ledger.summary()
         val summary = wealthSummary(balances.total, assets + investmentValues, obligations)
         val basis = positions.values.sumOf { it.basis.poisha.toBigInteger() } +
             tracked.sumOf { it.position.basis.poisha.toBigInteger() }

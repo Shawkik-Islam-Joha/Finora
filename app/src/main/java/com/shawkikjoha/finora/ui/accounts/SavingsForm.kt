@@ -76,13 +76,13 @@ internal fun SavingsForm(
                         Field(stringResource(R.string.sv_starting_savings_bdt), principal) { principal = it }
                         Field(stringResource(R.string.sv_monthly_deposit_bdt), amount) { amount = it }
                         Field(stringResource(R.string.sv_annual_rate), rate) { rate = it }
-                        Field(stringResource(R.string.sv_months_1_1200), months, KeyboardType.Number) { months = it }
+                        CountField(stringResource(R.string.sv_months_1_1200), months) { months = it }
                         val result by produceState<Bdt?>(null, principal, amount, rate, months) {
                             this.value = null
                             val start = Bdt.parseOrNull(principal) ?: return@produceState
                             val contribution = if (amount.isBlank()) Bdt.ZERO else Bdt.parseOrNull(amount) ?: return@produceState
                             val percent = rate.savingsRate() ?: return@produceState
-                            val term = months.latinDigits().toIntOrNull() ?: return@produceState
+                            val term = months.wholeWithin(1200) ?: return@produceState
                             this.value = withContext(Dispatchers.Default) {
                                 try { projectSavings(start, contribution, percent, term) }
                                 catch (_: ArithmeticException) { null }

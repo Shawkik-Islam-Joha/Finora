@@ -69,7 +69,7 @@ internal fun DebtForm(
     val annual = if (method in listOf(LoanMethod.PERSONAL, LoanMethod.FREE)) BigDecimal.ZERO
         else metalNumber(rate.ifBlank { "0" })
     val fees = if (writeOff || new && (!formal || manualPlan)) Bdt.ZERO else fee.optionalMoney()
-    val periods = metalNumber(count)?.runCatching { intValueExact() }?.getOrNull()
+    val periods = count.wholeWithin(1200)
     val plan by key(method, opening, due, periods, frequency, annual, fees, manual) {
         produceState<List<LoanDue>?>(if (formal) null else emptyList()) {
             if (formal) value = withContext(Dispatchers.Default) {
@@ -172,7 +172,7 @@ internal fun DebtForm(
                             OutlinedTextField(manual, { if (it.length <= 100000) manual = it }, Modifier.fillMaxWidth(),
                                 minLines = 3, maxLines = 7, label = { Text("Lender schedule") })
                         } else {
-                            WealthField("Installments (1–1200)", count) { count = it }
+                            CountField("Installments (1–1200)", count) { count = it }
                             OutlinedButton({ picker = "due" }) { Text("First due · $due") }
                             WealthField("Estimated fee per installment (৳)", fee) { fee = it }
                         }

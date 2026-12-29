@@ -80,8 +80,8 @@ internal fun DepositForm(
     val money = amount.amount()
     val fee = fees.amount()
     val terms = if (new) runCatching {
-        val months = if (dps) term.latinDigits().toInt() else 1
-        val day = if (dps) due.latinDigits().toInt().also { require(it in 1..31) } else 0
+        val months = if (dps) requireNotNull(term.wholeWithin(1200)) else 1
+        val day = if (dps) requireNotNull(due.wholeWithin(31)) else 0
         require(months in 1..1200)
         DepositTerms(id, requireNotNull(account), requireNotNull(payment), bank.trim(), from,
             if (dps) from.plusMonths(months.toLong()) else LocalDate.ofEpochDay(end),
@@ -141,8 +141,8 @@ internal fun DepositForm(
                     }, amount) { amount = it; confirmed = false }
                     if (new) {
                         if (dps) {
-                            WealthField("Term in months", term) { term = it }
-                            WealthField("Due day (1–31)", due) { due = it }
+                            CountField("Term in months", term) { term = it }
+                            CountField("Due day (1–31)", due, 31) { due = it }
                         } else {
                             TextButton({ picker = "end" }) { Text("Maturity · " + LocalDate.ofEpochDay(end)) }
                             val periods = listOf("1" to "Monthly", "3" to "Quarterly", "6" to "Half-yearly", "12" to "Yearly")

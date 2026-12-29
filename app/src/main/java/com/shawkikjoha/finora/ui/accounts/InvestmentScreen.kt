@@ -53,13 +53,12 @@ internal fun InvestmentScreen(repo: RoomInvestmentRepository, transactions: Tran
                 if (failed) Text("Couldn’t load assets. Close and reopen to retry.")
                 else if (all == null || data == null) CircularProgressIndicator()
                 else {
-                    val row = all.find { it.id == selected }
+                    val row = selected?.let { id -> all.find { it.id == id } }
                     if (saved) Text("Changes saved", color = MaterialTheme.colorScheme.primary)
                     key(row?.id) {
-                        LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
-                            contentPadding = PaddingValues(vertical = 12.dp)) {
+                        WealthList(R.string.wealth_asset_new,
+                            "new-asset", row == null, { open(AssetMode.NEW) }) {
                             if (row == null) {
-                                item { Button({ open(AssetMode.NEW) }) { Text("Add asset") } }
                                 if (all.isEmpty()) item {
                                     Text("Track property, equipment and investments. Choose Opening for assets you already own.")
                                 }
@@ -112,7 +111,7 @@ internal fun InvestmentScreen(repo: RoomInvestmentRepository, transactions: Tran
 @Composable
 private fun AssetHeader(row: Investment, details: Boolean = false) {
     val info = row.info
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(info.name, style = MaterialTheme.typography.titleMedium)
         Text("${info.type.label} · ${row.position.units.plain()} ${info.unit} · ${info.ownership.plain()}% owned")
         if (row.position.units.signum() == 0) Text("Closed")

@@ -51,16 +51,18 @@ internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRep
                     val record = all.find { it.terms.id == selected }
                     val rows = data.accounts.rows.filterNot { it.account.archived }
                     val names = data.accounts.rows.associate { it.account.id to it.account.name }
-                    val free = rows.filter { row -> row.account.type == AccountType.DEPOSIT &&
-                        all.none { !it.closed && it.terms.account == row.account.id } }
+                    val occupied = remember(all) { all.filterNot { it.closed }.mapTo(hashSetOf()) { it.terms.account } }
+                    val free = rows.filter { it.account.type == AccountType.DEPOSIT && it.account.id !in occupied }
                     if (record == null) {
                         val ready = free.isNotEmpty() && rows.any { it.account.type != AccountType.DEPOSIT }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button({ open("DPS") }, enabled = ready) { Text("New DPS") }
-                            Button({ open("FDR") }, enabled = ready) { Text("New FDR") }
-                        }
-                        if (!ready) Text("Add an unused Deposit account and a separate payment account in Accounts.")
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
+                            item {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button({ open("DPS") }, enabled = ready) { Text("New DPS") }
+                                    Button({ open("FDR") }, enabled = ready) { Text("New FDR") }
+                                }
+                                if (!ready) Text("Add an unused Deposit account and a separate payment account in Accounts.")
+                            }
                             if (all.isEmpty()) item { Text("Track monthly installments or a fixed deposit. Only recorded payments change your balances.") }
                             items(all, key = { it.terms.id }) { row ->
                                 Card(onClick = { selected = row.terms.id }) { DepositHeader(row, names) }
@@ -97,11 +99,12 @@ internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRep
 @Composable
 private fun DepositHeader(record: DepositRecord, names: Map<String, String>) {
     val t = record.terms
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text((if (t.dps) "DPS" else "FDR") + " · " + t.bank, style = MaterialTheme.typography.titleLarge)
         Text(names[t.account].orEmpty() + " · " + if (record.closed) "Closed" else "Matures " + t.maturity)
         AmountLine("Principal held", record.outstanding.format(), LocalContentColor.current, emphasized = true)
         if (t.dps) {
+            com.shawkikjoha.finora.ui.components.WealthProgress(t.bank, record.paid.poisha.toDouble() / t.total.poisha)
             AmountLine("Paid", record.paid.format(), LocalContentColor.current)
             if (!record.closed) AmountLine("Remaining", (t.total - record.paid).format(), LocalContentColor.current)
         }
@@ -135,7 +138,7 @@ private fun DepositDetails(record: DepositRecord, names: Map<String, String>, al
         }
         item {
             OutlinedCard {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Contract", style = MaterialTheme.typography.titleMedium)
                     Text(t.start.toString() + " → " + t.maturity)
                     Text("Payment account · " + names[t.payment].orEmpty())

@@ -1,5 +1,11 @@
 package com.shawkikjoha.finora.ui.home
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.room.withTransaction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -27,6 +33,35 @@ import org.junit.Rule
 import org.junit.Test
 
 class HomeDashboardTest {
+    @Test fun insightsJumpsToLastOfThousandGoalsInShortViewport() {
+        runBlocking {
+            db.withTransaction {
+                repeat(1000) { i ->
+                    val id = i.toString().padStart(4, '0')
+                    db.wealth().addGoal(com.shawkikjoha.finora.data.local.entity.GoalEntity(id, "Goal " + id, 100000))
+                }
+            }
+        }
+        compose.setContent {
+            FinoraTheme(darkTheme = true, dynamicColor = false) {
+                CompositionLocalProvider(LocalWealth provides wealth) {
+                    WealthDashboard(store, Modifier.width(360.dp).height(200.dp))
+                }
+            }
+        }
+        waitFor(hasTestTag("wealth-title"))
+        compose.waitUntil(15000) {
+            val config = compose.onNodeWithTag("wealth-list").fetchSemanticsNode().config
+            config[androidx.compose.ui.semantics.SemanticsProperties.IndexForKey]("goal:0999") >= 0
+        }
+        val elapsed = kotlin.system.measureTimeMillis {
+            compose.onNodeWithTag("wealth-list").performScrollToKey("goal:0999")
+            compose.onNodeWithTag("progress-0999").assertIsDisplayed()
+        }
+        compose.onNodeWithTag("progress-0000").assertDoesNotExist()
+        android.util.Log.i("FinoraProfile", "1000 goals jump and assertion ms=" + elapsed)
+    }
+
     @get:Rule val compose = createComposeRule()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val file = File(context.cacheDir, UUID.randomUUID().toString() + ".preferences_pb")

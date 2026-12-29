@@ -138,11 +138,8 @@ private fun Spending(report: DashboardReport, categories: Map<String, Category>,
                         LocalContentColor.current)
                 }
             }
-            val fraction = (item.amount.poisha.toDouble() / total.poisha).toFloat()
-            val shape = RoundedCornerShape(50)
-            Box(Modifier.fillMaxWidth().height(6.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, shape)) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(ink.onSurfaceOf(surface), shape))
-            }
+            com.shawkikjoha.finora.ui.components.WealthProgress(name,
+                item.amount.poisha.toDouble() / total.poisha, ink.onSurfaceOf(surface))
         }
     }
 }

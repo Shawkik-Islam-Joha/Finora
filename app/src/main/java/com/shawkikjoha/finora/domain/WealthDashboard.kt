@@ -28,7 +28,7 @@ internal data class WealthDashboardData(
     val agenda: List<WealthAgenda>,
 )
 
-internal data class GoalProgress(val label: String, val saved: BigInteger, val target: Bdt)
+internal data class GoalProgress(val id: String, val label: String, val saved: BigInteger, val target: Bdt)
 
 internal fun agenda(deposits: List<DepositRecord>, debts: List<Debt>): List<WealthAgenda> =
     buildList {

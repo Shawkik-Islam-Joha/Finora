@@ -124,11 +124,39 @@ class LedgerSnapshot(
             entriesById[candidate.id]?.let { next.applyEntry(it, reverse = true) }
             next.applyEntry(candidate)
         }
+        return report(totals, accountsById)
+    }
+
+    /** Each event enters the first applicable period exactly once, even for unordered input.
+     * Both transfer endpoints must be open before either leg appears. */
+    internal fun history(days: List<LocalDate>, cutoffs: List<Long>): List<LedgerSummary> {
+        require(days.size == cutoffs.size && days.zipWithNext().all { it.first < it.second })
+        require(cutoffs.zipWithNext().all { it.first <= it.second })
+        val periods = List(days.size) { mutableListOf<LedgerEntry>() }
+        val first = accountsById.mapValues { (_, account) ->
+            days.indexOfFirst { it >= account.openedOn }.let { if (it < 0) days.size else it }
+        }
+        for (entry in entriesById.values) {
+            val period = cutoffs.indexOfFirst { it >= entry.occurredAtMillis }
+            if (period < 0) continue
+            validate(entry, postingDay = null)
+            val start = maxOf(period, first.getValue(entry.accountId),
+                entry.destinationAccountId?.let(first::getValue) ?: 0)
+            periods.getOrNull(start)?.add(entry)
+        }
+        val totals = Totals()
+        return days.mapIndexed { i, day ->
+            for (entry in periods[i]) totals.applyEntry(entry)
+            report(totals, accountsById.filterValues { it.openedOn <= day })
+        }
+    }
+
+    private fun report(totals: Totals, included: Map<String, LedgerAccount>): LedgerSummary {
         val amounts = totals.amounts
         var available = BigInteger.ZERO
         var savings = BigInteger.ZERO
         var archived = BigInteger.ZERO
-        for ((id, account) in accountsById) {
+        for ((id, account) in included) {
             val amount = amounts.getValue(id)
             when {
                 account.archived -> archived += amount
@@ -137,7 +165,7 @@ class LedgerSnapshot(
             }
         }
         return LedgerSummary(
-            balances = amounts.mapValues { it.value.checkedBdt() },
+            balances = included.mapValues { amounts.getValue(it.key).checkedBdt() },
             income = totals.income.checkedBdt(),
             expenses = totals.expenses.checkedBdt(),
             available = available.checkedBdt(),

@@ -94,7 +94,7 @@ internal fun GoalForm(
                     Choices(GoalType.entries.map { it.name to it.label() }, type.name) { type = GoalType.valueOf(it) }
                     Text(stringResource(R.string.goal_priority))
                     Choices(Priority.entries.map { it.name to it.label() }, priority.name) { priority = Priority.valueOf(it) }
-                    TextButton({ picker = true }) { Text(deadline?.toString() ?: stringResource(R.string.goal_deadline)) }
+                    TextButton({ picker = true }) { Text(stringResource(R.string.goal_deadline) + (deadline?.let { " · " + it } ?: "")) }
                     if (deadline != null) TextButton({ day = null }) { Text(stringResource(R.string.goal_clear_date)) }
                 }
                 if (editing || adding || deduct) {

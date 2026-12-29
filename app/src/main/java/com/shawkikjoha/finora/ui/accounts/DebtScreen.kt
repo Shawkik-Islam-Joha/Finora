@@ -65,8 +65,9 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                     if (saved) Text("Changes saved", color = MaterialTheme.colorScheme.primary)
                     key(selected, direction, archived) {
                         val groups = remember(all) { all.groupBy { it.terms.party.trim().lowercase() }.toSortedMap() }
-                        LazyColumn(Modifier.fillMaxWidth().testTag("debt-list"), verticalArrangement = Arrangement.spacedBy(10.dp),
-                            contentPadding = PaddingValues(vertical = 12.dp)) {
+                        WealthList(if (direction == LENT) R.string.wealth_lend_new else R.string.wealth_borrow_new,
+                            "new-debt", row == null && !archived, { open(DebtMode.NEW) },
+                            modifier = Modifier.testTag("debt-list")) {
                             if (row == null) {
                                 item {
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -76,9 +77,6 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                                         }
                                     }
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        if (!archived) Button({ open(DebtMode.NEW) }) {
-                                            Text(if (direction == LENT) "Add lending" else "Add borrowing")
-                                        }
                                         TextButton({ archived = !archived; saved = false }) {
                                             Text(if (archived) "Show active" else "View archive")
                                         }
@@ -173,7 +171,7 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
 @Composable
 private fun DebtHeader(row: Debt, details: Boolean = false) {
     val t = row.terms
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         if (details) Text(t.party + " · " + t.direction.title, style = MaterialTheme.typography.titleMedium)
         Text("${t.method.label} · ${t.issue}")
         Text(if (row.remaining == Bdt.ZERO) "Settled" else "Outstanding ${row.remaining.format()}",

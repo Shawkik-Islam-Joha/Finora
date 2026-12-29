@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.catch
 
 internal enum class GoalAction { NEW, EDIT, ADD, RELEASE, WITHDRAW, MOVE, ARCHIVE, RESTORE, PAUSE, RESUME, COMPLETE, REOPEN }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transactions: TransactionRepository, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
@@ -49,20 +50,19 @@ internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transac
                 if (failed) Text(stringResource(R.string.sv_load_error))
                 else if (all == null || data == null) CircularProgressIndicator()
                 else {
-                    val row = all.find { it.goal.id == selected }
+                    val row = selected?.let { id -> all.find { it.goal.id == id } }
                     val zone = ZoneId.systemDefault()
                     val today = LocalDate.now(zone)
                     val launch: (GoalAction) -> Unit = { error = false; form = it }
                     if (row == null) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FilterChip(!archived, { archived = false }, { Text(stringResource(R.string.active_accounts)) })
-                            FilterChip(archived, { archived = true }, { Text(stringResource(R.string.archived_accounts)) })
-                        }
-                        if (!archived) Button({ launch(GoalAction.NEW) }, Modifier.fillMaxWidth().testTag("new-goal")) {
-                            Text(stringResource(R.string.goal_new))
-                        }
-                        val visible = all.filter { it.goal.archived == archived }
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                        val visible = remember(all, archived) { all.filter { it.goal.archived == archived } }
+                        WealthList(R.string.goal_new, "new-goal", !archived, { launch(GoalAction.NEW) }) {
+                            item {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(!archived, { archived = false }, { Text(stringResource(R.string.active_accounts)) })
+                                    FilterChip(archived, { archived = true }, { Text(stringResource(R.string.archived_accounts)) })
+                                }
+                            }
                             if (visible.isEmpty()) item { Text(stringResource(if (archived) R.string.goal_no_archive else R.string.goal_empty)) }
                             items(visible, key = { it.goal.id }) { record ->
                                 Card(onClick = { selected = record.goal.id }) { GoalHeader(record) }
@@ -101,7 +101,7 @@ internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transac
 @Composable
 private fun GoalHeader(record: GoalRecord) {
     val goal = record.goal
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AccountAvatar(iconFor(goal.icon, AccountType.SAVINGS), goal.color)
             Column {
@@ -110,8 +110,7 @@ private fun GoalHeader(record: GoalRecord) {
                     style = MaterialTheme.typography.bodyMedium)
             }
         }
-        val fraction = (record.saved.poisha.toDouble() / goal.target.poisha).coerceIn(0.0, 1.0).toFloat()
-        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), drawStopIndicator = {})
+        com.shawkikjoha.finora.ui.components.WealthProgress(goal.name, record.saved.poisha.toDouble() / goal.target.poisha)
         AmountLine(record.saved.format(), stringResource(R.string.goal_of, goal.target.format()), LocalContentColor.current, emphasized = true)
         Text(goal.deadline?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) ?: stringResource(R.string.goal_no_date))
     }
@@ -153,7 +152,7 @@ private fun GoalDetails(record: GoalRecord, data: FinanceOverview, today: LocalD
         item {
             plan?.let { p ->
                 OutlinedCard {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         GoalLine(R.string.goal_remaining, p.remaining)
                         if (p.extra > Bdt.ZERO) GoalLine(R.string.goal_extra, p.extra)
                         when {

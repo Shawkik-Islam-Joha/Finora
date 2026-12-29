@@ -1,0 +1,10 @@
+<resources>
+    <string name="wealth_asset_new">Add asset</string>
+    <string name="wealth_metal_new">Add holding</string>
+    <string name="wealth_lend_new">Add lending</string>
+    <string name="wealth_borrow_new">Add borrowing</string>
+    <string name="wealth_range">Enter a whole number from 1 to %1$d</string>
+    <string name="wealth_decrease">Decrease %1$s</string>
+    <string name="wealth_increase">Increase %1$s</string>
+    <string name="wealth_more">%1$d more in Insights</string>
+</resources>

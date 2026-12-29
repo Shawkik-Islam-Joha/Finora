@@ -48,13 +48,12 @@ internal fun MetalScreen(repo: RoomMetalRepository, transactions: TransactionRep
                 if (failed) Text("Couldn’t load holdings. Close and reopen to retry.")
                 else if (all == null || data == null) CircularProgressIndicator()
                 else {
-                    val current = all.find { it.id == selected }
+                    val current = selected?.let { id -> all.find { it.id == id } }
                     message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
                     key(current?.id) {
-                        LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
-                            contentPadding = PaddingValues(vertical = 12.dp)) {
+                        WealthList(R.string.wealth_metal_new,
+                            "new-metal", current == null, { open("Add holding") }) {
                             if (current == null) {
-                                item { Button({ open("Add holding") }) { Text("Add holding") } }
                                 if (all.isEmpty()) item { Text("Record jewelry, bars or coins. Opening holdings and gifts leave cash unchanged.") }
                                 items(all, key = { it.id }) { row ->
                                     Card(onClick = { selected = row.id; message = null }) { MetalHeader(row) }
@@ -110,7 +109,7 @@ internal fun MetalScreen(repo: RoomMetalRepository, transactions: TransactionRep
 private fun MetalHeader(row: MetalRecord) {
     val grams = row.position.units
     val rate = row.rate
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(row.lot.name, style = MaterialTheme.typography.titleMedium)
         Text("${row.lot.form} · ${row.lot.metal} · ${row.lot.karats.plain()}K")
         Text("${grams.plain()} g remaining · basis ${row.position.basis.format()}")
