@@ -66,10 +66,12 @@ class RoomDepositTest {
         rejected { ledger.update(posted, entry.copy(amount = Bdt(1))) }
         rejected { ledger.delete(posted) }
         assertEquals(1, ledger.observeAll().first().size)
+        assertTrue(entry.id in ledger.observeOverview().first().linkedTransfers)
         deposits.reverse("plan", "link")
         assertEquals(posted, ledger.find("transfer"))
         assertEquals(Bdt.ZERO, current().paid)
         assertFalse(db.wealth().linked("transfer"))
+        assertFalse(entry.id in ledger.observeOverview().first().linkedTransfers)
     }
 
     @Test fun interestPartialSettlementRenewalAndEarlyClosure() = runBlocking {
@@ -89,5 +91,20 @@ class RoomDepositTest {
         assertEquals(Bdt(200), summary.expenses)
         assertEquals(Bdt(5404800), summary.total)
         assertEquals(Bdt(400000), summary.savings)
+    }
+
+    @Test fun failedCorrectionLeavesFundingAndSettlementIntact() = runBlocking {
+        deposits.open(fdr, DepositEvent("fund", PAY, fdr.start, fdr.total))
+        deposits.post("plan", DepositEvent("part", SETTLE, today, Bdt(50000)))
+        rejected { deposits.reverse("plan", "fund") }
+        assertEquals(Bdt(150000), current().outstanding)
+        assertEquals(Bdt(150000), ledger.observeOverview().first().lockedPrincipal["deposit"])
+        assertNotNull(ledger.find("fund-TRANSFER"))
+        assertTrue(db.wealth().linked("fund-TRANSFER"))
+        deposits.reverse("plan", "part")
+        deposits.reverse("plan", "fund")
+        assertEquals(Bdt.ZERO, current().paid)
+        assertTrue(ledger.observeAll().first().isEmpty())
+        assertTrue(current().history.all { it.reversed })
     }
 }

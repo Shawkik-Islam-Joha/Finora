@@ -59,8 +59,9 @@ internal fun DepositForm(
     var due by rememberSaveable { mutableStateOf(old?.dueDay?.toString() ?: today.dayOfMonth.toString()) }
     var amount by rememberSaveable { mutableStateOf(when {
         mode == "Close" || renew && !dps -> record!!.outstanding.decimal()
-        dps && old != null -> old.principal.decimal()
-        mode == "Payment" -> old!!.principal.decimal()
+        renew && dps -> old!!.principal.decimal()
+        mode == "Payment" -> record!!.schedule.firstOrNull { it.paid < it.amount }
+            ?.let { (it.amount - it.paid).decimal() }.orEmpty()
         else -> ""
     }) }
     var rate by rememberSaveable { mutableStateOf(old?.rate ?: "0") }
@@ -89,14 +90,16 @@ internal fun DepositForm(
             frequency, compounds, auto, notes.trim(), old?.id)
     }.getOrNull() else null
     val fundingNeeded = mode == "Payment" || new && !dps && !renew
-    val matches = remember(data, account, payment, money, fundingNeeded) {
+    fun day(row: PostedTransaction) = Instant.ofEpochMilli(row.entry.occurredAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+    val earliest = old?.start ?: from
+    val matches = remember(data, account, payment, money, fundingNeeded, earliest) {
         if (!fundingNeeded) emptyList() else data.history.filter {
             it.entry.kind == TransactionKind.TRANSFER && it.entry.accountId == payment &&
-                it.entry.destinationAccountId == account && it.entry.amount == money
+                it.entry.destinationAccountId == account && it.entry.amount == money &&
+                it.entry.id !in data.linkedTransfers && day(it) >= earliest
         }
     }
     val existing = if (funding == DepositOperation.LINK) matches.find { it.entry.id == match } else null
-    fun day(row: PostedTransaction) = Instant.ofEpochMilli(row.entry.occurredAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
     val eventDay = existing?.let { day(it) } ?: from
     val valid = when {
         reverse -> true
@@ -174,6 +177,25 @@ internal fun DepositForm(
                             if (matches.isEmpty()) Text("No matching transfer for these accounts and amount.")
                             Options("Use original transfer date", matches.map { it.entry.id to
                                 (day(it).toString() + " · " + it.entry.amount.format() + " · " + (it.description ?: it.entry.id.takeLast(6))) }, match) { match = it }
+                        }
+                    }
+                    if (valid && money != null) {
+                        val principalDelta = when {
+                            mode == "Settlement" || mode == "Close" -> -money.poisha.toBigInteger()
+                            fundingNeeded && funding == DepositOperation.PAY -> money.poisha.toBigInteger()
+                            else -> java.math.BigInteger.ZERO
+                        }
+                        val income = if (mode == "Interest") money.poisha.toBigInteger() else java.math.BigInteger.ZERO
+                        val charges = if (new) java.math.BigInteger.ZERO else fee!!.poisha.toBigInteger()
+                        if (principalDelta.signum() != 0 || income.signum() != 0 || charges.signum() != 0) {
+                            HorizontalDivider()
+                            Text("After saving", style = MaterialTheme.typography.titleMedium)
+                            data.accounts.rows.filter { it.account.id == account || it.account.id == payment }.forEach { row ->
+                                val delta = if (row.account.id == account) principalDelta else income - charges - principalDelta
+                                val projected = row.balance.poisha.toBigInteger() + delta
+                                Text(row.account.name + " → " + Bdt.formatPoisha(projected))
+                                if (projected.signum() < 0) Text("Negative balance", color = MaterialTheme.colorScheme.error)
+                            }
                         }
                     }
                     if (!valid) Text("Check the accounts, dates, funding and amounts.", style = MaterialTheme.typography.bodySmall)

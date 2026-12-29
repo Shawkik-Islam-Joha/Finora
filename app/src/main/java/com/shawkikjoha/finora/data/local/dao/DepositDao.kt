@@ -5,6 +5,8 @@ import com.shawkikjoha.finora.data.local.entity.*
 
 @Dao
 interface DepositDao {
+    @Query("SELECT transactionId FROM wealth_links WHERE role IN ('TRANSFER','PRINCIPAL')")
+    suspend fun linkedTransfers(): List<String>
     @Insert suspend fun insert(row: DepositTermsEntity)
     @Insert suspend fun insert(row: DepositActionEntity)
     @Insert suspend fun schedule(rows: List<InstallmentEntity>)
