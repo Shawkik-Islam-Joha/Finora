@@ -6,10 +6,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -17,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.Bdt
 import com.shawkikjoha.finora.ui.theme.balanceColor
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 
 // Measure both texts at their natural width. If they cannot share a line,
 // the amount gets a full line of its own, including at large font scales.
@@ -120,9 +120,9 @@ internal fun DiscardDialog(discard: () -> Unit, keep: () -> Unit) {
 @Composable
 internal fun rememberSaveFeedback(messages: Flow<Int>): SnackbarHostState {
     val host = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    LaunchedEffect(messages, context) {
-        messages.collectLatest { host.showSnackbar(context.getString(it)) }
+    val resources = LocalResources.current
+    LaunchedEffect(messages, resources) {
+        messages.collectLatest { host.showSnackbar(resources.getString(it)) }
     }
     return host
 }

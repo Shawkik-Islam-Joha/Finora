@@ -18,10 +18,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shawkikjoha.finora.R
-import com.shawkikjoha.finora.ui.components.*
 import com.shawkikjoha.finora.domain.Category
 import com.shawkikjoha.finora.domain.CategoryKind
 import com.shawkikjoha.finora.domain.CategoryRepository
+import com.shawkikjoha.finora.ui.components.*
 
 @Composable
 internal fun CategoriesRoute(repository: CategoryRepository, modifier: Modifier = Modifier) {

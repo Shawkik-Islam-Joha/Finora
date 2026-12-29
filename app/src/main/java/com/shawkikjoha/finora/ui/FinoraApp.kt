@@ -14,13 +14,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.shawkikjoha.finora.BuildConfig
 import com.shawkikjoha.finora.R
-import com.shawkikjoha.finora.ui.components.EmptyPanel
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.CategoryRepository
 import com.shawkikjoha.finora.domain.TransactionRepository
-import com.shawkikjoha.finora.ui.transactions.FinanceRoute
 import com.shawkikjoha.finora.ui.accounts.AccountsRoute
 import com.shawkikjoha.finora.ui.categories.CategoriesRoute
+import com.shawkikjoha.finora.ui.components.EmptyPanel
+import com.shawkikjoha.finora.ui.transactions.FinanceRoute
 
 private enum class Destination(val label: Int, val icon: Int) {
     HOME(R.string.nav_home, R.drawable.ic_home),

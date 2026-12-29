@@ -19,11 +19,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.shawkikjoha.finora.R
-import com.shawkikjoha.finora.ui.components.DiscardDialog
 import com.shawkikjoha.finora.domain.Category
 import com.shawkikjoha.finora.domain.CategoryIssue
 import com.shawkikjoha.finora.domain.CategoryKind
 import com.shawkikjoha.finora.ui.components.ColorPicker
+import com.shawkikjoha.finora.ui.components.DiscardDialog
 
 internal data class CategorySymbol(val key: String, val icon: Int, val label: Int)
 
