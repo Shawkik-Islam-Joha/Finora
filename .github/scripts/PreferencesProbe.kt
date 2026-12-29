@@ -1,0 +1,23 @@
+package com.shawkikjoha.finora
+
+import androidx.test.platform.app.InstrumentationRegistry
+import com.shawkikjoha.finora.ui.home.*
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+// Compiled against v0.3.0. The historical app and its replacement read the same preferences.
+class PreferencesProbe {
+    private val store = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext.homeStore
+    private val expected = HomeSettings(
+        recent = 10, default = Selection(Period.ALL), disabled = setOf(HomeSection.QUICK),
+        order = HomeSection.entries.reversed(),
+    )
+
+    @Test fun configure() = runBlocking { HomePreferences.save(store, expected) }
+
+    @Test fun preserved() = runBlocking {
+        assertEquals(expected, HomePreferences.decode(store.data.first()))
+    }
+}

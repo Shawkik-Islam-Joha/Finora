@@ -9,7 +9,7 @@ if adb -e shell pm list packages | tr -d '\r' | grep -Ex "package:com[.]shawkikj
 fi
 probe() {
     local result
-    result="$(adb -e shell am instrument -w -e class "$package.UpgradeProbe#$1" \
+    result="$(adb -e shell am instrument -w -e baseline "$baseline" -e class "$package.${2:-UpgradeProbe}#$1" \
         "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
     printf '%s\n' "$result"
     grep -Fxq 'OK (1 test)' <<< "$result"
@@ -17,9 +17,10 @@ probe() {
 }
 
 seed() {
-    adb -e install --no-incremental -t .baseline/app/build/outputs/apk/debug/app-debug.apk
-    adb -e install --no-incremental -t .baseline/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+    adb -e install --no-incremental -t .baseline${baseline}/app/build/outputs/apk/debug/app-debug.apk
+    adb -e install --no-incremental -t .baseline${baseline}/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
     probe seed
+    if [[ "$baseline" == 3 ]]; then probe configure PreferencesProbe; fi
     adb -e shell am force-stop "$package"
 }
 cleanup() {
@@ -27,14 +28,18 @@ cleanup() {
     adb -e uninstall "$package"
 }
 
-seed
-adb -e install --no-incremental -t -r app/build/outputs/apk/debug/app-debug.apk
-probe upgrade
-adb -e shell am force-stop "$package"
-probe reopen
-cleanup
+for baseline in 2 3; do
+    echo "Upgrading v0.$baseline.0"
+    seed
+    adb -e install --no-incremental -t -r app/build/outputs/apk/debug/app-debug.apk
+    probe upgrade
+    adb -e shell am force-stop "$package"
+    probe reopen
+    if [[ "$baseline" == 3 ]]; then probe preserved PreferencesProbe; fi
+    cleanup
+done
 
-# Exercise the optimized build directly over a second v0.2.0 install.
+# Exercise the optimized build over a fresh v0.3.0 fixture.
 if [[ "$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')" == 35 ]]; then
     seed
     bash .github/scripts/release-smoke.sh '৳48,099.50'

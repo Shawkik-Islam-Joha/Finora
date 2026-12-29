@@ -39,7 +39,8 @@ class UpgradeProbe {
     private fun version(code: Int) {
         val installed = app.packageManager.getPackageInfo(app.packageName, 0)
         assertEquals(code, installed.versionCode)
-        assertEquals("0.$code.0", installed.versionName)
+        assertEquals(if (code == 4) "0.4.0-dev" else "0.$code.0", installed.versionName)
+        assertEquals(if (code == 4) 2 else 1, app.database.openHelper.readableDatabase.version)
     }
 
     private suspend fun verify(extra: Long = 0): String {
@@ -66,7 +67,7 @@ class UpgradeProbe {
     }
 
     @Test fun seed() = runBlocking {
-        version(2)
+        version(requireNotNull(InstrumentationRegistry.getArguments().getString("baseline")).toInt())
         check(app.accounts.observe().first().rows.isEmpty())
         for (account in accounts) app.accounts.save(account)
         app.categories.save(tea)
@@ -77,7 +78,7 @@ class UpgradeProbe {
     }
 
     @Test fun upgrade() = runBlocking {
-        version(3)
+        version(4)
         assertEquals(snapshot.readText(), verify())
         val original = requireNotNull(app.transactions.find("4"))
         app.transactions.update(original, original.entry.copy(amount = Bdt(50026)), null)
@@ -85,7 +86,7 @@ class UpgradeProbe {
     }
 
     @Test fun reopen() = runBlocking {
-        version(3)
+        version(4)
         assertEquals(snapshot.readText(), verify(1))
     }
 }

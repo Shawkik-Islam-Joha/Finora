@@ -1,0 +1,75 @@
+package com.shawkikjoha.finora.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import com.shawkikjoha.finora.data.local.entity.*
+
+/** Low-level rows. Group financial commands with their links in a single Room transaction. */
+@Dao
+interface WealthDao {
+    @Insert suspend fun addEvent(row: WealthEventEntity)
+    @Insert suspend fun link(row: WealthLinkEntity)
+    @Insert suspend fun addGoal(row: GoalEntity)
+    @Insert suspend fun allocate(row: AllocationEntity)
+    @Insert suspend fun addPlan(row: DepositPlanEntity)
+    @Insert suspend fun addInstallment(row: InstallmentEntity)
+    @Insert suspend fun addPayment(row: DepositPaymentEntity)
+    @Insert suspend fun addHolding(row: HoldingEntity)
+    @Insert suspend fun addMovement(row: AssetMovementEntity)
+    @Insert suspend fun addValuation(row: ValuationEntity)
+    @Insert suspend fun addCounterparty(row: CounterpartyEntity)
+    @Insert suspend fun addLoan(row: LoanEntity)
+    @Insert suspend fun addRepayment(row: RepaymentEntity)
+
+    @Query("SELECT * FROM wealth_events WHERE id = :id")
+    suspend fun event(id: String): WealthEventEntity?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM wealth_links WHERE transactionId = :id)")
+    suspend fun linked(id: String): Boolean
+
+    @Query("SELECT * FROM goals WHERE id = :id")
+    suspend fun goal(id: String): GoalEntity?
+
+    @Query("SELECT * FROM goal_allocations WHERE accountId = :accountId")
+    suspend fun allocations(accountId: String): List<AllocationEntity>
+
+    @Query("SELECT DISTINCT accountId FROM goal_allocations")
+    suspend fun reservedAccounts(): List<String>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM deposit_plans WHERE accountId = :id)")
+    suspend fun hasPlan(id: String): Boolean
+
+    @Query("""
+        SELECT a.* FROM goal_allocations a JOIN wealth_events e ON e.id = a.eventId
+        WHERE a.goalId = :goalId ORDER BY e.occurredAtMillis DESC, e.id DESC, a.accountId
+    """)
+    suspend fun goalHistory(goalId: String): List<AllocationEntity>
+
+    @Query("SELECT * FROM deposit_installments WHERE dueDay BETWEEN :start AND :end ORDER BY dueDay, id")
+    suspend fun installments(start: Long, end: Long): List<InstallmentEntity>
+
+    @Query("SELECT * FROM deposit_payments WHERE installmentId = :id")
+    suspend fun payments(id: String): List<DepositPaymentEntity>
+
+    @Query("""
+        SELECT m.* FROM asset_movements m JOIN wealth_events e ON e.id = m.eventId
+        WHERE m.holdingId = :id ORDER BY e.occurredAtMillis, e.id
+    """)
+    suspend fun movements(id: String): List<AssetMovementEntity>
+
+    @Query("""
+        SELECT * FROM valuations WHERE holdingId = :id AND asOfMillis <= :cutoff
+        ORDER BY asOfMillis DESC, id DESC LIMIT 1
+    """)
+    suspend fun valuation(id: String, cutoff: Long): ValuationEntity?
+
+    @Query("SELECT * FROM loans ORDER BY dueDay, id")
+    suspend fun loans(): List<LoanEntity>
+
+    @Query("""
+        SELECT r.* FROM repayments r JOIN wealth_events e ON e.id = r.eventId
+        WHERE r.loanId = :id ORDER BY e.occurredAtMillis, e.id
+    """)
+    suspend fun repayments(id: String): List<RepaymentEntity>
+}

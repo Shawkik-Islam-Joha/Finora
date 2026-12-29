@@ -2,7 +2,7 @@
 
 **Target v0.4.0 (version code 4)** · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md)
 
-**Status — Planned.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
+**Status — M4.1 in progress.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
 
 ## Progress
 
@@ -37,6 +37,8 @@ Opening holdings and outstanding debts entered for earlier dates must not invent
 
 <a id="m41"></a>
 ## M4.1 — Financial engine and database
+
+See [financial contracts and migration rules](M4-ARCHITECTURE.md).
 
 - Extend Room for goals and allocations, deposit plans and installments, holdings and valuations, counterparties, loans and repayments. Index history and due-date lookups.
 - Design explicit links to existing accounts and transactions. Document posting types, currency precision, rounding, date handling, overflow behavior and deletion rules before implementation.
