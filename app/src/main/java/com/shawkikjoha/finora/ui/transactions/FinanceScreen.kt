@@ -13,12 +13,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shawkikjoha.finora.R
+import com.shawkikjoha.finora.ui.components.*
+import com.shawkikjoha.finora.ui.theme.*
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.categories.symbol
 import kotlinx.coroutines.launch
@@ -83,11 +84,11 @@ private fun OverviewList(
             acknowledged()
         }
     }
-    Box(Modifier.fillMaxSize()) {
+    ActionList(R.string.tx_add, "add-tx", canPost, add, snackbar) {
         LazyColumn(
             state = list, modifier = Modifier.fillMaxSize().testTag("finance-list"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (home) {
                 item { Text(stringResource(R.string.overview), style = MaterialTheme.typography.headlineSmall) }
@@ -95,7 +96,7 @@ private fun OverviewList(
             }
             if (!canPost) item {
                 OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(if (accounts.isEmpty()) R.string.tx_setup else R.string.tx_restore))
                         Button(onClick = onAccounts, modifier = Modifier.testTag("go-accounts")) {
                             Text(stringResource(R.string.tx_open_accounts))
@@ -111,54 +112,29 @@ private fun OverviewList(
                 }
             }
             if (data.history.isEmpty()) item {
-                Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.empty_activity), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.empty_activity_detail), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                EmptyPanel(R.drawable.ic_activity, R.string.empty_activity, R.string.empty_activity_detail)
             }
             items(if (home) data.history.take(3) else data.history, key = { it.entry.id }) { row ->
                 HistoryRow(row, accounts, row.entry.categoryId?.let { categories[it] })
             }
         }
-        if (canPost) {
-            ExtendedFloatingActionButton(
-                onClick = add, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("add-tx"),
-                icon = { Icon(painterResource(R.drawable.ic_account_plus), null) },
-                text = { Text(stringResource(R.string.tx_add)) },
-            )
-        }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp))
     }
 }
 
 @Composable
 private fun Totals(data: AccountOverview) {
     val summary = data.summary
-    Card(
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.available_balance), style = MaterialTheme.typography.labelLarge)
-            Text(summary.available.format(), style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("home-available"))
-            TotalLine(R.string.savings, summary.savings, "home-savings")
-            if (data.rows.any { it.account.archived }) TotalLine(R.string.archived_accounts, summary.archived, "home-archived")
-            TotalLine(R.string.total_funds, summary.total, "home-total")
-            HorizontalDivider(color = LocalContentColor.current.copy(alpha = .22f))
-            Text(stringResource(R.string.tx_all_time), style = MaterialTheme.typography.labelLarge)
-            TotalLine(R.string.income, summary.income, "home-income")
-            TotalLine(R.string.expenses, summary.expenses, "home-expenses")
+    val palette = LocalFinanceColors.current
+    BalancePanel(R.string.available_balance, summary.available, "home-available") {
+        BalanceLine(R.string.savings, summary.savings, "home-savings", palette.savings)
+        if (data.rows.any { it.account.archived }) {
+            BalanceLine(R.string.archived_accounts, summary.archived, "home-archived", palette.archived)
         }
-    }
-}
-
-@Composable
-private fun TotalLine(label: Int, amount: Bdt, tag: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(amount.format(), Modifier.weight(1.5f).testTag(tag), textAlign = TextAlign.End,
-            style = MaterialTheme.typography.titleSmall)
+        BalanceLine(R.string.total_funds, summary.total, "home-total")
+        HorizontalDivider(color = LocalContentColor.current.copy(alpha = .2f))
+        Text(stringResource(R.string.tx_all_time), style = MaterialTheme.typography.labelLarge)
+        BalanceLine(R.string.income, summary.income, "home-income", palette.income)
+        BalanceLine(R.string.expenses, summary.expenses, "home-expenses", palette.expense)
     }
 }
 
@@ -192,23 +168,31 @@ private fun HistoryRow(posted: PostedTransaction, accounts: Map<String, Account>
         TransactionKind.EXPENSE -> R.drawable.ic_account_wallet
         TransactionKind.TRANSFER -> R.drawable.ic_transfer
     }
+    val palette = LocalFinanceColors.current
+    val surface = colors.surfaceContainerLow
+    val ink = when (entry.kind) {
+        TransactionKind.INCOME -> palette.income
+        TransactionKind.EXPENSE -> palette.expense
+        TransactionKind.TRANSFER -> palette.transfer
+    }.onSurfaceOf(surface)
     Surface(Modifier.fillMaxWidth().testTag("tx-" + entry.id), shape = MaterialTheme.shapes.large,
-        color = colors.surfaceContainerLow) {
-        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Surface(shape = CircleShape, color = accent?.let { Color(it) } ?: colors.secondaryContainer,
-                contentColor = if (accent == null) colors.onSecondaryContainer else Color.White) {
-                Icon(painterResource(category?.symbol()?.icon ?: fallback), null, Modifier.padding(9.dp))
+        color = surface) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(shape = CircleShape, color = accent?.let { Color(it) } ?: ink.copy(alpha = .10f),
+                contentColor = if (accent == null) ink else Color.White.onSurfaceOf(Color(accent))) {
+                Icon(painterResource(category?.symbol()?.icon ?: fallback), null, Modifier.size(40.dp).padding(9.dp))
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(headline, style = MaterialTheme.typography.titleMedium)
-                Text(amount, style = MaterialTheme.typography.titleMedium, color = colors.primary,
-                    modifier = Modifier.testTag("tx-amount-" + entry.id))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                AmountLine(headline, amount, ink, Modifier.testTag("tx-amount-" + entry.id), emphasized = true)
                 Text(route, style = MaterialTheme.typography.bodyMedium)
-                posted.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                posted.description?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
                 val details = listOfNotNull(date, if (category != null) kind else null,
                     if (archived) stringResource(R.string.archived_accounts) else null)
                 Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant)
+                    color = if (archived) palette.archived.onSurfaceOf(surface) else colors.onSurfaceVariant)
             }
         }
     }

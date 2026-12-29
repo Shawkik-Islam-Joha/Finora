@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shawkikjoha.finora.R
+import com.shawkikjoha.finora.ui.components.*
 import com.shawkikjoha.finora.domain.Category
 import com.shawkikjoha.finora.domain.CategoryKind
 import com.shawkikjoha.finora.domain.CategoryRepository
@@ -47,7 +48,8 @@ internal fun CategoriesRoute(repository: CategoryRepository, modifier: Modifier 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CategoryList(state: CategoriesState, rows: List<Category>, model: CategoriesViewModel) {
-    Box(Modifier.fillMaxSize()) {
+    val snackbar = rememberSaveFeedback(model.feedback)
+    ActionList(R.string.add_category, "add-category", !state.archived, { model.edit(null) }, snackbar) {
         Column {
             FlowRow(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -85,11 +87,11 @@ private fun CategoryList(state: CategoriesState, rows: List<Category>, model: Ca
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().testTag("category-list"),
-                    contentPadding = PaddingValues(bottom = 96.dp),
+                    contentPadding = PaddingValues(bottom = 12.dp),
                 ) {
                     if (rows.isEmpty()) item {
                         val message = if (state.archived) R.string.category_empty_archive else R.string.category_empty
-                        Text(stringResource(message), Modifier.padding(24.dp))
+                        Box(Modifier.padding(16.dp)) { EmptyPanel(R.drawable.ic_category_tag, message) }
                     }
                     items(rows, key = { it.id }) { category ->
                         CategoryRow(
@@ -100,14 +102,6 @@ private fun CategoryList(state: CategoriesState, rows: List<Category>, model: Ca
                     }
                 }
             }
-        }
-        if (!state.archived) {
-            ExtendedFloatingActionButton(
-                onClick = { model.edit(null) },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("add-category"),
-                icon = { Icon(painterResource(R.drawable.ic_account_plus), null) },
-                text = { Text(stringResource(R.string.add_category)) },
-            )
         }
     }
 }

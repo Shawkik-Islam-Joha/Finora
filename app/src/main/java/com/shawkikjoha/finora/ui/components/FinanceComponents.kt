@@ -1,0 +1,128 @@
+package com.shawkikjoha.finora.ui.components
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import com.shawkikjoha.finora.R
+import com.shawkikjoha.finora.domain.Bdt
+import com.shawkikjoha.finora.ui.theme.balanceColor
+
+// Measure both texts at their natural width. If they cannot share a line,
+// the amount gets a full line of its own, including at large font scales.
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun AmountLine(
+    label: String,
+    amount: String,
+    ink: Color,
+    modifier: Modifier = Modifier,
+    emphasized: Boolean = false,
+) {
+    val type = MaterialTheme.typography
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(label, Modifier.padding(end = 8.dp), style = if (emphasized) type.titleMedium else type.bodyMedium)
+        MoneyText(amount, ink, if (emphasized) type.titleMedium else type.titleSmall, modifier)
+    }
+}
+
+@Composable
+internal fun MoneyText(value: String, ink: Color, style: TextStyle, modifier: Modifier = Modifier) {
+    Text(value, modifier, color = ink, style = style.copy(fontFeatureSettings = "tnum"))
+}
+
+@Composable
+internal fun BalanceLine(label: Int, amount: Bdt, tag: String, role: Color = LocalContentColor.current) {
+    AmountLine(stringResource(label), amount.format(),
+        balanceColor(amount, MaterialTheme.colorScheme.primaryContainer, role), Modifier.testTag(tag))
+}
+
+@Composable
+internal fun BalancePanel(label: Int, amount: Bdt, tag: String, content: @Composable ColumnScope.() -> Unit) {
+    val surface = MaterialTheme.colorScheme.primaryContainer
+    Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = surface)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
+            MoneyText(amount.format(), balanceColor(amount, surface), MaterialTheme.typography.headlineLarge,
+                Modifier.testTag(tag))
+            HorizontalDivider(Modifier.padding(vertical = 4.dp), color = LocalContentColor.current.copy(alpha = .2f))
+            content()
+        }
+    }
+}
+
+// Reserve actual measured space for the button instead of covering scrollable rows.
+@Composable
+internal fun ActionList(
+    label: Int,
+    tag: String,
+    showAdd: Boolean,
+    add: () -> Unit,
+    snackbar: SnackbarHostState,
+    content: @Composable () -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+        SnackbarHost(snackbar, Modifier.padding(horizontal = 16.dp))
+        if (showAdd) {
+            Button(onClick = add, modifier = Modifier.align(Alignment.End)
+                .padding(horizontal = 16.dp, vertical = 6.dp).heightIn(min = 48.dp).testTag(tag)) {
+                Icon(painterResource(R.drawable.ic_account_plus), null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(label))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun EmptyPanel(icon: Int, title: Int, detail: Int? = null) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+                if (detail != null) Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DiscardDialog(discard: () -> Unit, keep: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = keep,
+        title = { Text(stringResource(R.string.discard_title)) },
+        confirmButton = {
+            TextButton(onClick = discard) {
+                Text(stringResource(R.string.discard), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = keep) { Text(stringResource(R.string.keep_editing)) } },
+    )
+}
+
+@Composable
+internal fun rememberSaveFeedback(messages: Flow<Int>): SnackbarHostState {
+    val host = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    LaunchedEffect(messages, context) {
+        messages.collectLatest { host.showSnackbar(context.getString(it)) }
+    }
+    return host
+}

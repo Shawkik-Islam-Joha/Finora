@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.shawkikjoha.finora.BuildConfig
 import com.shawkikjoha.finora.R
+import com.shawkikjoha.finora.ui.components.EmptyPanel
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.CategoryRepository
 import com.shawkikjoha.finora.domain.TransactionRepository
@@ -104,22 +105,9 @@ fun FinoraApp(accounts: AccountRepository, categories: CategoryRepository, trans
         ) {
             when (selected) {
                 Destination.HOME, Destination.ACTIVITY, Destination.ACCOUNTS -> Unit
-                Destination.INSIGHTS -> EmptyScreen(R.drawable.ic_insights, R.string.empty_insights, R.string.empty_insights_detail)
+                Destination.INSIGHTS -> EmptyPanel(R.drawable.ic_insights, R.string.empty_insights, R.string.empty_insights_detail)
                 Destination.MORE -> MoreScreen { showCategories = true }
             }
-        }
-    }
-}
-
-@Composable
-private fun EmptyScreen(icon: Int, title: Int, detail: Int) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(32.dp),
-                tint = MaterialTheme.colorScheme.primary)
-            Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -136,8 +124,8 @@ private fun MoreScreen(onCategories: () -> Unit) {
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
         )
     }
-    EmptyScreen(R.drawable.ic_accounts, R.string.savings_assets, R.string.savings_assets_detail)
-    EmptyScreen(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)
+    EmptyPanel(R.drawable.ic_accounts, R.string.savings_assets, R.string.savings_assets_detail)
+    EmptyPanel(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)
     Text(stringResource(R.string.foundation_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

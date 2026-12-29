@@ -67,6 +67,25 @@ class FinanceScreenTest {
 
     private fun saved() = runBlocking { transactions.observeAll().first() }
 
+    @Test fun lastTransactionAndDescriptionClearTheAddButton() {
+        runBlocking {
+            accounts.save(cash)
+            val time = System.currentTimeMillis() - 100
+            repeat(14) { index ->
+                transactions.create(LedgerEntry("item-$index", cash.id, TransactionKind.EXPENSE,
+                    Bdt(1), time + index), "Note $index")
+            }
+        }
+        render()
+        tap("nav-activity")
+        compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-item-0"))
+        val row = compose.onNodeWithTag("tx-item-0").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val add = compose.onNodeWithTag("add-tx").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithText("Note 0").assertIsDisplayed()
+        compose.onNodeWithTag("tx-amount-item-0").assertTextEquals("−৳0.01")
+        assertTrue(row.bottom <= add.top)
+    }
+
     @Test fun emptyAndArchivedAccountsKeepHistoryWithoutOfferingNewEntries() {
         render()
         compose.onNodeWithTag("add-tx").assertDoesNotExist()

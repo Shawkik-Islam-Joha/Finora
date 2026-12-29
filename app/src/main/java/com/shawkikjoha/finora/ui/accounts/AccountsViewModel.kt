@@ -1,6 +1,9 @@
 package com.shawkikjoha.finora.ui.accounts
 
 import androidx.lifecycle.ViewModel
+import com.shawkikjoha.finora.R
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import androidx.lifecycle.viewModelScope
 import com.shawkikjoha.finora.domain.Account
 import com.shawkikjoha.finora.domain.AccountException
@@ -49,6 +52,8 @@ internal data class AccountsState(
 internal class AccountsViewModel(private val repository: AccountRepository) : ViewModel() {
     private val current = MutableStateFlow(AccountsState())
     val state = current.asStateFlow()
+    private val messages = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val feedback = messages.asSharedFlow()
     private var loading: Job? = null
 
     init { load() }
@@ -108,6 +113,11 @@ internal class AccountsViewModel(private val repository: AccountRepository) : Vi
                 current.update {
                     it.copy(saving = false, editor = null, pendingArchive = null, archived = false)
                 }
+                messages.tryEmit(when {
+                    target == null -> R.string.account_saved
+                    target.archived -> R.string.account_restored
+                    else -> R.string.account_archived
+                })
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

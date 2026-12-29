@@ -19,6 +19,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.shawkikjoha.finora.R
+import com.shawkikjoha.finora.ui.theme.LocalFinanceColors
+import com.shawkikjoha.finora.ui.theme.onSurfaceOf
+import com.shawkikjoha.finora.ui.components.DiscardDialog
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.components.DayPicker
 import java.time.format.DateTimeFormatter
@@ -93,7 +96,8 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                     if (source != null && draft.kind != TransactionKind.INCOME && amount != null &&
                         amount > Bdt.ZERO && amount > source.balance
                     ) {
-                        Text(stringResource(R.string.tx_negative), color = MaterialTheme.colorScheme.error,
+                        Text(stringResource(R.string.tx_negative),
+                            color = LocalFinanceColors.current.warning.onSurfaceOf(MaterialTheme.colorScheme.surface),
                             style = MaterialTheme.typography.bodyMedium)
                     }
                     Selection(sourceLabel, source?.display(), "tx-source", !busy) { picker = Picker.SOURCE }
@@ -146,12 +150,7 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
             }
             null -> Unit
         }
-        if (discard) AlertDialog(
-            onDismissRequest = { discard = false },
-            title = { Text(stringResource(R.string.discard_title)) },
-            confirmButton = { TextButton(onClick = model::dismiss) { Text(stringResource(R.string.discard)) } },
-            dismissButton = { TextButton(onClick = { discard = false }) { Text(stringResource(R.string.keep_editing)) } },
-        )
+        if (discard) DiscardDialog(model::dismiss) { discard = false }
     }
 }
 

@@ -17,7 +17,7 @@
     <string name="empty_accounts">No accounts yet</string>
     <string name="empty_accounts_detail">Add your cash, bank account or mobile wallet with its current balance.</string>
     <string name="empty_insights">No insights yet</string>
-    <string name="empty_insights_detail">Reports will appear after financial records and analytics are introduced.</string>
+    <string name="empty_insights_detail">Check Home for cash flow and Activity for your transaction history.</string>
     <string name="more_heading">Finora features</string>
     <string name="savings_assets">Savings and assets</string>
     <string name="savings_assets_detail">Savings goals, DPS and gold reserves are planned for a later milestone.</string>
@@ -76,4 +76,11 @@
     <string name="account_save_failed">Could not save your changes. Please try again.</string>
     <string name="account_load_failed">Could not load accounts.</string>
     <string name="retry_load">Retry</string>
+    <string name="account_actions">Actions for %1$s</string>
+    <string name="account_saved">Account saved</string>
+    <string name="account_archived">Account archived</string>
+    <string name="account_restored">Account restored</string>
+    <string name="category_saved">Category saved</string>
+    <string name="category_archived">Category archived</string>
+    <string name="category_restored">Category restored</string>
 </resources>
