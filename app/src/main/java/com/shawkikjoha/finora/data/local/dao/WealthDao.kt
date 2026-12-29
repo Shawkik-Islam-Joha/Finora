@@ -82,6 +82,9 @@ interface WealthDao {
     @Insert suspend fun addPlan(row: DepositPlanEntity)
     @Insert suspend fun addInstallment(row: InstallmentEntity)
     @Insert suspend fun addPayment(row: DepositPaymentEntity)
+    @Query("SELECT * FROM holdings")
+    suspend fun holdings(): List<HoldingEntity>
+
     @Insert suspend fun addHolding(row: HoldingEntity)
     @Insert suspend fun addMovement(row: AssetMovementEntity)
     @Insert suspend fun addValuation(row: ValuationEntity)

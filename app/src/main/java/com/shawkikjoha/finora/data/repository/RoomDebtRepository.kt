@@ -20,7 +20,7 @@ class RoomDebtRepository(private val db: FinoraDatabase, private val clock: Cloc
         "repayments", "loan_receipts", "wealth_links").conflate()
         .map { db.withTransaction { records() } }.flowOn(Dispatchers.Default)
 
-    private suspend fun records(): List<Debt> {
+    internal suspend fun records(): List<Debt> {
         val people = dao.parties().associateBy { it.id }
         val terms = dao.terms().associateBy { it.loanId }
         val dues = dao.dues().groupBy { it.loanId }

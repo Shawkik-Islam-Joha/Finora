@@ -83,4 +83,9 @@
     <string name="category_saved">Category saved</string>
     <string name="category_archived">Category archived</string>
     <string name="category_restored">Category restored</string>
+    <string name="card_saving">Savings progress</string>
+    <string name="card_goals">Financial goals</string>
+    <string name="card_deposits">Deposits and maturities</string>
+    <string name="card_debt">Debt and lending</string>
+    <string name="card_wealth">Net worth</string>
 </resources>

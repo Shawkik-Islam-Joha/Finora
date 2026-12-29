@@ -132,7 +132,7 @@ class HomeDashboardTest {
         assertEquals(3, saved.recent)
         assertEquals(Period.ALL, saved.default.period)
         assertEquals(HomeSection.FLOW, saved.order.first())
-        assertEquals(setOf(HomeSection.QUICK), saved.disabled)
+        assertEquals(optionalSections + HomeSection.QUICK, saved.disabled)
         waitFor(hasTestTag("home-net") and hasText("৳17.50"))
         tap("add-tx")
         compose.onNodeWithTag("tx-amount").assertExists()

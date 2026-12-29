@@ -17,6 +17,49 @@ import org.junit.Before
 import org.junit.Test
 
 class RoomWealthRepositoryTest {
+    @Test fun dashboardReconcilesMilestoneExampleAndRespectsEffectiveDates() = runBlocking {
+        val dao = db.wealth()
+        val day = LocalDate.now().minusDays(3)
+        fun time(offset: Long) = day.plusDays(offset).atStartOfDay(java.time.ZoneId.systemDefault())
+            .toInstant().toEpochMilli()
+        val old = cash.copy(id = "old", name = "Old", opening = Bdt(6870325))
+        accounts.save(old)
+        accounts.setArchived(old, true)
+        accounts.save(savings.copy(id = "deposit", name = "Deposit", type = AccountType.DEPOSIT,
+            opening = Bdt(100000)))
+        wealth.allocate(command)
+        dao.addHolding(HoldingEntity("land", "Land share", "property", "share"))
+        dao.addEvent(WealthEventEntity("start", WealthKind.ASSET, time(-1)))
+        dao.addMovement(AssetMovementEntity("start", "land", AssetAction.OPENING, "1", 35000000))
+        dao.addValuation(ValuationEntity("first", "land", time(0), 40000000))
+        dao.addCounterparty(CounterpartyEntity("party", "Bank"))
+        dao.addLoan(LoanEntity("out", "party", LoanDirection.LENT, 1500000, day.toEpochDay()))
+        dao.addLoan(LoanEntity("loan", "party", LoanDirection.BORROWED, 5000000, day.toEpochDay()))
+        dao.addLoan(LoanEntity("bill", "party", LoanDirection.BORROWED, 500000, day.toEpochDay()))
+        val current = wealth.observeDashboard(null, true).first()
+        assertEquals(5, current.history.size)
+        assertEquals(1500.toBigInteger(), current.reserved)
+        assertEquals(100000.toBigInteger(), current.locked)
+        assertEquals(Bdt(6982325), current.point.summary.funds)
+        assertEquals(Bdt(48482325), current.point.summary.totalAssets)
+        assertEquals(Bdt(42982325), current.point.summary.netWorth)
+        assertEquals(5000000.toBigInteger(), current.point.unrealized)
+        ledger.create(LedgerEntry("move", "cash", TransactionKind.TRANSFER, Bdt(500), time(1), "s"))
+        assertEquals(current.point.summary, wealth.dashboard().point.summary)
+        dao.addValuation(ValuationEntity("later", "land", time(2), 41000000))
+        dao.addEvent(WealthEventEntity("paid", WealthKind.LOAN, time(2)))
+        dao.addRepayment(RepaymentEntity("paid", "loan", 10000))
+        accounts.save(cash.copy(id = "new", name = "New", openedOn = day.plusDays(2), opening = Bdt(100)))
+        assertEquals(Bdt(43992425), wealth.dashboard().point.summary.netWorth)
+        val then = wealth.dashboard(day)
+        assertEquals(current.point.summary, then.point.summary)
+        assertEquals(cash.opening, then.point.ledger.balances["cash"])
+        assertTrue(then.goals.isEmpty())
+        val unpriced = wealth.dashboard(day.minusDays(1))
+        assertEquals(listOf("Land share"), unpriced.missing)
+        assertNull(unpriced.point.summary.netWorth)
+    }
+
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val name = "wealth-${UUID.randomUUID()}.db"
     private var db = FinoraDatabase.open(context, name)

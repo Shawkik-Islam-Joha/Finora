@@ -87,6 +87,9 @@ internal fun HomeDashboard(
         }
     }
     val masked = settings.masked
+    val wealth = if (!masked && optionalSections.any { it !in settings.disabled }) {
+        dashboardState(null, history = false)
+    } else null
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.overview), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
@@ -140,6 +143,9 @@ internal fun HomeDashboard(
                                     finance.open(row)
                                 }
                             }
+                        }
+                        else -> item(key = "wealth:" + section.name) {
+                            WealthCard(section, wealth, masked)
                         }
                     }
                 }

@@ -12,12 +12,16 @@ class PreferencesProbe {
     private val store = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext.homeStore
     private val expected = HomeSettings(
         recent = 10, default = Selection(Period.ALL), disabled = setOf(HomeSection.QUICK),
-        order = HomeSection.entries.reversed(),
+        order = HomeSection.entries.filter {
+            it.name in setOf("QUICK", "FLOW", "SPENDING", "CHART", "ACCOUNTS", "RECENT")
+        }.reversed(),
     )
 
     @Test fun configure() = runBlocking { HomePreferences.save(store, expected) }
 
     @Test fun preserved() = runBlocking {
-        assertEquals(expected, HomePreferences.decode(store.data.first()))
+        val added = HomeSection.entries.filterNot { it in expected.order }
+        assertEquals(expected.copy(order = expected.order + added, disabled = expected.disabled + added),
+            HomePreferences.decode(store.data.first()))
     }
 }

@@ -30,7 +30,7 @@ class RoomDepositRepository(private val db: FinoraDatabase, private val clock: C
     override fun observe() = db.invalidationTracker.createFlow("deposit_terms", "deposit_plans", "deposit_actions",
         "deposit_installments", "deposit_payments").conflate().map { db.withTransaction { records() } }.flowOn(Dispatchers.Default)
 
-    private suspend fun records(): List<DepositRecord> {
+    internal suspend fun records(): List<DepositRecord> {
         val contracts = dao.terms().associateBy { it.planId }
         val actions = dao.actions().groupBy { it.planId }
         val dates = dao.dates().groupBy { it.planId }

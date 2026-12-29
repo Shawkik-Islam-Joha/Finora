@@ -130,6 +130,10 @@ private fun FinoraContent(
             )
             return@Scaffold
         }
+        if (selected == Destination.INSIGHTS) {
+            com.shawkikjoha.finora.ui.home.WealthDashboard(preferences, Modifier.fillMaxSize().padding(insets))
+            return@Scaffold
+        }
         if (selected == Destination.ACCOUNTS) {
             AccountsRoute(accounts, transactions, Modifier.fillMaxSize().padding(insets),
                 previewId = previewId, consumed = { previewId = null })
@@ -145,7 +149,7 @@ private fun FinoraContent(
         ) {
             when (selected) {
                 Destination.HOME, Destination.ACTIVITY, Destination.ACCOUNTS -> Unit
-                Destination.INSIGHTS -> EmptyPanel(R.drawable.ic_insights, R.string.empty_insights, R.string.empty_insights_detail)
+                Destination.INSIGHTS -> Unit
                 Destination.MORE -> MoreScreen(transactions) { showCategories = true }
             }
         }

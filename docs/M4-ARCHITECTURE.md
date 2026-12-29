@@ -131,3 +131,11 @@ Open **More → Debt and loans**. Choose **Owed to me** for lending or **I owe**
 - Scheduled charges are estimates. No automatic payments post. Principal covers the oldest installments first. Record actual charges separately. An early settlement clears remaining projections.
 - Edit the latest payment directly, including the account and split. A principal change converts an installment payment to a custom payment. To correct older entries, reverse in newest-first order. The database checks the original record and final account balances, including savings reservations. Failed changes roll back the entire operation. Submission IDs remain consumed after reversal.
 - Room schema 7 adds terms, installment dates and receipts. Pre-existing loan balances and repayment rows are retained without inventing historical cash movements. Legacy rows without ownership metadata cannot be reversed through the new controls.
+
+## M4.8 — Net worth and wealth dashboard
+
+Insights reads one Room snapshot across the ledger, asset positions, dated prices and outstanding principal. Each month end and the selected date replay the same portfolio rules as the wealth summary. Today stops at the current instant. Earlier days end immediately before the next local midnight. Historical figures reconstruct the corrected ledger, including dated openings, rather than preserving deleted revisions. Account type and archive status reflect current metadata. Goal reservations, next unpaid installments, deposit maturities and the monthly savings target appear only in the live view.
+
+Net worth includes all funds once, priced holdings and principal receivable, less principal payable. Gains and dividends describe performance and are never added again. Missing quotes suppress the total and identify the holdings. Prices are estimates. There is no network lookup or new database schema.
+
+Home customization appends five optional sections hidden by default. Enabled cards share a single current snapshot without loading prior months. Home and Insights use the same amount visibility preference. The upgrade probe checks the old card order and opt-in defaults.
