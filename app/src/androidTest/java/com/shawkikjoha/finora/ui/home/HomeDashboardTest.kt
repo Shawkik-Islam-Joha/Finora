@@ -63,6 +63,9 @@ class HomeDashboardTest {
             }
         }
         waitFor(hasTestTag("wealth-title"))
+        waitFor(hasTestTag("insight-Wealth"))
+        compose.onNodeWithTag("insight-Wealth").performScrollTo().performClick()
+        compose.onNodeWithTag("insight-Wealth").assertIsSelected()
         compose.waitUntil(15000) {
             val config = compose.onNodeWithTag("wealth-list").fetchSemanticsNode().config
             config[androidx.compose.ui.semantics.SemanticsProperties.IndexForKey]("goal:0999") >= 0
