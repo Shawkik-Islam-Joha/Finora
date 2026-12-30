@@ -99,6 +99,15 @@ The reader caches the encrypted ZIP privately and loads JSON into a separate Roo
 
 A private [generation index](../app/src/main/java/com/shawkikjoha/finora/backup/Generation.kt) selects the three files as one set. Without an index the existing v0.5.0 files remain active. On confirmation, Finora syncs a temporary index then renames it atomically. If interrupted before the rename, startup uses the prior set. After the rename it uses the complete new set. Startup removes abandoned restore generations and retires the original files after a confirmed switch. Saved screens from an earlier dataset are discarded. This is process interruption recovery, not a user-facing undo feature. No device credentials, notification grants or OS jobs are restored. Schema 10 has no reminder rules. M6.7 and M6.8 must extend the inventory and reconcile eligible schedules on activation before enabling reminders.
 
+## Device-only app lock
+
+App lock is off on new installs and upgrades. Enable it under **More → Privacy → App lock**. Each cold launch requires authentication. The default idle timeout is one minute. Alternatives are five minutes, fifteen minutes or immediate locking when the activity stops in the background. Rotation retains the in-memory session without extending its lifetime. **Lock now** ends the session manually.
+
+- The [credential store](../app/src/main/java/com/shawkikjoha/finora/lock/LockStore.kt) keeps an atomic record in the app’s private no-backup directory, outside the active dataset. It contains a random salt, a keyed verifier, policy and retry state. PBKDF2-HMAC-SHA256 derives verifier input, and Android Keystore signs it with a non-exportable HMAC key. PIN input is never included in saved activity state. This controls access to the UI. Room storage itself is unchanged.
+- Five incorrect PIN attempts trigger a 30-second delay. Consecutive failures double the delay up to 15 minutes. A correct PIN resets the counter. The delay uses elapsed time and survives app restarts. The backup passphrase is independent.
+- Optional strong biometrics require an Android Keystore operation authorized by the system prompt. A canceled prompt, a missing authenticator or a key invalidated after enrollment changes leaves the PIN path available. To re-enable biometric access, verify the current PIN and save the biometric setting again.
+- Opening a ZIP never enrolls, changes or removes protection. A clean installation must set its own PIN. Existing device protection remains in place after restore. No lock state is portable through CSV or ZIP. The single launcher activity gates incoming intents. M6.8 must defer any notification routing until unlock.
+
 ## Format and validation contract
 
 - Use a separately versioned encrypted container and logical payload, initially version 1 each. Authenticate the version metadata, source schema, creation instant, source zone and record counts. Only schema 10 is planned for payload v1 initially. Older app databases upgrade in place using Room first. Never infer compatibility from the app version alone.

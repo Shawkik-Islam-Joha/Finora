@@ -16,6 +16,12 @@ An offline-first personal finance manager for Android, built with Kotlin, Jetpac
 
 **Use sample data only.** Records stay on this device unless you export them. Automatic backup is disabled. The development build supports **More → Your data → Backup** for a passphrase-protected AES ZIP with full JSON data and a transaction CSV. Use an AES-compatible ZIP reader to view the files. Keep the passphrase separately. Extracted files are unencrypted. Use **More → Your data → Restore** to verify and preview a Finora ZIP. Make a safety backup first. Holding to replace switches all records and portable settings together. Downgrades remain unsupported. Clearing storage or uninstalling can permanently erase records.
 
+## App lock in the development build
+
+Open **More → Privacy → App lock** to choose a six-digit PIN and optionally use strong biometrics. App lock starts off. When enabled, it protects access to Finora and hides its Recents preview. Home and Insights amount masking stays independent. The local database retains its existing storage format.
+
+**Before enabling the lock**, save an encrypted backup and keep its passphrase separately. The current PIN is required to change or disable protection. If you forget it and biometrics still work, unlock and make a new backup. There is no PIN reset. Clearing app storage permanently erases local data. Only records in an accessible backup can be restored.
+
 ## Develop
 Open the repository in Android Studio, sync Gradle, and run the `app` configuration on an emulator or device (Android 8.0+). Use the checked-in Gradle wrapper and the SDK/JDK specified by the project.
 

@@ -33,10 +33,12 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 ## M6.4 · PIN and biometric app lock
 
-- [ ] Add optional PIN setup, confirmation, change, disable and inactivity timeout. Require authentication to change protection. Document forgotten-PIN recovery before enrollment.
-- [ ] Use platform-backed credential protection, retry throttling and optional Android biometric authentication with PIN fallback. Never store a plaintext PIN.
-- [ ] Protect cold launch, background return, Recents previews, notification entry points and data operations. Preserve Home and Insights masking independently.
-- [ ] Test process death, rotation, timeout boundaries, failed attempts, biometric cancellation, enrollment changes and devices without biometric hardware. Confirm no financial content flashes before unlock.
+[Android CI on db18398](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52844751826) passed on API 26, 30 and 35 with 112 JVM tests. Disposable installs exercised PIN setup, force-stop, secure windows, rotation, failed unlock, PIN fallback and background return from Backup. The tests check that protected controls are absent while locked. Biometric cancellation, enrollment invalidation and stale callbacks used simulated responses. See [device-only protection](M6-DATA.md#device-only-app-lock). Notification routes arrive in M6.8.
+
+- [x] Add optional PIN setup, confirmation, change, disable and inactivity timeout. Require authentication to change protection. Document forgotten-PIN recovery before enrollment.
+- [x] Use platform-backed credential protection, retry throttling and optional Android biometric authentication with PIN fallback. Never store a plaintext PIN.
+- [x] Protect cold launch, background return, Recents previews, notification entry points and data operations. Preserve Home and Insights masking independently.
+- [x] Test process death, rotation, timeout boundaries, failed attempts, biometric cancellation, enrollment changes and devices without biometric hardware. Confirm no financial content flashes before unlock.
 
 ## M6.5 · CSV export
 
@@ -60,7 +62,7 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 ## M6.8 · Android notifications and navigation
 
 - [ ] Schedule locally using Android-supported background work. Explain timing limits, request notification permission only on opt-in where required and handle denied permission or disabled channels.
-- [ ] Use private notification text by default. Support snooze and dismiss. Route taps through app lock to the correct record with a safe fallback for missing records.
+- [ ] Use private notification text by default. Support snooze and dismiss. Route taps through app lock to the correct record with a safe fallback for missing records. Check cold and warm delivery while locked without exposing record details.
 - [ ] Reconcile schedules after restart, reboot, time changes, edits and restore. Deduplicate deliveries and cancel obsolete work. Verify offline behavior and battery restrictions on emulators and a Samsung M14.
 
 ## M6.9 · App icon and Android launcher integration
@@ -73,7 +75,7 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 - [ ] Check More navigation, accessible labels, TalkBack, large text, light/dark themes, keyboard handling and hold-to-delete. Keep Discard single-tap.
 - [ ] Exercise upgrade → backup → restore → import → report reconciliation with 10,000+ synthetic entries. Measure elapsed time, memory and responsiveness. Verify no duplicate transactions or reminders.
-- [ ] Run JVM, lint, schema, migration and device tests on API 26, 30 and 35, including an optimized offline build. Verify the Samsung file picker, preview totals, safety backup, cancellation and hold-to-replace on synthetic data. Record physical Samsung M14 results separately and disclose unverified cases.
+- [ ] Run JVM, lint, schema, migration and device tests on API 26, 30 and 35, including an optimized offline build. Verify the Samsung file picker, preview totals, safety backup, cancellation and hold-to-replace on synthetic data. Verify live fingerprint unlock, cancellation, changed enrollment, PIN fallback, Recents and screen transitions for content flashes. Record physical Samsung M14 results separately and disclose unverified cases.
 - [ ] Update version metadata, README, architecture, changelog, recovery instructions and QA evidence. Verify PR checks, merge, verify main, tag the tested commit, publish v0.9.0 and prune merged milestone branches.
 
 ## Scope boundaries
