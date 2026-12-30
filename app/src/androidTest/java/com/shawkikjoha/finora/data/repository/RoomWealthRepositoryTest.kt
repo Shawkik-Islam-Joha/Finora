@@ -17,6 +17,41 @@ import org.junit.Before
 import org.junit.Test
 
 class RoomWealthRepositoryTest {
+    @Test fun upgradeNinePreservesLimitsAndRecalculatesRolloverAfterCorrections() = runBlocking {
+        openPriorSchema(9) { raw ->
+            raw.execSQL("INSERT INTO budgets VALUES ('2024-01',19723,1,5000,NULL,NULL,0,0)")
+            raw.execSQL("INSERT INTO categories (id,name,kind,isArchived) VALUES ('food','Food','EXPENSE',0)")
+            raw.execSQL("INSERT INTO category_limits VALUES ('2024-01','food',2000,70,90)")
+            raw.execSQL("INSERT INTO accounts (id,name,type,openedOnEpochDay,openingBalanceMinor,currencyCode,isArchived) VALUES ('a','Cash','CASH',1,9000,'BDT',0)")
+        }
+        val repo = RoomBudgetRepository(db)
+        val jan = repo.plans().first().single()
+        assertEquals(RolloverRule(), jan.rollover)
+        assertEquals(CategoryLimit(2000), jan.limits["food"])
+        val feb = jan.copy(month = jan.month.plusMonths(1), rollover = RolloverRule(Rollover.BOTH, Bdt(2500)))
+        repo.saveMonth(feb, null, true, feb.period.start)
+        repo.advance(feb.period.endExclusive)
+        val zone = java.time.ZoneId.of("Asia/Dhaka")
+        val stream = repo.timeline(zone, feb.period.endExclusive)
+        val time = feb.period.start.atStartOfDay(zone).toInstant().toEpochMilli()
+        val item = TransactionEntity("exp", "a", TransactionKind.EXPENSE, 3000, time - 1, time)
+        db.transactions().insert(item)
+        assertEquals(7000.toBigInteger(), stream.first().getValue(feb.month).limit)
+        db.transactions().update(item.copy(amountMinor = 6000))
+        assertEquals(4000.toBigInteger(), stream.first().getValue(feb.month).limit)
+        db.transactions().update(item.copy(occurredAtMillis = time))
+        val corrected = stream.first().getValue(feb.month)
+        assertEquals(2500.toBigInteger(), corrected.carry)
+        assertEquals(4500.toBigInteger(), corrected.remaining)
+        db.transactions().deleteById("exp")
+        assertEquals(7500.toBigInteger(), stream.first().getValue(feb.month).limit)
+        assertEquals(feb.rollover, stream.first().getValue(feb.month.plusMonths(1)).plan.rollover)
+        repo.delete(jan)
+        assertEquals(BigInteger.ZERO, stream.first().getValue(feb.month).carry)
+        assertTrue(ledger.observeAll().first().isEmpty())
+        assertEquals(9000L, db.accounts().all().single().openingBalanceMinor)
+    }
+
     @Test fun upgradeEightPreservesMonthlyPlanAndCategoryAllocationsAreIndependent() = runBlocking {
         openPriorSchema(8) { raw ->
             raw.execSQL("INSERT INTO budgets VALUES ('2024-01',19723,1,5000,NULL,NULL,0,0)")
@@ -360,7 +395,7 @@ class RoomWealthRepositoryTest {
         }
         val repo = RoomBudgetRepository(db)
         assertTrue(repo.plans().first().isEmpty())
-        assertEquals(9, db.openHelper.readableDatabase.version)
+        assertEquals(10, db.openHelper.readableDatabase.version)
         assertEquals("লক্ষ্য", RoomGoalRepository(db).observe().first().single().goal.name)
         val month = java.time.YearMonth.of(2026, 12)
         val zone = java.time.ZoneId.of("Asia/Dhaka")
@@ -422,7 +457,7 @@ class RoomWealthRepositoryTest {
         assertEquals(Goal("g", "লক্ষ্য", Bdt(10000)), record.goal)
         assertEquals(Bdt(2501), record.saved)
         assertEquals(Bdt(5000), ledger.observeOverview().first().accounts.summary.savings)
-        assertEquals(9, db.openHelper.readableDatabase.version)
+        assertEquals(10, db.openHelper.readableDatabase.version)
     }
 
     @Test fun upgradePopulatedSchemaSixKeepsOriginalDebtAndLegacyPayment() = runBlocking {

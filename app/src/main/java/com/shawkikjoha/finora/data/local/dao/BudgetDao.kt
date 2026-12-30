@@ -38,9 +38,10 @@ interface BudgetDao {
     fun observeOne(id: String): Flow<BudgetWithLimits?>
 
     @Query("""
-        SELECT kind, amountMinor, categoryId, accountId FROM transactions
+        SELECT kind, amountMinor, categoryId, accountId, occurredAtMillis FROM transactions
         WHERE occurredAtMillis >= :start AND occurredAtMillis < :end
         AND kind IN ('INCOME', 'EXPENSE')
+        ORDER BY occurredAtMillis, id
     """)
     fun cashFlow(start: Long, end: Long): Flow<List<CashFlowRow>>
 }

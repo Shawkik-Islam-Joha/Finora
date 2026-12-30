@@ -48,6 +48,18 @@ Check ৳6,000 for Food in a ৳20,000 fixed plan. At ৳4,200 spent expect Caut
 
 Show days left, daily allowance, average spend, projected closing spend, potential overage, pace versus time and historical performance. Support reset, surplus only, deficit only or both, with caps. Carry forward once per cycle and recalculate after corrections. Example: ৳2,000 unused plus a ৳20,000 base gives ৳22,000 without changing account balances.
 
+### M5.4 calculation rules
+
+Open **More → Monthly budgets → Create budget or Edit → Rollover**. The receiving budget selects reset (default), unused funds, overspending or both. Set an optional positive BDT cap. To propagate the rule, enable monthly repetition or replace the repeating plan.
+
+- Apply the receiving rule to the previous cycle’s signed closing balance, then clamp the result to the cap in either direction. Add this once to the new base. Recalculate from posted entries whenever a budget or entry changes. No transfer or balance adjustment is posted.
+- Only adjoining completed cycles qualify. Gaps, deleted plans and resets break the chain. Archived snapshots retain their history. Future plans show their base until the cycle starts.
+- A deficit exceeding the base leaves zero available and a signed overage. Fixed category limits stay unchanged. Percentage shares use the nonnegative adjusted allowance. Planned savings use planned income and the base rule.
+- Days elapsed and days left both include today. Divide nonnegative remaining funds by days left and round down to poisha. Project the full cycle from recorded spending divided by elapsed calendar days, rounding once to the nearest poisha. Use the current income-based limit without predicting future income.
+- Completed cycles show actual daily averages and final results. Future cycles have no forecast. Room 10 adds two nullable settings to budgets. Existing plans and templates default to reset.
+
+Verify a ৳20,000 base following a ৳2,000 surplus. A ৳1,500 cap gives ৳21,500. Correct the previous cycle to a ৳500 deficit. Both directions now gives ৳19,500, while surplus only gives ৳20,000.
+
 ## M5.5 · Advanced financial analytics — Critical
 
 - Income by source, category and account, averages, consistency, growth and highest/lowest periods.

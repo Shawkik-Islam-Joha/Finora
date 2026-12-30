@@ -21,6 +21,26 @@ import org.junit.Rule
 import org.junit.Test
 
 class FinanceScreenTest {
+    @Test fun rolloverCapValidationAndMonthlySummary() {
+        val repo = com.shawkikjoha.finora.data.repository.RoomBudgetRepository(db)
+        val last = java.time.YearMonth.now().minusMonths(1)
+        runBlocking { repo.save(BudgetPlan(last, fixed = Bdt(200000))) }
+        compose.setContent { FinoraTheme { com.shawkikjoha.finora.ui.budgets.BudgetScreen(repo) {} } }
+        waitFor(hasTestTag("budget-new"))
+        tap("budget-new")
+        compose.onNodeWithTag("budget-limit").performTextReplacement("20000")
+        compose.onNodeWithTag("rollover-BOTH").performScrollTo()
+        tap("rollover-BOTH")
+        compose.onNodeWithTag("rollover-cap").performTextReplacement("0")
+        compose.onNodeWithTag("budget-save").assertIsNotEnabled()
+        compose.onNodeWithTag("rollover-cap").performTextReplacement("১৫০০")
+        tap("budget-save")
+        waitFor(hasTestTag("budget-carry"))
+        compose.onNodeWithTag("budget-carry").assertTextEquals("৳1,500.00")
+        compose.onNodeWithTag("budget-pace").performScrollTo().assertIsDisplayed()
+        assertEquals(Bdt(150000), runBlocking { repo.plans().first().first().rollover.cap })
+    }
+
     @Test fun categoryLimitRequiresValidAllocationAndThresholds() {
         val repo = com.shawkikjoha.finora.data.repository.RoomBudgetRepository(db)
         runBlocking { categories.save(Category("snacks", "Snacks test", CategoryKind.EXPENSE)) }

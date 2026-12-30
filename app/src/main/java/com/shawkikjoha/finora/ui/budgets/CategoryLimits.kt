@@ -142,7 +142,10 @@ internal fun CategorySummary(progress: BudgetProgress, choices: Map<String, Cate
     Card(Modifier.fillMaxWidth().testTag("category-summary")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Category spending", style = MaterialTheme.typography.titleMedium)
-            AmountLine("Unallocated limit", Bdt.formatPoisha(report.unallocated), LocalContentColor.current)
+            if (report.unallocated.signum() < 0) {
+                AmountLine("Allocated above available limit", Bdt.formatPoisha(report.unallocated.abs()),
+                    MaterialTheme.colorScheme.error)
+            } else AmountLine("Unallocated limit", Bdt.formatPoisha(report.unallocated), LocalContentColor.current)
             AmountLine("Spent without a limit", Bdt.formatPoisha(report.unbudgeted), LocalContentColor.current)
             if (progress.plan.limits.isEmpty() && !progress.plan.archived) {
                 Text("Edit the budget to assign limits to expense categories.", style = MaterialTheme.typography.bodySmall)

@@ -65,7 +65,20 @@ internal fun BudgetScreen(repo: BudgetRepository, close: () -> Unit) {
     val rows = plans.orEmpty()
     val template = rows.find { it.template }
     val months = rows.filterNot { it.template }.associateBy { it.month }
-    val today = LocalDate.now()
+    val calendar by remember {
+        flow {
+            while (true) {
+                val zone = ZoneId.systemDefault()
+                emit(zone to LocalDate.now(zone))
+                kotlinx.coroutines.delay(60_000L)
+            }
+        }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(ZoneId.systemDefault() to LocalDate.now())
+    val (zone, today) = calendar
+    val timeline by remember(repo, retry, calendar, masked) {
+        if (masked) flowOf(emptyMap<YearMonth, BudgetProgress>())
+        else repo.timeline(zone, today).catch { failed = true }
+    }.collectAsStateWithLifecycle(emptyMap())
     val month = selection?.let { YearMonth.parse(it) }
         ?: months.values.firstOrNull { today >= it.period.start && today < it.period.endExclusive }?.month
         ?: YearMonth.now()
@@ -146,10 +159,7 @@ internal fun BudgetScreen(repo: BudgetRepository, close: () -> Unit) {
                                 }
                             }
                         } else {
-                            val zone = ZoneId.systemDefault()
-                            val report by remember(plan, zone) {
-                                repo.progress(month, zone).catch { failed = true }
-                            }.collectAsStateWithLifecycle(null)
+                            val report = timeline[month]
                             if (plan.archived) Text("Archived budget", style = MaterialTheme.typography.titleMedium)
                             report?.takeIf { it.plan == plan }?.let { Summary(it) }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -159,6 +169,7 @@ internal fun BudgetScreen(repo: BudgetRepository, close: () -> Unit) {
                                     Modifier.weight(1f), enabled = !busy) { Text(if (plan.archived) "Restore" else "Archive") }
                             }
                             report?.takeIf { it.plan == plan }?.let {
+                                PaceCard(it, today)
                                 CategorySummary(it, choices, repo, zone)
                             }
                             TextButton({ action = Action.DELETE }, enabled = !busy) {
@@ -171,6 +182,7 @@ internal fun BudgetScreen(repo: BudgetRepository, close: () -> Unit) {
                                     Text(if (template.archived) "Repeating paused" else "Repeats monthly",
                                         style = MaterialTheme.typography.titleMedium)
                                     Text(template.limitLabel() + " · Start day " + template.cycleDay)
+                                    Text("Rollover · " + template.rollover.mode.title(), style = MaterialTheme.typography.bodySmall)
                                     Text(if (template.archived) "Resuming skips missed cycles."
                                         else "Next cycle starts " + template.period.start + ". Existing budgets take priority.",
                                         style = MaterialTheme.typography.bodyMedium)
@@ -189,7 +201,12 @@ internal fun BudgetScreen(repo: BudgetRepository, close: () -> Unit) {
                                 OutlinedCard(onClick = { selection = saved.month.toString(); error = null }, enabled = !busy) {
                                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
                                         Text(saved.month.label() + if (saved.archived) " · Archived" else "")
-                                        Text(saved.limitLabel(), style = MaterialTheme.typography.bodyMedium)
+                                        val past = timeline[saved.month]
+                                        if (past != null && today >= saved.period.endExclusive) {
+                                            AmountLine("Spent", Bdt.formatPoisha(past.analytics.totals.expenses), LocalContentColor.current)
+                                            AmountLine(if (past.remaining.signum() < 0) "Over budget" else "Unused",
+                                                Bdt.formatPoisha(past.remaining.abs()), LocalContentColor.current)
+                                        } else Text(saved.limitLabel(), style = MaterialTheme.typography.bodyMedium)
                                     }
                                 }
                             }
@@ -250,9 +267,15 @@ private fun Summary(data: BudgetProgress) {
             if (used != null) {
                 Text(used.toPlainString() + "% used")
                 WealthProgress("Budget used", used.toDouble() / 100, if (over) MaterialTheme.colorScheme.error else ink)
-            } else Text("No recorded income in this cycle. The percentage limit is zero.")
+            } else Text(if (data.carry.signum() < 0) "The deficit uses all available funds."
+                else "The percentage limit is zero.")
             AmountLine("Spent", Bdt.formatPoisha(totals.expenses), ink)
-            AmountLine("Limit", Bdt.formatPoisha(data.limit), ink)
+            if (data.plan.rollover.mode == Rollover.RESET) AmountLine("Limit", Bdt.formatPoisha(data.limit), ink)
+            else {
+                AmountLine("Base limit", Bdt.formatPoisha(data.base), ink)
+                AmountLine("Rollover", Bdt.formatPoisha(data.carry), ink, Modifier.testTag("budget-carry"))
+                AmountLine("Adjusted limit", Bdt.formatPoisha(data.adjusted), ink, emphasized = true)
+            }
             if (data.plan.fixed == null) Text(data.plan.limitLabel(), style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -291,8 +314,14 @@ private fun BudgetEditor(
     }
     val capacity = if (percentage) 10000L else amount?.poisha ?: 0L
     val over = limits.allocatedUnits() > capacity.toBigInteger()
-    val draft = if (amount == null || dayNumber == null || badIncome || over) null else BudgetPlan(
+    var modeIn by rememberSaveable { mutableStateOf(source?.rollover?.mode ?: Rollover.RESET) }
+    var capText by rememberSaveable { mutableStateOf(source?.rollover?.cap?.decimal().orEmpty()) }
+    val capped = modeIn != Rollover.RESET && capText.isNotBlank()
+    val cap = if (capped) Bdt.parseOrNull(capText)?.takeIf { it > Bdt.ZERO } else null
+    val badCap = capped && cap == null
+    val draft = if (badCap || amount == null || dayNumber == null || badIncome || over) null else BudgetPlan(
         month, dayNumber, if (percentage) null else amount, if (percentage) amount.poisha.toInt() else null, planned, limits = limits,
+        rollover = RolloverRule(modeIn, cap),
     )
     FeaturePage(back, leave, dirty, busy) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -345,6 +374,10 @@ private fun BudgetEditor(
                     limits = it
                     dirty = true
                 }
+                HorizontalDivider()
+                RolloverEditor(modeIn, capText, badCap, !busy,
+                    select = { modeIn = it; dirty = true },
+                    change = { capText = it; dirty = true })
                 HorizontalDivider()
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("budget-repeat")
                     .toggleable(repeat, enabled = !busy, role = Role.Switch) { repeat = it; dirty = true },

@@ -7,6 +7,53 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BudgetTest {
+    @Test fun rolloverIsSignedCappedAndRecomputedFromLedger() {
+        val zone = java.time.ZoneId.of("Asia/Dhaka")
+        val jan = BudgetPlan(YearMonth.of(2024, 1), fixed = Bdt(2000000))
+        val feb = jan.copy(month = month, rollover = RolloverRule(Rollover.BOTH))
+        val march = feb.copy(month = month.plusMonths(1))
+        fun result(spend: Long, rule: RolloverRule = feb.rollover, date: LocalDate = march.period.start) =
+            budgetTimeline(listOf(jan, feb.copy(rollover = rule), march),
+                listOf(CashFlowRow(TransactionKind.EXPENSE, spend, null, "a",
+                    jan.period.start.atStartOfDay(zone).toInstant().toEpochMilli())), zone, date)
+        assertEquals(2200000.toBigInteger(), result(1800000).getValue(month).limit)
+        assertEquals(4200000.toBigInteger(), result(1800000).getValue(march.month).limit)
+        assertEquals(BigInteger.ZERO, result(1800000, RolloverRule()).getValue(month).carry)
+        assertEquals(BigInteger.ZERO, result(1800000, RolloverRule(Rollover.DEFICIT)).getValue(month).carry)
+        assertEquals(BigInteger.ZERO, result(2100000, RolloverRule(Rollover.SURPLUS)).getValue(month).carry)
+        val cap = RolloverRule(Rollover.BOTH, Bdt(100))
+        assertEquals(100.toBigInteger(), result(1, cap).getValue(month).carry)
+        assertEquals((-100).toBigInteger(), result(2100000, cap).getValue(month).carry)
+        assertEquals(BigInteger.ZERO, result(1, date = jan.period.start).getValue(month).carry)
+        assertThrows(IllegalArgumentException::class.java) { RolloverRule(Rollover.BOTH, Bdt.ZERO) }
+        val extreme = result(5000000)
+        assertEquals(BigInteger.ZERO, extreme.getValue(month).limit)
+        assertEquals((-1000000).toBigInteger(), extreme.getValue(month).remaining)
+        assertEquals(1000000.toBigInteger(), extreme.getValue(march.month).limit)
+        val gap = budgetTimeline(listOf(jan, march), emptyList(), zone, march.period.start)
+        assertEquals(BigInteger.ZERO, gap.getValue(march.month).carry)
+        val late = feb.copy(cycleDay = 3)
+        assertFalse(budgetTimeline(listOf(jan, late), emptyList(), zone, march.period.start).getValue(month).adjacent)
+    }
+
+    @Test fun paceIncludesTodayAndRoundsOnlyTheFinalForecast() {
+        val plan = BudgetPlan(month, fixed = Bdt(10000))
+        val report = BudgetProgress(plan, PeriodAnalytics.aggregate(listOf(
+            CashFlowRow(TransactionKind.EXPENSE, 3001, null, "cash"))))
+        val pace = BudgetTracking(report, month.atDay(3))
+        assertEquals(27L, pace.left)
+        assertEquals(259.toBigInteger(), pace.dailyAllowance)
+        assertEquals(1000.toBigInteger(), pace.average)
+        assertEquals(29010.toBigInteger(), pace.projected)
+        assertEquals(19010.toBigInteger(), pace.overage)
+        assertTrue(pace.abovePace)
+        assertNull(BudgetTracking(report, month.atDay(1).minusDays(1)).projected)
+        val closed = BudgetTracking(report, plan.period.endExclusive)
+        assertNull(closed.dailyAllowance)
+        assertEquals(3001.toBigInteger(), closed.projected)
+        assertEquals(1L, BudgetTracking(report, month.atEndOfMonth()).left)
+    }
+
     @Test fun categoryLimitsAreExactAndNeverCountPrincipal() {
         val food = CategoryLimit(10000)
         val plan = BudgetPlan(month, fixed = Bdt(15000), limits = mapOf("food" to food))

@@ -40,6 +40,7 @@ data class BudgetPlan(
     val template: Boolean = false,
     val archived: Boolean = false,
     val limits: Map<String, CategoryLimit> = emptyMap(),
+    val rollover: RolloverRule = RolloverRule(),
 ) {
     init {
         require(cycleDay in 1..31)
@@ -66,7 +67,8 @@ data class BudgetPlan(
     }
 }
 
-data class CashFlowRow(val kind: TransactionKind, val amountMinor: Long, val categoryId: String?, val accountId: String)
+data class CashFlowRow(val kind: TransactionKind, val amountMinor: Long, val categoryId: String?, val accountId: String,
+                       val occurredAtMillis: Long = 0L)
 
 data class FlowTotals(val income: BigInteger = BigInteger.ZERO, val expenses: BigInteger = BigInteger.ZERO) {
     val net get() = income - expenses
@@ -102,9 +104,15 @@ data class PeriodAnalytics(
     }
 }
 
-data class BudgetProgress(val plan: BudgetPlan, val analytics: PeriodAnalytics) {
-    val limit get() = plan.limit(analytics.totals.income)
-    val remaining get() = limit - analytics.totals.expenses
+data class BudgetProgress(
+    val plan: BudgetPlan, val analytics: PeriodAnalytics,
+    val carry: BigInteger = BigInteger.ZERO, val adjacent: Boolean = false,
+) {
+    val base get() = plan.limit(analytics.totals.income)
+    val adjusted get() = base + carry
+    // A deficit beyond the base stays in the balance, but cannot create negative category limits.
+    val limit get() = adjusted.max(BigInteger.ZERO)
+    val remaining get() = adjusted - analytics.totals.expenses
     val plannedSavings get() = plan.plannedIncome?.poisha?.toBigInteger()?.let { it - plan.limit(it) }
     val usage get() = if (limit.signum() == 0) null else
         analytics.totals.expenses.toBigDecimal().movePointRight(2)
@@ -121,5 +129,6 @@ interface BudgetRepository {
     suspend fun advance(today: LocalDate)
     suspend fun materialize(month: YearMonth): BudgetPlan?
     fun analytics(period: ReportPeriod, zone: ZoneId): Flow<PeriodAnalytics>
+    fun timeline(zone: ZoneId, today: LocalDate): Flow<Map<YearMonth, BudgetProgress>>
     fun progress(month: YearMonth, zone: ZoneId): Flow<BudgetProgress?>
 }

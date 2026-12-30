@@ -14,4 +14,6 @@ data class BudgetEntity(
     val plannedIncomeMinor: Long?,
     val template: Boolean,
     val archived: Boolean,
+    val rolloverMode: String? = null,
+    val rolloverCapMinor: Long? = null,
 )

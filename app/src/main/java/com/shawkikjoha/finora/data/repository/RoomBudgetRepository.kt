@@ -17,6 +17,7 @@ private fun BudgetWithLimits.plan() = with(budget) { BudgetPlan(
     YearMonth.from(LocalDate.ofEpochDay(monthDay)), cycleDay, fixedMinor?.let(::Bdt),
     incomeBasisPoints, plannedIncomeMinor?.let(::Bdt), template, archived,
     limits.associate { it.categoryId to CategoryLimit(it.units, it.caution, it.near) },
+    RolloverRule(rolloverMode?.let { Rollover.valueOf(it) } ?: Rollover.RESET, rolloverCapMinor?.let(::Bdt)),
 ) }
 
 class RoomBudgetRepository(private val db: FinoraDatabase) : BudgetRepository {
@@ -93,6 +94,7 @@ class RoomBudgetRepository(private val db: FinoraDatabase) : BudgetRepository {
             id,
             plan.month.atDay(1).toEpochDay(), plan.cycleDay, plan.fixed?.poisha, plan.incomeBasisPoints,
             plan.plannedIncome?.poisha, plan.template, plan.archived,
+            plan.rollover.mode.name, plan.rollover.cap?.poisha,
         ))
         if (existing != plan.limits) {
             dao.clearLimits(id)
@@ -123,12 +125,15 @@ class RoomBudgetRepository(private val db: FinoraDatabase) : BudgetRepository {
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
+    override fun timeline(zone: ZoneId, today: LocalDate): Flow<Map<YearMonth, BudgetProgress>> =
+        plans().map { list -> list.filterNot { it.template }.sortedBy { it.month } }
+            .distinctUntilChanged().flatMapLatest { cycles ->
+                if (cycles.isEmpty()) return@flatMapLatest flowOf(emptyMap<YearMonth, BudgetProgress>())
+                fun millis(date: LocalDate) = date.atStartOfDay(zone).toInstant().toEpochMilli()
+                dao.cashFlow(millis(cycles.first().period.start), millis(cycles.last().period.endExclusive))
+                    .map { rows -> budgetTimeline(cycles, rows, zone, today) }
+            }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
     override fun progress(month: YearMonth, zone: ZoneId): Flow<BudgetProgress?> =
-        dao.observeOne(month.toString()).distinctUntilChanged().flatMapLatest { row ->
-            if (row == null) flowOf(null)
-            else {
-                val plan = row.plan()
-                analytics(plan.period, zone).map { BudgetProgress(plan, it) }
-            }
-        }
+        timeline(zone, LocalDate.now(zone)).map { it[month] }.distinctUntilChanged()
 }
