@@ -6,12 +6,12 @@ Keep Finora usable offline on Android 8.0 and later. Start with recoverable data
 
 ## M6.1 · Data inventory and upgrade plan
 
-See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md).
+See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Android CI on 380d666](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52807757205) passed on API 26, 30 and 35, including optimized offline upgrade checks on API 35.
 
 - [x] Map every Room schema 10 table and Preferences DataStore key to its backup, restore and CSV policy. Include linked postings, archived rows, budgets, recurring plans, goal reservations, valuations, Quick Add templates and Home settings.
 - [x] Define stable IDs, format versions, integer poisha, date and time-zone rules, supported versions and handling of unknown fields. Separate portable user data from device credentials, pending jobs and temporary UI state.
-- [ ] Create a synthetic v0.5.0 fixture and independent expected balances, budget carry, holdings, debt, net worth and preferences. Include Bangla text, transfers, negative balances and missing prices.
-- [ ] Establish upgrade tests from schema 10 and retain earlier migration coverage. No destructive fallback. New locks and notifications default to off.
+- [x] Create a synthetic v0.5.0 fixture and independent expected balances, budget carry, holdings, debt, net worth and preferences. Include Bangla text, transfers, negative balances and missing prices.
+- [x] Establish upgrade tests from schema 10 and retain earlier migration coverage. No destructive fallback. New locks and notifications default to off.
 
 ## M6.2 · Encrypted manual backup
 
