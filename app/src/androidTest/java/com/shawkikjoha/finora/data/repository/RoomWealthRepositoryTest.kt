@@ -18,6 +18,29 @@ import org.junit.Before
 import org.junit.Test
 
 class RoomWealthRepositoryTest {
+    @Test fun analyticsReconcilesTransfersReservationsAndCorrections() = runBlocking {
+        val day = LocalDate.of(2024, 3, 8)
+        val at = day.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        db.transactions().insert(TransactionEntity("prior", "cash", TransactionKind.EXPENSE, 2000, at - 1, at))
+        db.transactions().insert(TransactionEntity("salary", "cash", TransactionKind.INCOME, 30000, at, at))
+        val expense = TransactionEntity("food", "cash", TransactionKind.EXPENSE, 5000, at, at)
+        db.transactions().insert(expense)
+        db.transactions().insert(TransactionEntity("reserve", "cash", TransactionKind.TRANSFER, 6000, at, at,
+            destinationAccountId = "s"))
+        db.wealth().addEvent(WealthEventEntity("alloc", WealthKind.ALLOCATION, at))
+        db.wealth().allocate(AllocationEntity("alloc", "g", "s", 1500))
+        val selection = AnalysisRange.TODAY.compare(day, java.time.DayOfWeek.MONDAY, true)
+        val report = wealth.analytics(selection)
+        assertEquals(2000.toBigInteger(), report.previous.spending.total)
+        assertEquals(25000.toBigInteger(), report.selected.net)
+        assertEquals(report.selected.net, report.selected.change)
+        assertEquals("83.3%", report.selected.savingsRate)
+        assertEquals(6000.toBigInteger(), report.selected.netSaved)
+        assertEquals(1500.toBigInteger(), report.selected.goals.single().after)
+        db.transactions().update(expense.copy(amountMinor = 4000))
+        assertEquals(26000.toBigInteger(), wealth.observeAnalytics(selection).first().selected.change)
+    }
+
     @Test fun upgradeNinePreservesLimitsAndRecalculatesRolloverAfterCorrections() = runBlocking {
         openPriorSchema(9) { raw ->
             raw.execSQL("INSERT INTO budgets VALUES ('2024-01',19723,1,5000,NULL,NULL,0,0)")

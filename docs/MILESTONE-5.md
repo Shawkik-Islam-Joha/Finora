@@ -67,6 +67,12 @@ Verify a ৳20,000 base following a ৳2,000 surplus. A ৳1,500 cap gives ৳21
 - Savings rate, net savings, goals, DPS contributions, investment gains and losses, allocation changes, net worth growth, debt trends and repayment progress.
 - Compare today, week, month, year and custom dates with previous or equivalent elapsed periods. State missing data and preserve transaction drill-down.
 
+**Implemented in Insights → Advanced analytics.** Reveal amounts to open the report. Choose Spending, Income or Wealth. Select a spending or income row to inspect the entries behind it. Source groups use exact trimmed notes because the ledger has no separate payer field. Monthly consistency counts months with entries, including partial months in the denominator. Weeks start on the device locale’s first day. Weekend totals cover Friday and Saturday.
+
+Calendar comparisons use elapsed days capped at the previous period’s end, or the whole previous period with the switch off. Custom ranges include both selected dates and compare the same number of preceding days. Percentage growth requires a positive baseline. Savings rate uses net cash flow divided by income. Net saved tracks movements across the active savings and deposit boundary. Opening balances and goal reservations do not count as income. Missing valuations remain incomplete.
+
+Regression coverage includes leap years, empty months, wide amounts, ledger corrections, savings transfers, goal reservations and opening an expense from its category. No schema change.
+
 ## M5.6 · Interactive charts and Insights redesign — High
 
 Keep the bottom tabs. Within Insights offer Overview, Spending, Income, Budgets, Wealth and Reports. Use a spending donut, income pie, grouped cash-flow bars, balance and wealth lines, cumulative spending area, category rankings, stacked monthly bars, budget rings and a daily heatmap where useful. Support selectable points, legends, date and category filters, amounts/percentages, expansion, accessible summaries and optional motion. Handle negative, zero, incomplete and very large values without misleading charts or privacy leaks.

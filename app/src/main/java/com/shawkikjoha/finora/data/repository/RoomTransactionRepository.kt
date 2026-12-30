@@ -173,7 +173,7 @@ private fun String?.normalized(): String? {
 private fun Flow<List<TransactionEntity>>.toHistory(): Flow<List<PostedTransaction>> =
     map { rows -> rows.map { it.toModel() } }.flowOn(Dispatchers.Default)
 
-private fun TransactionEntity.toModel() = PostedTransaction(
+internal fun TransactionEntity.toModel() = PostedTransaction(
     entry = LedgerEntry(
         id = id, accountId = accountId, kind = kind, amount = Bdt(amountMinor),
         occurredAtMillis = occurredAtMillis, destinationAccountId = destinationAccountId,

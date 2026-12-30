@@ -267,6 +267,11 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
     val model = viewModel<HomeViewModel> { HomeViewModel(store) }
     val ui by model.state.collectAsStateWithLifecycle()
     val prefs = ui.settings
+    var analytics by rememberSaveable { mutableStateOf(false) }
+    if (analytics && prefs?.masked == false) {
+        AdvancedAnalytics { analytics = false }
+        return
+    }
     var selected by rememberSaveable { mutableStateOf<Long?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
@@ -299,6 +304,11 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
         if (prefs.masked) {
             item { Text("Amounts are hidden on Home and Insights.") }
             return@LazyColumn
+        }
+        item {
+            FilledTonalButton({ analytics = true }, Modifier.fillMaxWidth().testTag("advanced-analytics")) {
+                Text("Advanced analytics")
+            }
         }
         if (date != null) item {
             FlowRow {

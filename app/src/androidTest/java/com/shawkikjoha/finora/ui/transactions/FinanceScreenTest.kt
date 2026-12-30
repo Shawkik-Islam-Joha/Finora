@@ -21,6 +21,33 @@ import org.junit.Rule
 import org.junit.Test
 
 class FinanceScreenTest {
+    @Test fun analyticsOpensUnderlyingExpense() {
+        runBlocking {
+            accounts.save(cash)
+            transactions.create(LedgerEntry("snack", cash.id, TransactionKind.EXPENSE, Bdt(1234),
+                System.currentTimeMillis()), "Tea test")
+        }
+        compose.setContent {
+            FinoraTheme {
+                FinoraApp(accounts, categories, transactions,
+                    wealth = com.shawkikjoha.finora.data.repository.RoomWealthRepository(db))
+            }
+        }
+        waitFor(hasTestTag("finance-list"))
+        tap("nav-insights")
+        waitFor(hasTestTag("advanced-analytics") or hasContentDescription("Show amounts"))
+        if (compose.onAllNodesWithContentDescription("Show amounts").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithContentDescription("Show amounts").performClick()
+        }
+        waitFor(hasTestTag("advanced-analytics"))
+        tap("advanced-analytics")
+        waitFor(hasTestTag("analytics-groups"))
+        compose.onNodeWithTag("analytics-groups").performScrollToNode(hasTestTag("analytics-group"))
+        tap("analytics-group")
+        waitFor(hasText("Tea test"))
+        compose.onAllNodesWithText("৳12.34").assertCountEquals(2)
+    }
+
     @Test fun rolloverCapValidationAndMonthlySummary() {
         val repo = com.shawkikjoha.finora.data.repository.RoomBudgetRepository(db)
         val last = java.time.YearMonth.now().minusMonths(1)
