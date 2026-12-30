@@ -21,6 +21,40 @@ import org.junit.Rule
 import org.junit.Test
 
 class FinanceScreenTest {
+    @Test fun chartsFilterSpendingAndExposeDailyValues() {
+        val day = LocalDate.of(2024, 2, 8)
+        val zone = java.time.ZoneId.of("Asia/Dhaka")
+        val at = day.atStartOfDay(zone).toInstant().toEpochMilli()
+        val data = InsightSeries.build(day, zone, listOf(
+            CashFlowRow(TransactionKind.EXPENSE, 1200, "tea", "cash", at),
+            CashFlowRow(TransactionKind.EXPENSE, 500, "bus", "cash", at),
+        ), mapOf("tea" to "Tea", "bus" to "Bus"))
+        compose.setContent {
+            FinoraTheme {
+                val selection = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+                androidx.compose.foundation.lazy.LazyColumn {
+                    item {
+                        com.shawkikjoha.finora.ui.home.CategoryChart(data.expenses, false, selection.value) {
+                            selection.value = it
+                        }
+                    }
+                    item {
+                        com.shawkikjoha.finora.ui.home.DailyChart(data, false, selection.value?.let { data.expenses[it] })
+                    }
+                }
+            }
+        }
+        val list = compose.onNode(hasScrollToIndexAction())
+        list.performScrollToNode(hasTestTag("category-rank-0"))
+        tap("category-rank-0")
+        list.performScrollToNode(hasTestTag("daily-category"))
+        compose.onNodeWithTag("daily-category").assertTextEquals("Tea")
+        list.performScrollToNode(hasTestTag("heat-8"))
+        compose.onNodeWithTag("heat-8").assertContentDescriptionEquals("2024-02-08 · ৳12.00")
+        tap("heat-1")
+        compose.onNodeWithTag("heat-1").assertIsSelected()
+    }
+
     @Test fun analyticsOpensUnderlyingExpense() {
         runBlocking {
             accounts.save(cash)

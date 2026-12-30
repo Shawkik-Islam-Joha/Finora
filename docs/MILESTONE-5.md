@@ -77,6 +77,12 @@ Regression coverage includes leap years, empty months, wide amounts, ledger corr
 
 Keep the bottom tabs. Within Insights offer Overview, Spending, Income, Budgets, Wealth and Reports. Use a spending donut, income pie, grouped cash-flow bars, balance and wealth lines, cumulative spending area, category rankings, stacked monthly bars, budget rings and a daily heatmap where useful. Support selectable points, legends, date and category filters, amounts/percentages, expansion, accessible summaries and optional motion. Handle negative, zero, incomplete and very large values without misleading charts or privacy leaks.
 
+**Implemented in Insights.** Overview pairs six months of income and expenses with balance history. Spending and Income rank categories for the selected month through the chosen day. Select a slice or a ranked row to filter the cumulative curve and daily calendar. Stacked expenses use the four largest categories across all six months and group the rest together. Months with no posted entries show zero recorded flow. The latest month may be partial.
+
+Budgets displays the full saved cycle containing the selected date, with rollover and category limits. Usage rings stop at 100% while the numeric label and overage show the actual result. Wealth retains allocation, goals, gains, maturities and debt details. Reports opens the existing comparative analytics. PDF reports belong to M5.7.
+
+Expand cards for larger plots and exact values. Chart selection motion defaults to off. The shared visibility control removes financial content from Insights when masked. Missing net worth samples break the line. Money stays in integer poisha until drawing. No network or schema change.
+
 ## M5.7 · Financial reports — Critical
 
 Provide monthly, annual, income/expense, cash flow, category, account, budget, savings/goals, debt/lending, investment/asset, net worth and custom-range reports. Include filters, expandable breakdowns, comparisons, linked entries and reconciled opening/closing balances. Use print-friendly layouts and user-initiated PDF generation. Show principal movements separately when reconciling funds.

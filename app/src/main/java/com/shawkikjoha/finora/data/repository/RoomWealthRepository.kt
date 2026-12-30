@@ -19,6 +19,17 @@ class RoomWealthRepository(
     private val clock: Clock? = null,
 ) : WealthRepository {
     private val dao = db.wealth()
+    internal val insightBudgets by lazy { RoomBudgetRepository(db) }
+
+    internal fun charts(end: LocalDate, zone: java.time.ZoneId): Flow<InsightSeries> {
+        fun millis(day: LocalDate) = day.atStartOfDay(zone).toInstant().toEpochMilli()
+        val start = end.withDayOfMonth(1).minusMonths(5)
+        return combine(db.budgets().cashFlow(millis(start), millis(end.plusDays(1))),
+            db.categories().observe(includeArchived = true)) { rows, categories ->
+            InsightSeries.build(end, zone, rows, categories.associate { it.id to it.name })
+        }.flowOn(Dispatchers.Default)
+    }
+
 
     internal suspend fun reservations(): List<Reservation> {
         val rows = dao.reservationRows()
