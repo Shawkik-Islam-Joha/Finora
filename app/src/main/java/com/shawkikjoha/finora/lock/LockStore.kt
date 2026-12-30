@@ -41,7 +41,15 @@ private data class Record(
     val salt: ByteArray, val verifier: ByteArray, val policy: Policy, val attempts: Attempts = Attempts(),
 )
 
-internal class LockStore(context: Context, name: String = "finora-lock") {
+internal interface Credentials {
+    fun policy(): Policy?
+    fun remaining(): Long
+    fun unlock(pin: CharArray): Boolean
+    fun change(current: CharArray, replacement: CharArray?, policy: Policy?): Boolean
+    fun biometricCipher(): Cipher
+}
+
+internal class LockStore(context: Context, name: String = "finora-lock") : Credentials {
     private val file = AtomicFile(File(context.noBackupFilesDir, name))
     private val boot = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
     private val pinKey = "$name.pin"
@@ -103,8 +111,8 @@ internal class LockStore(context: Context, name: String = "finora-lock") {
         } finally { derived.fill(0) }
     }
 
-    @Synchronized fun policy() = read()?.policy
-    @Synchronized fun remaining() = read()?.attempts?.remaining(SystemClock.elapsedRealtime(), boot) ?: 0L
+    @Synchronized override fun policy() = read()?.policy
+    @Synchronized override fun remaining() = read()?.attempts?.remaining(SystemClock.elapsedRealtime(), boot) ?: 0L
 
     private fun verify(record: Record, pin: CharArray): Boolean {
         val now = SystemClock.elapsedRealtime()
@@ -116,9 +124,9 @@ internal class LockStore(context: Context, name: String = "finora-lock") {
         return true
     }
 
-    @Synchronized fun unlock(pin: CharArray) = verify(checkNotNull(read()), pin)
+    @Synchronized override fun unlock(pin: CharArray) = verify(checkNotNull(read()), pin)
 
-    @Synchronized fun change(current: CharArray, replacement: CharArray?, policy: Policy?): Boolean {
+    @Synchronized override fun change(current: CharArray, replacement: CharArray?, policy: Policy?): Boolean {
         val old = read()
         if (old != null && !verify(old, current)) return false
         if (policy == null) {
@@ -159,7 +167,7 @@ internal class LockStore(context: Context, name: String = "finora-lock") {
         return true
     }
 
-    @Synchronized fun biometricCipher(): Cipher {
+    @Synchronized override fun biometricCipher(): Cipher {
         check(read()?.policy?.biometric == true)
         return Cipher.getInstance("AES/GCM/NoPadding").apply {
             init(Cipher.ENCRYPT_MODE, keys.getKey(bioKey, null) as SecretKey)

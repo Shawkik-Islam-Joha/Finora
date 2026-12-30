@@ -25,8 +25,9 @@ internal class Session {
 
 internal val LocalLock = staticCompositionLocalOf<LockModel?> { null }
 
-internal class LockModel(app: Application) : AndroidViewModel(app) {
-    private val store = LockStore(app)
+internal class LockModel(app: Application, private val store: Credentials) : AndroidViewModel(app) {
+    constructor(app: Application) : this(app, LockStore(app))
+
     private val session = Session()
     private val initial = runCatching { store.policy() }
     val damaged = initial.isFailure
@@ -45,6 +46,7 @@ internal class LockModel(app: Application) : AndroidViewModel(app) {
     val allowed get() = !enabled || !damaged && session.open && !paused
     private var epoch = 0
     private var pending: Cipher? = null
+    private var preparing = false
     private var timer: Job? = null
 
     init { if (policy != null) refreshPenalty() }
@@ -75,6 +77,10 @@ internal class LockModel(app: Application) : AndroidViewModel(app) {
     }
     fun checkTime() {
         policy?.let { session.check(SystemClock.elapsedRealtime(), it.seconds) }
+    }
+    fun permitOperation(): Boolean {
+        checkTime()
+        return allowed
     }
     fun touch() {
         if (!paused) policy?.let { session.touch(SystemClock.elapsedRealtime(), it.seconds) }
@@ -123,9 +129,10 @@ internal class LockModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun requestBiometric(show: (Cipher) -> Unit) {
-        if (busy || policy?.biometric != true || paused || session.open) return
+        if (busy || preparing || pending != null || policy?.biometric != true || paused || session.open) return
         message = null
         val started = epoch
+        preparing = true
         viewModelScope.launch {
             try {
                 val cipher = withContext(Dispatchers.IO) { store.biometricCipher() }
@@ -135,7 +142,7 @@ internal class LockModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) { biometricError() }
+            } catch (_: Exception) { biometricError() } finally { preparing = false }
         }
     }
 

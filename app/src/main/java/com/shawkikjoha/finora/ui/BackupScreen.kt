@@ -18,6 +18,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shawkikjoha.finora.FinoraApplication
+import com.shawkikjoha.finora.lock.LocalLock
 import com.shawkikjoha.finora.backup.NewDocument
 import com.shawkikjoha.finora.backup.createBackup
 import com.shawkikjoha.finora.ui.accounts.savingsStore
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.first
 
 internal class BackupModel : ViewModel() {
     private var pending: CharArray? = null
+    var destination by mutableStateOf<Uri?>(null)
     private var task: Job? = null
     var busy by mutableStateOf(false)
         private set
@@ -68,6 +70,7 @@ internal class BackupModel : ViewModel() {
 
     fun cancel() { task?.cancel() }
     fun reset() {
+        destination = null
         pending?.fill('\u0000')
         pending = null
         message = null
@@ -81,8 +84,17 @@ internal fun BackupScreen(app: FinoraApplication, close: () -> Unit) {
     // Never persist secrets in the saved activity state.
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
+    val lock = LocalLock.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) {
-        model.start(app, it)
+        if (it == null) model.start(app, null) else model.destination = it
+    }
+    // A picker result can arrive before onResume or while a new PIN challenge is due.
+    LaunchedEffect(model.destination, lock?.allowed) {
+        val destination = model.destination
+        if (destination != null && lock?.permitOperation() != false) {
+            model.destination = null
+            model.start(app, destination)
+        }
     }
     val leave = { if (!model.busy) { model.reset(); close() } }
     FeaturePage(back = leave, busy = model.busy) {
@@ -114,6 +126,7 @@ internal fun BackupScreen(app: FinoraApplication, close: () -> Unit) {
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                 Button(onClick = {
+                    if (lock?.permitOperation() == false) return@Button
                     model.prepare(password)
                     password = ""
                     confirm = ""

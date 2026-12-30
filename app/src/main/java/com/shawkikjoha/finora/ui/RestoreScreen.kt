@@ -19,6 +19,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shawkikjoha.finora.FinoraApplication
+import com.shawkikjoha.finora.lock.LocalLock
 import com.shawkikjoha.finora.backup.Preview
 import com.shawkikjoha.finora.backup.stageRestore
 import com.shawkikjoha.finora.ui.components.HoldToConfirm
@@ -91,6 +92,7 @@ internal class RestoreModel : ViewModel() {
 @Composable
 internal fun RestoreScreen(app: FinoraApplication, close: () -> Unit) {
     val model = viewModel<RestoreModel>()
+    val lock = LocalLock.current
     if (model.safety) {
         BackupScreen(app) { model.safety = false }
         return
@@ -130,7 +132,7 @@ internal fun RestoreScreen(app: FinoraApplication, close: () -> Unit) {
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                         Button(onClick = {
-                            model.inspect(app, password.toCharArray())
+                            if (lock?.permitOperation() != false) model.inspect(app, password.toCharArray())
                             password = ""
                         }, enabled = password.isNotEmpty()) { Text("Verify and preview") }
                     }
@@ -157,7 +159,7 @@ internal fun RestoreScreen(app: FinoraApplication, close: () -> Unit) {
                     Text("This replaces all local financial records and portable settings. Changes since the backup will be lost. Device protection stays on this device.")
                     OutlinedButton({ model.safety = true }) { Text("Back up current data first") }
                     HoldToConfirm(Modifier.fillMaxWidth().testTag("restore-confirm"), label = "Hold to replace data") {
-                        model.replace(app)
+                        if (lock?.permitOperation() != false) model.replace(app)
                     }
                 }
                 TextButton(leave) { Text("Cancel") }
