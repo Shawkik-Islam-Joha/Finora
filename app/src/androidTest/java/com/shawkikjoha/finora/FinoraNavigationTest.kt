@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora
 
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -91,6 +93,18 @@ class FinoraNavigationTest {
             compose.onAllNodesWithText("Your finances").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Your finances").assertIsDisplayed()
+    }
+
+    @Test fun backupRequiresMatchingPassphrases() {
+        compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("backup").performScrollTo().performClick()
+        compose.onNodeWithTag("backup-save").assertIsNotEnabled()
+        compose.onNodeWithTag("backup-password").performTextReplacement("sample backup test")
+        compose.onNodeWithTag("backup-confirm").performTextReplacement("different password")
+        compose.onNodeWithTag("backup-save").assertIsNotEnabled()
+        compose.onNodeWithTag("backup-confirm").performTextReplacement("sample backup test")
+        compose.onNodeWithTag("backup-save").assertIsEnabled()
+        compose.onNodeWithText("Close").performScrollTo().performClick()
     }
 
     @Test fun planningToolsOpenFromMoreAndReturnToTheGrid() {

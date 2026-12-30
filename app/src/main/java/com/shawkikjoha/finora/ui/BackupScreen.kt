@@ -1,0 +1,133 @@
+package com.shawkikjoha.finora.ui
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.shawkikjoha.finora.FinoraApplication
+import com.shawkikjoha.finora.backup.NewDocument
+import com.shawkikjoha.finora.backup.createBackup
+import com.shawkikjoha.finora.ui.accounts.savingsStore
+import com.shawkikjoha.finora.ui.home.homeStore
+import java.time.LocalDate
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+
+internal class BackupModel : ViewModel() {
+    private var pending: CharArray? = null
+    private var task: Job? = null
+    var busy by mutableStateOf(false)
+        private set
+    var message by mutableStateOf<String?>(null)
+        private set
+
+    fun prepare(password: String) {
+        message = null
+        pending = password.toCharArray()
+    }
+
+    fun start(app: FinoraApplication, uri: Uri?) {
+        val secret = pending
+        pending = null
+        if (uri == null || secret == null) {
+            secret?.fill('\u0000')
+            message = if (uri == null) "Backup cancelled." else "Please enter your passphrase again."
+            return
+        }
+        busy = true
+        task = viewModelScope.launch {
+            try {
+                createBackup(app.database, {
+                    mapOf("dashboard" to app.homeStore.data.first(), "savings" to app.savingsStore.data.first())
+                }, app.cacheDir, secret, NewDocument(app.contentResolver, uri))
+                message = "Encrypted ZIP saved and verified."
+            } catch (cancelled: CancellationException) {
+                message = "Backup cancelled. Discard any incomplete new file."
+                throw cancelled
+            } catch (_: Exception) {
+                message = "Backup could not be verified. Check free space and choose a new file. Keep your previous backup."
+            } finally {
+                secret.fill('\u0000')
+                busy = false
+            }
+        }
+    }
+
+    fun cancel() { task?.cancel() }
+    fun reset() {
+        pending?.fill('\u0000')
+        pending = null
+        message = null
+    }
+    override fun onCleared() = reset()
+}
+
+@Composable
+internal fun BackupScreen(app: FinoraApplication, close: () -> Unit) {
+    val model = viewModel<BackupModel>()
+    // Never persist secrets in the saved activity state.
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) {
+        model.start(app, it)
+    }
+    val leave = { if (!model.busy) { model.reset(); close() } }
+    FeaturePage(back = leave, busy = model.busy) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Backup", style = MaterialTheme.typography.headlineSmall)
+                TextButton(onClick = leave, enabled = !model.busy) { Text("Close") }
+            }
+            Text("Save an encrypted ZIP", style = MaterialTheme.typography.titleMedium)
+            Text("Includes settings, all transactions and other financial records in JSON, plus a readable transaction CSV.")
+            Text("Keep your passphrase safe. Finora cannot recover it. Extracted files are readable by anyone with access to them.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("In-app restore is coming in a later update.", style = MaterialTheme.typography.bodyMedium)
+            if (model.busy) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text("Saving and verifying your backup…")
+                OutlinedButton(onClick = model::cancel) { Text("Cancel") }
+            } else {
+                model.message?.let { Text(it, Modifier.testTag("backup-status")) }
+                val mismatch = confirm.isNotEmpty() && confirm != password
+                OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth().testTag("backup-password"),
+                    label = { Text("Passphrase") }, singleLine = true,
+                    supportingText = { Text("Use at least 12 characters. Choose several unrelated words.") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                OutlinedTextField(confirm, { confirm = it }, Modifier.fillMaxWidth().testTag("backup-confirm"),
+                    label = { Text("Confirm passphrase") }, singleLine = true, isError = mismatch,
+                    supportingText = { if (mismatch) Text("Passphrases do not match.") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                Button(onClick = {
+                    model.prepare(password)
+                    password = ""
+                    confirm = ""
+                    try {
+                        picker.launch("Finora-" + LocalDate.now() + ".zip")
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        model.start(app, null)
+                    }
+                }, enabled = password.trim().length >= 12 && password == confirm,
+                    modifier = Modifier.fillMaxWidth().testTag("backup-save")) {
+                    Text("Choose where to save")
+                }
+            }
+        }
+    }
+}

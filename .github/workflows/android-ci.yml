@@ -99,6 +99,7 @@ jobs:
           target: google_apis
           script: |
             bash .github/scripts/upgrade.sh
+            if [ "${{ matrix.api }}" = 26 ]; then bash .github/scripts/backup-check.sh; fi
             bash gradlew --no-daemon :app:connectedDebugAndroidTest
             if [ "${{ matrix.api }}" = 35 ]; then bash .github/scripts/release-smoke.sh; fi
       - name: Summarize test results

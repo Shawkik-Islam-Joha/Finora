@@ -14,7 +14,7 @@ An offline-first personal finance manager for Android, built with Kotlin, Jetpac
 
 **Upgrading from v0.2.0–v0.4.0?** Keep the same package and signing key and update in place. Room migrates the database to schema 10. This is a source release for Android 8.0 and newer. No production-signed APK is included.
 
-**Use sample data only.** Records stay on this device. Automatic backup is disabled. Manual backup, restore and downgrade are unavailable. Clearing storage or uninstalling can permanently erase records.
+**Use sample data only.** Records stay on this device unless you export them. Automatic backup is disabled. The development build supports **More → Your data → Backup** for a passphrase-protected AES ZIP with full JSON data and a transaction CSV. Use an AES-compatible ZIP reader to view the files. Keep the passphrase separately. Extracted files are unencrypted. In-app restore and downgrade are unavailable. Clearing storage or uninstalling can permanently erase records.
 
 ## Develop
 Open the repository in Android Studio, sync Gradle, and run the `app` configuration on an emulator or device (Android 8.0+). Use the checked-in Gradle wrapper and the SDK/JDK specified by the project.

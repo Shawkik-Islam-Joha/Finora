@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.home
 
+import com.shawkikjoha.finora.backup.editPortable
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
@@ -39,7 +40,7 @@ internal object HomePreferences {
     }
 
     suspend fun save(store: DataStore<Preferences>, settings: HomeSettings) {
-        store.edit { p ->
+        store.editPortable { p ->
             p[order] = settings.order.joinToString(",") { it.name }
             p[disabled] = settings.disabled.map { it.name }.toSet()
             p[recent] = settings.recent

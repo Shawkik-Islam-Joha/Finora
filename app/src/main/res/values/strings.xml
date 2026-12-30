@@ -24,7 +24,7 @@
     <string name="savings_assets">Savings and assets</string>
     <string name="savings_assets_detail">Go to Accounts → Manage savings to see free funds, track your monthly target and project savings.</string>
     <string name="privacy">Privacy</string>
-    <string name="privacy_detail">Finora is designed for offline use. Manual backup and restore will be added before storing important financial records.</string>
+    <string name="privacy_detail">Finora is designed for offline use. Automatic backup is off. You can save an encrypted ZIP manually. Restore is still in development.</string>
     <string name="foundation_version">Finora %1$s</string>
     <string name="account_name">Account name</string>
     <string name="account_type">Account type</string>
@@ -92,4 +92,6 @@
     <string name="card_wealth">Net worth</string>
     <string name="short_deposits">DPS &amp; FDR</string>
     <string name="short_goals">Goals</string>
+    <string name="backup_title">Backup</string>
+    <string name="your_data">Your data</string>
 </resources>
