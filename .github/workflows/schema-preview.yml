@@ -1,0 +1,49 @@
+name: Generate M5 Room schema
+on:
+  push:
+    branches: [feature/m5-budgets-analytics]
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+      - name: Generate rollover schema
+        run: |
+          cat > app/src/main/java/com/shawkikjoha/finora/data/local/entity/BudgetEntity.kt <<'EOF'
+          package com.shawkikjoha.finora.data.local.entity
+
+          import androidx.room.Entity
+          import androidx.room.PrimaryKey
+
+          /** One independent snapshot per month. Templates and snapshots have separate keys. */
+          @Entity(tableName = "budgets")
+          data class BudgetEntity(
+              @PrimaryKey val id: String,
+              val monthDay: Long,
+              val cycleDay: Int,
+              val fixedMinor: Long?,
+              val incomeBasisPoints: Int?,
+              val plannedIncomeMinor: Long?,
+              val template: Boolean,
+              val archived: Boolean,
+              val rolloverMode: String? = null,
+              val rolloverCapMinor: Long? = null,
+          )
+          EOF
+          sed -i 's/version = 9/version = 10/;s/to = 9)]/to = 9), AutoMigration(from = 9, to = 10)]/' app/src/main/java/com/shawkikjoha/finora/data/local/database/FinoraDatabase.kt
+          bash gradlew --no-daemon :app:kspDebugKotlin
+          gzip -c app/schemas/*/10.json | base64 | sed 's/^/SCHEMA10 /'
