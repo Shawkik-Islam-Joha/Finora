@@ -38,11 +38,23 @@ verify_upgrade() {
     if [[ "$baseline" == 3 ]]; then probe preserved PreferencesProbe; fi
 }
 
-restore_fixture() {
+restore_fixture() (
+    if [[ "$api" == 35 ]]; then
+        if [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 0 ]]; then
+            trap 'adb -e shell cmd connectivity airplane-mode disable' EXIT
+            adb -e shell cmd connectivity airplane-mode enable
+        fi
+        [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
+        echo "Restoring in airplane mode"
+    fi
     local temp
     temp="$(mktemp)"
     for scenario in overExisting cleanInstall; do
         adb -e install --no-incremental -t -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+        if [[ "$scenario" == cleanInstall ]]; then
+            probe abandonPreview RestoreTest
+            adb -e shell am force-stop "$package"
+        fi
         probe "$scenario" RestoreTest
         adb -e shell am force-stop "$package"
         adb -e install --no-incremental -t -r .baseline5/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -55,7 +67,7 @@ restore_fixture() {
         fi
     done
     rm -f "$temp"
-}
+)
 
 api="$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')"
 for baseline in 2 3 4 5; do

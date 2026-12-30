@@ -55,6 +55,12 @@ internal class Generation(private val context: Context, val id: String = "restor
 
 // Only called at process startup, before any preview can exist. Never remove unrelated files.
 internal fun clearAbandoned(context: Context, active: String?) {
+    if (active != null && context.getDatabasePath("$active.db").isFile) {
+        // The original install uses unsuffixed names. Retire it only on the next cold
+        // start after a confirmed switch, when no process-local handles are using it.
+        context.deleteDatabase("finora.db")
+        for (store in listOf("dashboard", "savings")) context.preferencesDataStoreFile(store).delete()
+    }
     for (name in context.databaseList()) {
         val id = name.removeSuffix(".db")
         if (name == "$id.db" && restoreId.matches(id) && id != active) {

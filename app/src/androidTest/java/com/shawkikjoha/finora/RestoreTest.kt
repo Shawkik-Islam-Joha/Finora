@@ -44,9 +44,18 @@ class RestoreTest {
         assertEquals(stores["savings"], app.savingsStore.data.first())
     }
 
+    @Test fun abandonPreview() = runBlocking {
+        org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("baseline") == "5")
+        val ready = stageRestore(app, secret.toCharArray()) { fixture.inputStream() }
+        assertEquals(138501L, ready.summary.total.poisha)
+        assertNull(app.index.read())
+        // The runner force-stops this process without confirming or disposing the preview.
+    }
+
     @Test fun cleanInstall() = runBlocking {
         org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("baseline") == "5")
         check(app.index.read() == null && app.accounts.observe().first().rows.isEmpty())
+        check(app.databaseList().none { it.startsWith("restore-") })
         val preview = stageRestore(app, secret.toCharArray()) { fixture.inputStream() }
         preview.replace(app)
         assertEquals(138501L, app.ledger.snapshot().summary().total.poisha)

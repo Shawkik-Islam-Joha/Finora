@@ -18,8 +18,16 @@ import com.shawkikjoha.finora.ui.FinoraApp
 import com.shawkikjoha.finora.ui.theme.FinoraTheme
 
 class MainActivity : ComponentActivity() {
+    private val generation by lazy { (application as FinoraApplication).active.value }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("finora.dataset", generation?.id)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        // A process may have died after committing a restore but before clearing the old task.
+        super.onCreate(savedInstanceState?.takeIf { it.getString("finora.dataset") == generation?.id })
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 28) {
             window.attributes = window.attributes.apply {
@@ -29,7 +37,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         val app = application as FinoraApplication
-        val opened = app.active.value
+        val opened = generation
         lifecycleScope.launch {
             app.active.collect { current ->
                 if (current !== opened && !isFinishing) {
