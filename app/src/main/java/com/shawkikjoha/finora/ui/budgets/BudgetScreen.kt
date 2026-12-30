@@ -33,7 +33,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 private fun YearMonth.label() = format(DateTimeFormatter.ofPattern("MMMM uuuu"))
-private fun ReportPeriod.label(): String {
+internal fun ReportPeriod.label(): String {
     val format = DateTimeFormatter.ofPattern("d MMM uuuu")
     return start.format(format) + " – " + endExclusive.minusDays(1).format(format)
 }
@@ -58,6 +58,10 @@ internal fun BudgetScreen(repo: BudgetRepository, close: () -> Unit) {
     val plans by remember(repo, retry) {
         repo.plans().onStart { repo.advance(LocalDate.now()) }.catch { failed = true }
     }.collectAsStateWithLifecycle(null)
+    val categories by remember(repo, retry) {
+        repo.expenseCategories().catch { failed = true }
+    }.collectAsStateWithLifecycle(null)
+    val choices = categories.orEmpty().associateBy { it.id }
     val rows = plans.orEmpty()
     val template = rows.find { it.template }
     val months = rows.filterNot { it.template }.associateBy { it.month }
@@ -93,9 +97,9 @@ internal fun BudgetScreen(repo: BudgetRepository, close: () -> Unit) {
     }
 
     val mode = editor
-    if (mode != null && plans != null && !masked) {
+    if (mode != null && plans != null && categories != null && !failed && !masked) {
         BudgetEditor(month, if (mode == Editor.COPY) previous else plan, mode,
-            template != null, busy, error, close, { editor = null; error = null }) { value, repeat ->
+            template != null, choices, busy, error, close, { editor = null; error = null }) { value, repeat ->
             submit { repo.saveMonth(value, if (mode == Editor.EDIT) plan else null, repeat, LocalDate.now()) }
         }
         return
@@ -108,7 +112,7 @@ internal fun BudgetScreen(repo: BudgetRepository, close: () -> Unit) {
             }
             when {
                 failed -> TextButton({ failed = false; retry++ }) { Text("Could not load budgets. Retry") }
-                plans == null -> CircularProgressIndicator()
+                plans == null || categories == null -> CircularProgressIndicator()
                 masked -> Text("Amounts are hidden. Show amounts on Home or Insights to manage budgets.")
                 else -> key(month, retry) {
                     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
@@ -153,6 +157,9 @@ internal fun BudgetScreen(repo: BudgetRepository, close: () -> Unit) {
                                     Modifier.weight(1f).testTag("budget-edit"), enabled = !busy) { Text("Edit") }
                                 OutlinedButton({ action = if (plan.archived) Action.RESTORE else Action.ARCHIVE },
                                     Modifier.weight(1f), enabled = !busy) { Text(if (plan.archived) "Restore" else "Archive") }
+                            }
+                            report?.takeIf { it.plan == plan }?.let {
+                                CategorySummary(it, choices, repo, zone)
                             }
                             TextButton({ action = Action.DELETE }, enabled = !busy) {
                                 Text("Delete budget", color = MaterialTheme.colorScheme.error)
@@ -262,7 +269,7 @@ private fun Summary(data: BudgetProgress) {
 @Composable
 private fun BudgetEditor(
     month: YearMonth, source: BudgetPlan?, mode: Editor, hasTemplate: Boolean,
-    busy: Boolean, error: String?, leave: () -> Unit, cancel: () -> Unit,
+    choices: Map<String, Category>, busy: Boolean, error: String?, leave: () -> Unit, cancel: () -> Unit,
     save: (BudgetPlan, Boolean) -> Unit,
 ) {
     var percentage by rememberSaveable { mutableStateOf(source?.incomeBasisPoints != null) }
@@ -279,8 +286,13 @@ private fun BudgetEditor(
         ?.takeIf { it > Bdt.ZERO && (!percentage || it.poisha <= 10000) }
     val planned = Bdt.parseOrNull(income)?.takeIf { it >= Bdt.ZERO }
     val badIncome = income.isNotBlank() && planned == null
-    val draft = if (amount == null || dayNumber == null || badIncome) null else BudgetPlan(
-        month, dayNumber, if (percentage) null else amount, if (percentage) amount.poisha.toInt() else null, planned,
+    var limits by rememberSaveable(stateSaver = limitSaver) {
+        mutableStateOf(source?.limits.orEmpty().filterKeys { mode != Editor.COPY || choices[it]?.archived == false })
+    }
+    val capacity = if (percentage) 10000L else amount?.poisha ?: 0L
+    val over = limits.allocatedUnits() > capacity.toBigInteger()
+    val draft = if (amount == null || dayNumber == null || badIncome || over) null else BudgetPlan(
+        month, dayNumber, if (percentage) null else amount, if (percentage) amount.poisha.toInt() else null, planned, limits = limits,
     )
     FeaturePage(back, leave, dirty, busy) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -294,13 +306,15 @@ private fun BudgetEditor(
                 Column {
                     listOf("Fixed amount", "Percentage of recorded income").forEachIndexed { i, title ->
                         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(percentage == (i == 1),
-                            enabled = !busy, role = Role.RadioButton) { percentage = i == 1; dirty = true },
+                            enabled = !busy && limits.isEmpty(), role = Role.RadioButton) { percentage = i == 1; dirty = true },
                             verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(percentage == (i == 1), null)
+                            RadioButton(percentage == (i == 1), null, enabled = !busy && limits.isEmpty())
                             Text(title, Modifier.padding(start = 10.dp))
                         }
                     }
                 }
+                if (limits.isNotEmpty()) Text("Remove category limits before switching budget types.",
+                    style = MaterialTheme.typography.bodySmall)
                 val value = if (percentage) percent else fixed
                 OutlinedTextField(value, {
                     if (percentage) percent = it else fixed = it
@@ -327,6 +341,11 @@ private fun BudgetEditor(
                     AmountLine("Planned savings", Bdt.formatPoisha(savings), LocalContentColor.current)
                 }
                 HorizontalDivider()
+                LimitEditor(choices, limits, percentage, capacity, busy) {
+                    limits = it
+                    dirty = true
+                }
+                HorizontalDivider()
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("budget-repeat")
                     .toggleable(repeat, enabled = !busy, role = Role.Switch) { repeat = it; dirty = true },
                     verticalAlignment = Alignment.CenterVertically) {
@@ -337,6 +356,7 @@ private fun BudgetEditor(
                     else "Save only this month. Repeating settings stay unchanged.",
                     style = MaterialTheme.typography.bodySmall)
             }
+            if (over) Text("Reduce category limits to fit the budget.", color = MaterialTheme.colorScheme.error)
             if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
             Button({ if (draft != null) save(draft, repeat) },
                 Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("budget-save"),

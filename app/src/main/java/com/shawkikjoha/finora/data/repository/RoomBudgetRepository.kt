@@ -2,7 +2,7 @@ package com.shawkikjoha.finora.data.repository
 
 import androidx.room.withTransaction
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
-import com.shawkikjoha.finora.data.local.entity.BudgetEntity
+import com.shawkikjoha.finora.data.local.entity.*
 import com.shawkikjoha.finora.domain.*
 import java.time.LocalDate
 import java.time.YearMonth
@@ -13,13 +13,17 @@ import kotlinx.coroutines.flow.*
 
 private const val TEMPLATE = "monthly-template"
 
-private fun BudgetEntity.plan() = BudgetPlan(
+private fun BudgetWithLimits.plan() = with(budget) { BudgetPlan(
     YearMonth.from(LocalDate.ofEpochDay(monthDay)), cycleDay, fixedMinor?.let(::Bdt),
     incomeBasisPoints, plannedIncomeMinor?.let(::Bdt), template, archived,
-)
+    limits.associate { it.categoryId to CategoryLimit(it.units, it.caution, it.near) },
+) }
 
 class RoomBudgetRepository(private val db: FinoraDatabase) : BudgetRepository {
     private val dao = db.budgets()
+
+    override fun expenseCategories() = RoomCategoryRepository(db).observe()
+        .map { rows -> rows.filter { it.kind == CategoryKind.EXPENSE } }.distinctUntilChanged()
 
     override fun plans() = dao.observe().map { rows -> rows.map { it.plan() } }.distinctUntilChanged()
 
@@ -35,7 +39,7 @@ class RoomBudgetRepository(private val db: FinoraDatabase) : BudgetRepository {
             write(plan)
             if (repeat) {
                 val next = maxOf(plan.month.plusMonths(1), nextCycle(today, plan.cycleDay))
-                write(plan.copy(month = next, template = true, archived = false))
+                write(plan.activeCopy(next).copy(template = true, archived = false))
             }
         }
 
@@ -59,7 +63,7 @@ class RoomBudgetRepository(private val db: FinoraDatabase) : BudgetRepository {
         var month = source.month
         val next = nextCycle(today, source.cycleDay)
         while (month < next) {
-            val plan = source.copy(month = month, template = false)
+            val plan = source.activeCopy(month)
             if (dao.find(month.toString()) == null && fits(plan)) write(plan)
             month = month.plusMonths(1)
         }
@@ -75,18 +79,39 @@ class RoomBudgetRepository(private val db: FinoraDatabase) : BudgetRepository {
 
     private suspend fun write(plan: BudgetPlan) {
         require(plan.template || fits(plan)) { "Overlapping budget cycles" }
+        val id = if (plan.template) TEMPLATE else plan.month.toString()
+        val existing = dao.find(id)?.plan()?.limits.orEmpty()
+        if (existing != plan.limits) {
+            val categories = db.categories().all().associateBy { it.id }
+            for ((key, limit) in plan.limits) {
+                val category = categories[key]
+                check(category != null && category.kind == CategoryKind.EXPENSE)
+                check(!category.isArchived || existing[key] == limit)
+            }
+        }
         dao.save(BudgetEntity(
-            if (plan.template) TEMPLATE else plan.month.toString(),
+            id,
             plan.month.atDay(1).toEpochDay(), plan.cycleDay, plan.fixed?.poisha, plan.incomeBasisPoints,
             plan.plannedIncome?.poisha, plan.template, plan.archived,
         ))
+        if (existing != plan.limits) {
+            dao.clearLimits(id)
+            dao.insertLimits(plan.limits.map { (key, limit) ->
+                CategoryLimitEntity(id, key, limit.units, limit.caution, limit.near)
+            })
+        }
+    }
+
+    private suspend fun BudgetPlan.activeCopy(month: YearMonth): BudgetPlan {
+        val active = db.categories().all().filterNot { it.isArchived }.map { it.id }.toSet()
+        return copy(month = month, template = false, limits = limits.filterKeys { it in active })
     }
 
     override suspend fun materialize(month: YearMonth): BudgetPlan? = db.withTransaction {
         dao.find(month.toString())?.let { return@withTransaction it.plan() }
         val source = dao.find(TEMPLATE)?.plan() ?: return@withTransaction null
         if (source.archived || month < source.month) return@withTransaction null
-        val copy = source.copy(month = month, template = false)
+        val copy = source.activeCopy(month)
         write(copy)
         copy
     }

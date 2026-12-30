@@ -7,6 +7,40 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BudgetTest {
+    @Test fun categoryLimitsAreExactAndNeverCountPrincipal() {
+        val food = CategoryLimit(10000)
+        val plan = BudgetPlan(month, fixed = Bdt(15000), limits = mapOf("food" to food))
+        val rows = listOf(
+            CashFlowRow(TransactionKind.EXPENSE, 10001, "food", "cash"),
+            CashFlowRow(TransactionKind.EXPENSE, 300, "travel", "cash"),
+            CashFlowRow(TransactionKind.EXPENSE, 50, null, "cash"),
+            CashFlowRow(TransactionKind.INCOME, 9000, null, "cash"),
+            CashFlowRow(TransactionKind.LOAN_OUT, 9000, null, "cash"),
+        )
+        val report = CategoryBreakdown(BudgetProgress(plan, PeriodAnalytics.aggregate(rows)))
+        assertEquals(5000.toBigInteger(), report.unallocated)
+        assertEquals(350.toBigInteger(), report.unbudgeted)
+        assertEquals(LimitStatus.OVER, report.rows.first().status)
+        assertEquals(listOf(LimitStatus.HEALTHY, LimitStatus.CAUTION, LimitStatus.NEAR, LimitStatus.REACHED),
+            listOf(6999, 7000, 9000, 10000).map { food.status(10000.toBigInteger(), it.toBigInteger()) })
+        assertEquals(LimitStatus.NEAR, food.copy(caution = 40, near = 60).status(100.toBigInteger(), 60.toBigInteger()))
+        assertThrows(IllegalArgumentException::class.java) { food.copy(near = 70) }
+        assertThrows(IllegalArgumentException::class.java) { plan.copy(fixed = Bdt(9999)) }
+        assertThrows(IllegalArgumentException::class.java) {
+            plan.copy(limits = mapOf("food" to food, "other" to CategoryLimit(Long.MAX_VALUE)))
+        }
+    }
+
+    @Test fun sharesTrackIncomeAndKeepRoundingRemainders() {
+        val plan = BudgetPlan(month, incomeBasisPoints = 5000,
+            limits = mapOf("a" to CategoryLimit(5000), "b" to CategoryLimit(5000)))
+        fun report(rows: List<CashFlowRow>) = CategoryBreakdown(BudgetProgress(plan, PeriodAnalytics.aggregate(rows)))
+        val result = report(listOf(CashFlowRow(TransactionKind.INCOME, 202, null, "bank")))
+        assertEquals(1.toBigInteger(), result.unallocated)
+        assertTrue(result.rows.all { it.limit == 50.toBigInteger() })
+        assertTrue(report(emptyList()).rows.all { it.status == LimitStatus.NO_INCOME })
+    }
+
     @Test fun plannedSavingsAndActualSpendingAreIndependent() {
         val report = PeriodAnalytics.aggregate(listOf(
             CashFlowRow(TransactionKind.INCOME, 3000000, null, "bank"),

@@ -39,10 +39,13 @@ data class BudgetPlan(
     val plannedIncome: Bdt? = null,
     val template: Boolean = false,
     val archived: Boolean = false,
+    val limits: Map<String, CategoryLimit> = emptyMap(),
 ) {
     init {
         require(cycleDay in 1..31)
         require((fixed != null) xor (incomeBasisPoints != null))
+        require(limits.keys.none { it.isBlank() })
+        require(limits.allocatedUnits() <= (fixed?.poisha ?: 10000L).toBigInteger())
         if (fixed != null) require(fixed > Bdt.ZERO)
         if (incomeBasisPoints != null) require(incomeBasisPoints in 1..10_000)
         if (plannedIncome != null) require(plannedIncome >= Bdt.ZERO)
@@ -109,6 +112,7 @@ data class BudgetProgress(val plan: BudgetPlan, val analytics: PeriodAnalytics) 
 }
 
 interface BudgetRepository {
+    fun expenseCategories(): Flow<List<Category>>
     fun plans(): Flow<List<BudgetPlan>>
     suspend fun save(plan: BudgetPlan)
     suspend fun saveMonth(plan: BudgetPlan, expected: BudgetPlan?, repeat: Boolean, today: LocalDate)

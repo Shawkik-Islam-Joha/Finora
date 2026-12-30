@@ -40,7 +40,7 @@ class UpgradeProbe {
         val installed = app.packageManager.getPackageInfo(app.packageName, 0)
         assertEquals(code, installed.versionCode)
         assertEquals("0.$code.0", installed.versionName)
-        assertEquals(when (code) { 5 -> 8; 4 -> 7; else -> 1 }, app.database.openHelper.readableDatabase.version)
+        assertEquals(when (code) { 5 -> 9; 4 -> 7; else -> 1 }, app.database.openHelper.readableDatabase.version)
     }
 
     // Keep storage-level checks independent of repository mapping and data class equality.

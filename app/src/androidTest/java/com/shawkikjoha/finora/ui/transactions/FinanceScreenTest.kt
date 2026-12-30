@@ -21,6 +21,30 @@ import org.junit.Rule
 import org.junit.Test
 
 class FinanceScreenTest {
+    @Test fun categoryLimitRequiresValidAllocationAndThresholds() {
+        val repo = com.shawkikjoha.finora.data.repository.RoomBudgetRepository(db)
+        runBlocking { categories.save(Category("snacks", "Snacks test", CategoryKind.EXPENSE)) }
+        compose.setContent { FinoraTheme { com.shawkikjoha.finora.ui.budgets.BudgetScreen(repo) {} } }
+        waitFor(hasTestTag("budget-new"))
+        tap("budget-new")
+        compose.onNodeWithTag("budget-limit").performTextReplacement("500")
+        compose.onNodeWithTag("limit-add").performScrollTo()
+        tap("limit-add")
+        compose.onNodeWithTag("limit-options").performScrollToNode(hasTestTag("limit-option-snacks"))
+        tap("limit-option-snacks")
+        compose.onNodeWithTag("limit-value").performTextReplacement("501")
+        compose.onNodeWithTag("limit-apply").assertIsNotEnabled()
+        compose.onNodeWithTag("limit-value").performTextReplacement("৪৫০")
+        compose.onNodeWithTag("limit-caution").performTextReplacement("92")
+        compose.onNodeWithTag("limit-apply").assertIsNotEnabled()
+        compose.onNodeWithTag("limit-caution").performTextReplacement("65")
+        tap("limit-apply")
+        waitFor(hasTestTag("limit-edit-snacks"))
+        tap("budget-save")
+        waitFor(hasTestTag("category-spending-snacks"))
+        assertEquals(CategoryLimit(45000, 65, 90), runBlocking { repo.plans().first().single().limits["snacks"] })
+    }
+
     @Test fun budgetDraftCopyAndEditOnlyWriteOnSave() {
         val repo = com.shawkikjoha.finora.data.repository.RoomBudgetRepository(db)
         compose.setContent { FinoraTheme { com.shawkikjoha.finora.ui.budgets.BudgetScreen(repo) {} } }

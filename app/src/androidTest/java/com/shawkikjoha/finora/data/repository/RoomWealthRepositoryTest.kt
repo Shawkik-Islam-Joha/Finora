@@ -17,6 +17,34 @@ import org.junit.Before
 import org.junit.Test
 
 class RoomWealthRepositoryTest {
+    @Test fun upgradeEightPreservesMonthlyPlanAndCategoryAllocationsAreIndependent() = runBlocking {
+        openPriorSchema(8) { raw ->
+            raw.execSQL("INSERT INTO budgets VALUES ('2024-01',19723,1,5000,NULL,NULL,0,0)")
+        }
+        val repo = RoomBudgetRepository(db)
+        val jan = java.time.YearMonth.of(2024, 1)
+        val plan = BudgetPlan(jan, fixed = Bdt(5000))
+        assertEquals(plan, repo.plans().first().single())
+        val categories = RoomCategoryRepository(db)
+        val food = Category("custom-food", "নাশতা", CategoryKind.EXPENSE)
+        categories.save(food)
+        val other = repo.expenseCategories().first().first { it.id != food.id }
+        val original = plan.copy(limits = mapOf(food.id to CategoryLimit(2000, 50, 80)))
+        repo.saveMonth(original, plan, true, jan.atDay(1))
+        repo.advance(jan.plusMonths(1).atDay(1))
+        val changed = original.copy(limits = mapOf(food.id to CategoryLimit(1500), other.id to CategoryLimit(500)))
+        repo.saveMonth(changed, original, false, jan.atDay(1))
+        val feb = original.copy(month = jan.plusMonths(1))
+        assertTrue(feb in repo.plans().first())
+        categories.setArchived(food, true)
+        repo.advance(jan.plusMonths(2).atDay(1))
+        assertTrue(plan.copy(month = jan.plusMonths(2)) in repo.plans().first())
+        assertTrue(changed in repo.plans().first())
+        repo.delete(changed)
+        assertTrue(feb in repo.plans().first())
+        db.openHelper.readableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+    }
+
     @Test fun monthlyRecurrenceProtectsHistoryAndSkipsPausedCycles() = runBlocking {
         val repo = RoomBudgetRepository(db)
         val january = java.time.YearMonth.of(2024, 1)
@@ -332,7 +360,7 @@ class RoomWealthRepositoryTest {
         }
         val repo = RoomBudgetRepository(db)
         assertTrue(repo.plans().first().isEmpty())
-        assertEquals(8, db.openHelper.readableDatabase.version)
+        assertEquals(9, db.openHelper.readableDatabase.version)
         assertEquals("লক্ষ্য", RoomGoalRepository(db).observe().first().single().goal.name)
         val month = java.time.YearMonth.of(2026, 12)
         val zone = java.time.ZoneId.of("Asia/Dhaka")
@@ -394,7 +422,7 @@ class RoomWealthRepositoryTest {
         assertEquals(Goal("g", "লক্ষ্য", Bdt(10000)), record.goal)
         assertEquals(Bdt(2501), record.saved)
         assertEquals(Bdt(5000), ledger.observeOverview().first().accounts.summary.savings)
-        assertEquals(8, db.openHelper.readableDatabase.version)
+        assertEquals(9, db.openHelper.readableDatabase.version)
     }
 
     @Test fun upgradePopulatedSchemaSixKeepsOriginalDebtAndLegacyPayment() = runBlocking {

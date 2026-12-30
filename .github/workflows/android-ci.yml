@@ -42,8 +42,8 @@ jobs:
         run: bash gradlew --no-daemon :app:assembleRelease :app:lintRelease
       - name: Verify checked-in Room schemas
         run: |
-          test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/8.json
-          git ls-files --error-unmatch app/schemas/*/1.json app/schemas/*/2.json app/schemas/*/3.json app/schemas/*/4.json app/schemas/*/5.json app/schemas/*/6.json app/schemas/*/7.json app/schemas/*/8.json
+          test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/9.json
+          git ls-files --error-unmatch app/schemas/*/1.json app/schemas/*/2.json app/schemas/*/3.json app/schemas/*/4.json app/schemas/*/5.json app/schemas/*/6.json app/schemas/*/7.json app/schemas/*/8.json app/schemas/*/9.json
           git add --intent-to-add -- app/schemas
           git diff --exit-code -- app/schemas
       - name: Check out v0.2.0

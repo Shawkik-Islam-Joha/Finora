@@ -33,6 +33,17 @@ Check a fixed ৳20,000 budget with planned income of ৳30,000 and recorded exp
 
 Allocate and redistribute the overall limit across built-in and custom expense categories. Validate allocations and show unallocated funds, unbudgeted spending, history and overages. Default warnings start at 70%, 90% and 100%. Allow customization and pair colors with labels and icons. Spending over a limit remains recordable.
 
+### Implementation and verification
+
+Open **More → Monthly budgets → Create budget** or **Edit → Add category limit**. Pick an active expense category, set the limit and choose two ascending warning percentages from 1 to 99. Apply the change to the draft, then save the month. Lower one category and raise another in the same draft to redistribute funds. Remove all limits before changing the budget type.
+
+- Fixed budgets allocate BDT. Income-based budgets allocate percentages **of the spending limit**, up to 100% combined. Round each share down to poisha and leave the remainder unallocated.
+- The overview distinguishes unassigned capacity from actual expenses without a limit, including uncategorized entries. Tap a category to compare the selected cycle with the preceding three using the same start day.
+- Existing limits remain in history when a category is archived. Copies and new repeating months omit archived categories. Choose Replace repeating plan to apply edited limits to future months.
+- Room schema 9 adds category_limits with a unique budget/category key. Deleting a budget cascades only to its limits. The 8 → 9 migration starts existing budgets with no category limits.
+
+Check ৳6,000 for Food in a ৳20,000 fixed plan. At ৳4,200 spent expect Caution and ৳1,800 left. At ৳6,001 expect ৳1 over. A ৳500 expense without a limit changes total spending and unbudgeted spending, leaving the ৳14,000 unallocated capacity unchanged.
+
 ## M5.4 · Budget tracking and rollover — High
 
 Show days left, daily allowance, average spend, projected closing spend, potential overage, pace versus time and historical performance. Support reset, surplus only, deficit only or both, with caps. Carry forward once per cycle and recalculate after corrections. Example: ৳2,000 unused plus a ৳20,000 base gives ৳22,000 without changing account balances.
