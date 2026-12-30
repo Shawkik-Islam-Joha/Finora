@@ -95,4 +95,5 @@
     <string name="backup_title">Backup</string>
     <string name="your_data">Your data</string>
     <string name="restore_title">Restore</string>
+    <string name="app_lock">App lock</string>
 </resources>

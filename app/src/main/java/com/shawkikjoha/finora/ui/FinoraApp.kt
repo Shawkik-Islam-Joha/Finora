@@ -14,6 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
+import com.shawkikjoha.finora.lock.*
 import com.shawkikjoha.finora.ui.components.DiscardDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -192,6 +194,7 @@ internal fun FeaturePage(
     leave: () -> Unit = back,
     dirty: Boolean = false,
     busy: Boolean = false,
+    secure: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val parent = LocalTabs.current
@@ -207,10 +210,11 @@ internal fun FeaturePage(
             }
         }
     }
-    Dialog(back, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(back, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
+        securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit)) {
         CompositionLocalProvider(LocalTabs provides navigation) {
             Scaffold(
-                modifier = Modifier.fillMaxSize().imePadding(),
+                modifier = Modifier.fillMaxSize().imePadding().watchActivity(LocalLock.current),
                 contentWindowInsets = WindowInsets.safeDrawing,
                 bottomBar = { if (navigation != null) Tabs(navigation, !busy) },
             ) { padding ->
@@ -240,6 +244,7 @@ private enum class MoreItem(val title: Int, val icon: Int, val tag: String) {
     DEBTS(R.string.debts_title, R.drawable.ic_account_wallet, "debts"),
     INVESTMENTS(R.string.assets_title, R.drawable.ic_insights, "investments"),
     METALS(R.string.metals_title, R.drawable.ic_accounts, "metals"),
+    LOCK(R.string.app_lock, R.drawable.ic_lock, "app-lock"),
     BACKUP(R.string.backup_title, R.drawable.ic_backup, "backup"),
     RESTORE(R.string.restore_title, R.drawable.ic_restore, "restore"),
 }
@@ -292,6 +297,8 @@ private fun MoreScreen(
         MoreItem.GOALS, MoreItem.DEBTS,
     )) { if (it == MoreItem.CATEGORIES) onCategories() else page = it }
     MoreSection(R.string.more_assets, listOf(MoreItem.INVESTMENTS, MoreItem.METALS)) { page = it }
+    val lock = LocalLock.current
+    if (lock != null) MoreSection(R.string.privacy, listOf(MoreItem.LOCK)) { page = it }
     MoreSection(R.string.your_data, listOf(MoreItem.BACKUP, MoreItem.RESTORE)) { page = it }
     EmptyPanel(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)
     Text(stringResource(R.string.foundation_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,
@@ -306,6 +313,7 @@ private fun MoreScreen(
         MoreItem.DEBTS -> DebtScreen(app.debts, transactions) { close() }
         MoreItem.INVESTMENTS -> InvestmentScreen(app.investments, transactions) { close() }
         MoreItem.METALS -> MetalScreen(app.metals, transactions) { close() }
+        MoreItem.LOCK -> if (lock != null) LockSettings(lock, close)
         MoreItem.BACKUP -> BackupScreen(app, close)
         MoreItem.RESTORE -> RestoreScreen(app, close)
         MoreItem.CATEGORIES, null -> Unit

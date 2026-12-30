@@ -90,3 +90,16 @@ for baseline in 2 3 4 5; do
         adb -e shell cmd uimode night no
     fi
 done
+
+# Isolated install for app lock tests. Never enroll a PIN in the normal test suite.
+adb -e install --no-incremental -t app/build/outputs/apk/debug/app-debug.apk
+adb -e install --no-incremental -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+for phase in enroll coldStart; do
+    result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.LockTest#$phase" \
+        "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
+    printf '%s\n' "$result"
+    grep -Fxq 'OK (1 test)' <<< "$result"
+    echo "App lock phase passed: $phase"
+    adb -e shell am force-stop "$package"
+done
+cleanup

@@ -11,13 +11,46 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import android.os.Build
 import android.view.WindowManager.LayoutParams
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import androidx.activity.viewModels
+import androidx.biometric.BiometricPrompt
+import androidx.biometric.BiometricManager
+import com.shawkikjoha.finora.lock.*
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.shawkikjoha.finora.ui.FinoraApp
 import com.shawkikjoha.finora.ui.theme.FinoraTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
+    internal val protection by viewModels<LockModel>()
+    private lateinit var prompt: BiometricPrompt
+
+    override fun onResume() {
+        super.onResume()
+        protection.resume()
+    }
+
+    override fun onPause() {
+        if (protection.enabled) window.decorView.alpha = 0f
+        protection.pause()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        protection.stopped(isChangingConfigurations)
+        super.onStop()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        protection.checkTime()
+        super.onNewIntent(intent)
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        protection.touch()
+    }
+
     private val generation by lazy { (application as FinoraApplication).active.value }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -28,6 +61,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // A process may have died after committing a restore but before clearing the old task.
         super.onCreate(savedInstanceState?.takeIf { it.getString("finora.dataset") == generation?.id })
+        if (protection.enabled) window.addFlags(LayoutParams.FLAG_SECURE)
+        prompt = BiometricPrompt(this, object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                protection.biometricResult(result.cryptoObject?.cipher)
+            }
+            override fun onAuthenticationError(code: Int, message: CharSequence) {
+                protection.biometricError()
+            }
+        })
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 28) {
             window.attributes = window.attributes.apply {
@@ -68,7 +110,14 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             FinoraTheme {
-                FinoraApp(app.accounts, app.categories, app.transactions)
+                LockGate(this@MainActivity, protection, { cipher ->
+                    val info = BiometricPrompt.PromptInfo.Builder().setTitle("Unlock Finora")
+                        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                        .setNegativeButtonText("Use PIN").build()
+                    prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
+                }) {
+                    FinoraApp(app.accounts, app.categories, app.transactions)
+                }
             }
         }
     }
