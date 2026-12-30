@@ -8,7 +8,10 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
-internal enum class HomeSection { QUICK, FLOW, SPENDING, CHART, ACCOUNTS, RECENT }
+internal enum class HomeSection { QUICK, FLOW, SPENDING, CHART, ACCOUNTS, RECENT, SAVING, GOALS, DEPOSITS, DEBT, WEALTH }
+
+internal val optionalSections = setOf(HomeSection.SAVING, HomeSection.GOALS, HomeSection.DEPOSITS,
+    HomeSection.DEBT, HomeSection.WEALTH)
 internal enum class Period { MONTH, LAST_MONTH, YEAR, ALL, CUSTOM }
 
 internal data class Selection(val period: Period = Period.MONTH, val month: YearMonth? = null) {
@@ -42,7 +45,7 @@ internal data class Window(
 
 internal data class HomeSettings(
     val order: List<HomeSection> = HomeSection.entries.toList(),
-    val disabled: Set<HomeSection> = emptySet(),
+    val disabled: Set<HomeSection> = optionalSections,
     val recent: Int = 5,
     val default: Selection = Selection(),
     val masked: Boolean = false,
@@ -67,7 +70,7 @@ internal class CashFlow {
         when (entry.kind) {
             TransactionKind.INCOME -> income += entry.amount
             TransactionKind.EXPENSE -> expenses += entry.amount
-            TransactionKind.TRANSFER -> Unit
+            TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN, TransactionKind.TRANSFER -> Unit
         }
     }
 }
@@ -99,7 +102,7 @@ internal class DashboardReport(
             .associateWith { Bdt.ZERO }.toMutableMap()
         for (posted in overview.history) {
             val entry = posted.entry
-            if (entry.kind == TransactionKind.TRANSFER) continue
+            if (entry.kind.principal || entry.kind == TransactionKind.TRANSFER) continue
             val date = Instant.ofEpochMilli(entry.occurredAtMillis).atZone(zone).toLocalDate()
             if (window.previous != null && date in window.previous) previous?.include(entry)
             if (window.dates != null && date !in window.dates) continue

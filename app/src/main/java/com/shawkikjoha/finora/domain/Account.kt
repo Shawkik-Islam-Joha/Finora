@@ -36,7 +36,7 @@ data class AccountBalance(val account: Account, val balance: Bdt)
 data class AccountOverview(val rows: List<AccountBalance>, val summary: LedgerSummary)
 
 enum class AccountIssue {
-    NAME, NOTES, AMOUNT, FUTURE_DATE, AFTER_POSTING, DUPLICATE_NAME, CHANGED, OVERFLOW, STORAGE
+    NAME, NOTES, AMOUNT, FUTURE_DATE, AFTER_POSTING, DUPLICATE_NAME, CHANGED, RESERVED, OVERFLOW, STORAGE
 }
 
 class AccountException(val issue: AccountIssue) : IllegalArgumentException(issue.name)

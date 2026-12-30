@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 · Savings goals, DPS and net worth
+
+- Create savings goals, reserve funds, move allocations between goals and track monthly progress.
+- Track DPS installments and fixed deposits. Link existing transfers, record actual interest and fees, and review settlement or renewal.
+- Record gold and other precious metals, investments, ownership shares, valuations, dividends and partial disposals.
+- Separate money lent and borrowed, track installments and record principal, interest and fees independently.
+- View current and historical net worth in Insights. Missing prices leave totals incomplete. Home and Insights share amount masking. Five optional Home cards start hidden.
+- Search long choice lists, adjust durations with Bangla or Latin digits and review continuous progress bars and signed history charts.
+
+**Upgrade** with the same signing key and package. Room migrates schema 1 to 7 without converting existing accounts into contracts. Keep the existing installation and use synthetic data. Manual backups and downgrade support are unavailable.
+
+**Known limitations** include manual prices, history reconstructed from the current corrected ledger and slower historical refresh on stress datasets. See [device checks](docs/M4-QA.md) and [performance measurements](docs/M4-PERFORMANCE.md).
+
 ## 0.3.0 · Smart dashboard and transaction management
 
 - Float Add actions above scrollable lists, tighten account filter spacing and remove the trailing dots from spending bars.

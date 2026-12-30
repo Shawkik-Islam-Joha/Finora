@@ -82,11 +82,14 @@ internal fun HomeDashboard(
     val list = rememberLazyListState()
     LaunchedEffect(state.saved, snapshot.history) {
         if (state.saved != null && state.saved in snapshot.history) {
-            list.scrollToItem(0)
+            list.requestScrollToItem(0)
             finance.acknowledged()
         }
     }
     val masked = settings.masked
+    val wealth = if (!masked && optionalSections.any { it !in settings.disabled }) {
+        dashboardState(null, history = false)
+    } else null
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.overview), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
@@ -141,6 +144,9 @@ internal fun HomeDashboard(
                                 }
                             }
                         }
+                        else -> item(key = "wealth:" + section.name) {
+                            WealthCard(section, wealth, masked)
+                        }
                     }
                 }
             }
@@ -168,6 +174,7 @@ private fun QuickActions(start: (TransactionKind) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         for (kind in TransactionKind.entries) {
             val (icon, role) = when (kind) {
+                TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN -> continue
                 TransactionKind.INCOME -> R.drawable.ic_home_in to palette.income
                 TransactionKind.EXPENSE -> R.drawable.ic_home_out to palette.expense
                 TransactionKind.TRANSFER -> R.drawable.ic_transfer to palette.transfer

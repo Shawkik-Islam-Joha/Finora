@@ -15,8 +15,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.FeaturePage
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.components.DayPicker
@@ -87,7 +86,7 @@ internal fun ActivityFilterDialog(
     showAccounts: Boolean,
 ) {
     val close = { update(null) }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FeaturePage(close) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.imePadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,

@@ -64,15 +64,16 @@ internal fun ActivityList(
     }
 
     // Retain scroll on navigation, rotation and routine ledger updates.
+    // Queue scrolling for the next measure pass. Restoration can run during layout.
     var previous by remember { mutableStateOf(results.query) }
     LaunchedEffect(results, saved) {
         if (previous != results.query) {
             previous = results.query
-            list.scrollToItem(0)
+            list.requestScrollToItem(0)
         }
         if (saved != null && saved in data.history) {
             val index = results.rows.indexOf(saved)
-            if (index >= 0) list.scrollToItem(index + 1 + if (setup) 1 else 0)
+            if (index >= 0) list.requestScrollToItem(index + 1 + if (setup) 1 else 0)
             model.acknowledged()
         }
     }

@@ -9,6 +9,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LedgerSnapshotTest {
+    @Test fun historyIncludesBoundaryEventsAndBothTransferLegsOnlyAfterOpening() {
+        val later = savings.copy(openedOn = day.plusDays(1), archived = true)
+        val accounts = listOf(cash, later)
+        val rows = listOf(expense.copy(occurredAtMillis = midnight + 2), transfer, pay)
+        val snapshot = ledger(rows, accounts)
+        val dates = List(3) { day.plusDays(it.toLong()) }
+        val actual = snapshot.history(dates, listOf(midnight, midnight + 1, midnight + 2))
+        assertEquals(ledger(listOf(pay), listOf(cash)).summary(), actual.first())
+        assertEquals(ledger(listOf(pay, transfer), accounts).summary(), actual[1])
+        assertEquals(snapshot.summary(), actual.last())
+        assertEquals(actual.first().total, actual[1].total)
+        assertEquals(transfer.amount, actual[1].archived)
+    }
+
     private val zone = ZoneId.of("Asia/Dhaka")
     private val day = LocalDate.of(2026, 1, 1)
     private val midnight = day.atStartOfDay(zone).toInstant().toEpochMilli()

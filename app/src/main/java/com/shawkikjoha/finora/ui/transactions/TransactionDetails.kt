@@ -11,8 +11,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.FeaturePage
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.components.AmountLine
@@ -41,16 +40,16 @@ internal fun TransactionDetails(data: FinanceOverview, state: FinanceState, mode
     val ink = when (entry.kind) {
         TransactionKind.INCOME -> palette.income
         TransactionKind.EXPENSE -> palette.expense
-        TransactionKind.TRANSFER -> palette.transfer
+        TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN, TransactionKind.TRANSFER -> palette.transfer
     }.onSurfaceOf(colors.surfaceContainerLow)
     val formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
     fun stamp(millis: Long) = formatter.format(Instant.ofEpochMilli(millis))
     var confirm by rememberSaveable { mutableStateOf(false) }
     val enabled = !state.saving && !state.loadFailed
 
-    Dialog(onDismissRequest = model::dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FeaturePage(model::dismiss, busy = state.saving) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 TextButton(onClick = model::dismiss, enabled = !state.saving, modifier = Modifier.testTag("close-tx")) {
                     Text(stringResource(R.string.tx_close))
@@ -64,7 +63,7 @@ internal fun TransactionDetails(data: FinanceOverview, state: FinanceState, mode
                             markedName(source.account.name, source.account.archived))
                         if (target != null) {
                             Detail(R.string.tx_to, markedName(target.account.name, target.account.archived))
-                        } else {
+                        } else if (!entry.kind.principal) {
                             Detail(R.string.tx_group, category?.let { markedName(it.name, it.archived) }
                                 ?: stringResource(R.string.tx_none))
                         }
@@ -73,7 +72,10 @@ internal fun TransactionDetails(data: FinanceOverview, state: FinanceState, mode
                 }
                 val error = if (state.loadFailed) R.string.tx_load_failed else state.error
                 error?.let { Text(stringResource(it), color = colors.error, modifier = Modifier.testTag("details-error")) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (entry.id in data.loanLinks) Text(stringResource(R.string.loan_manage))
+                else if (entry.id in data.investmentLinks) Text(stringResource(R.string.asset_manage))
+                else if (entry.kind.principal) Text(stringResource(R.string.metal_manage))
+                else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button({ model.edit(false) }, enabled = enabled, modifier = Modifier.testTag("edit-tx")) {
                         Text(stringResource(R.string.edit_short))
                     }

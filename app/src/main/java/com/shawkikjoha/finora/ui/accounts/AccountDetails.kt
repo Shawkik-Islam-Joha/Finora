@@ -15,8 +15,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.FeaturePage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
@@ -34,7 +33,7 @@ internal fun AccountDetails(id: String, transactions: TransactionRepository, acc
     val historyList = rememberLazyListState()
     val back: () -> Unit = { if (fullHistory) fullHistory = false else accounts.close() }
 
-    Dialog(onDismissRequest = back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FeaturePage(back, leave = accounts::close) {
         Surface(Modifier.fillMaxSize()) {
             Column {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
@@ -153,6 +152,7 @@ private fun AccountOverviewList(
                 if (!account.archived) {
                     for (kind in TransactionKind.entries) {
                         val label = when (kind) {
+                            TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN -> continue
                             TransactionKind.INCOME -> R.string.account_add_income
                             TransactionKind.EXPENSE -> R.string.account_add_expense
                             TransactionKind.TRANSFER -> R.string.account_transfer

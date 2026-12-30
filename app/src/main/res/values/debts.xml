@@ -1,0 +1,7 @@
+<resources>
+    <string name="debts_title">Debt and loans</string>
+    <string name="debts_detail">Track money lent, borrowing and repayments.</string>
+    <string name="loan_in">Loan principal in</string>
+    <string name="loan_out">Loan principal out</string>
+    <string name="loan_manage">Manage this payment in More → Debt and loans.</string>
+</resources>

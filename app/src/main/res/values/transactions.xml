@@ -60,4 +60,6 @@
     <string name="entry_empty">No matching categories</string>
     <string name="category_history">View history for %1$s</string>
     <string name="category_count">Transactions · %1$d</string>
+    <string name="wealth_linked">This transaction is linked to a wealth record. Adjust the linked record first.</string>
+    <string name="wealth_reserved">This change would use reserved funds. Release savings or settle deposit principal in Accounts first.</string>
 </resources>

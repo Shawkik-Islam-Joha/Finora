@@ -9,7 +9,7 @@ if adb -e shell pm list packages | tr -d '\r' | grep -Ex "package:com[.]shawkikj
 fi
 probe() {
     local result
-    result="$(adb -e shell am instrument -w -e class "$package.UpgradeProbe#$1" \
+    result="$(adb -e shell am instrument -w -e baseline "$baseline" -e masked "$masked" -e class "$package.${2:-UpgradeProbe}#$1" \
         "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
     printf '%s\n' "$result"
     grep -Fxq 'OK (1 test)' <<< "$result"
@@ -17,9 +17,10 @@ probe() {
 }
 
 seed() {
-    adb -e install --no-incremental -t .baseline/app/build/outputs/apk/debug/app-debug.apk
-    adb -e install --no-incremental -t .baseline/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+    adb -e install --no-incremental -t .baseline${baseline}/app/build/outputs/apk/debug/app-debug.apk
+    adb -e install --no-incremental -t .baseline${baseline}/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
     probe seed
+    if [[ "$baseline" == 3 ]]; then probe configure PreferencesProbe; fi
     adb -e shell am force-stop "$package"
 }
 cleanup() {
@@ -27,17 +28,31 @@ cleanup() {
     adb -e uninstall "$package"
 }
 
-seed
-adb -e install --no-incremental -t -r app/build/outputs/apk/debug/app-debug.apk
-probe upgrade
-adb -e shell am force-stop "$package"
-probe reopen
-cleanup
+# The optimized APK is not debuggable. After it has migrated the data, replace
+# only the binary with the matching debug build to inspect the persisted rows.
+verify_upgrade() {
+    adb -e install --no-incremental -t -r app/build/outputs/apk/debug/app-debug.apk
+    probe upgrade
+    adb -e shell am force-stop "$package"
+    probe reopen
+    if [[ "$baseline" == 3 ]]; then probe preserved PreferencesProbe; fi
+}
 
-# Exercise the optimized build directly over a second v0.2.0 install.
-if [[ "$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')" == 35 ]]; then
+api="$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')"
+for baseline in 2 3; do
+    echo "Debug upgrade from v0.$baseline.0"
+    masked=true
     seed
-    bash .github/scripts/release-smoke.sh '৳48,099.50'
+    verify_upgrade
     cleanup
-    adb -e shell cmd uimode night no
-fi
+    if [[ "$api" == 35 ]]; then
+        echo "Optimized upgrade from v0.$baseline.0"
+        masked=false
+        seed
+        bash .github/scripts/release-smoke.sh '৳48,099.50'
+        adb -e shell am force-stop "$package"
+        verify_upgrade
+        cleanup
+        adb -e shell cmd uimode night no
+    fi
+done

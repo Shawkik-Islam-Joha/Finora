@@ -11,8 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.FeaturePage
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.transactions.FinanceHost
@@ -20,7 +19,7 @@ import com.shawkikjoha.finora.ui.transactions.HistoryRow
 
 @Composable
 internal fun CategoryHistory(id: String, repository: TransactionRepository, close: () -> Unit) {
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FeaturePage(close) {
         Surface(Modifier.fillMaxSize()) {
             FinanceHost(repository, Modifier.fillMaxSize()) { data, state, model, snackbar ->
                 val category = data.categories.find { it.id == id }

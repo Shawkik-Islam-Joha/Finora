@@ -120,6 +120,10 @@ internal class FinanceViewModel(private val repository: TransactionRepository, h
         begin(TransactionDraft(source = active.singleOrNull()?.account?.id, kind = kind))
     }
 
+    fun startTransfer(from: String?, to: String?) {
+        if (current.value.selected == null) begin(TransactionDraft(kind = TransactionKind.TRANSFER, source = from, destination = to))
+    }
+
     fun startFor(accountId: String, kind: TransactionKind) {
         val state = current.value
         val rows = state.overview?.accounts?.rows ?: return
@@ -139,6 +143,10 @@ internal class FinanceViewModel(private val repository: TransactionRepository, h
 
     fun change(edit: (TransactionDraft) -> TransactionDraft) {
         current.update { if (it.saving) it else it.copy(draft = it.draft?.let(edit), error = null) }
+    }
+
+    fun leaveEditor() {
+        current.update { if (it.saving) it else it.copy(selected = null, draft = null, initial = null, error = null) }
     }
 
     fun dismiss() {
@@ -218,6 +226,8 @@ internal class FinanceViewModel(private val repository: TransactionRepository, h
 
 internal fun LedgerError.message(): Int = when (this) {
     LedgerError.ENTRY_CHANGED -> R.string.tx_conflict
+    LedgerError.LINKED -> R.string.wealth_linked
+    LedgerError.RESERVED -> R.string.wealth_reserved
     LedgerError.NON_POSITIVE_AMOUNT -> R.string.tx_amount_error
     LedgerError.ACCOUNT_MISSING, LedgerError.ACCOUNT_ARCHIVED -> R.string.tx_account_error
     LedgerError.BEFORE_OPENING -> R.string.tx_opening_error

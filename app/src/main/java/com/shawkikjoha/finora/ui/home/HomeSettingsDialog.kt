@@ -15,13 +15,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.shawkikjoha.finora.ui.FeaturePage
 import com.shawkikjoha.finora.R
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 internal fun HomeSection.label() = when (this) {
+    HomeSection.SAVING -> R.string.card_saving
+    HomeSection.GOALS -> R.string.card_goals
+    HomeSection.DEPOSITS -> R.string.card_deposits
+    HomeSection.DEBT -> R.string.card_debt
+    HomeSection.WEALTH -> R.string.card_wealth
     HomeSection.QUICK -> R.string.home_quick
     HomeSection.FLOW -> R.string.home_cash_flow
     HomeSection.SPENDING -> R.string.home_spending
@@ -102,7 +106,7 @@ internal fun PeriodSelector(selection: Selection, tag: String, change: (Selectio
 @Composable
 internal fun HomeSettingsDialog(draft: HomeSettings, state: HomeState, model: HomeViewModel) {
     val close = { model.customize(null) }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    FeaturePage(close, dirty = draft != state.settings, busy = state.saving) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
@@ -117,7 +121,7 @@ internal fun HomeSettingsDialog(draft: HomeSettings, state: HomeState, model: Ho
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.home_customize), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.home_customize), style = MaterialTheme.typography.titleLarge)
                     Text(stringResource(R.string.home_sections), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.home_layout_help), style = MaterialTheme.typography.bodyMedium)
                     draft.order.forEachIndexed { index, section ->
@@ -130,7 +134,7 @@ internal fun HomeSettingsDialog(draft: HomeSettings, state: HomeState, model: Ho
                                         model.customize(draft.copy(disabled =
                                             if (checked) draft.disabled - section else draft.disabled + section))
                                     }, verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(enabled, null, Modifier.padding(horizontal = 10.dp))
+                                    Checkbox(enabled, null, Modifier.padding(end = 12.dp))
                                     Text(name)
                                 }
                                 IconButton({ model.customize(draft.move(section, -1)) },
@@ -153,6 +157,7 @@ internal fun HomeSettingsDialog(draft: HomeSettings, state: HomeState, model: Ho
                                 label = { Text(number.toString()) }, modifier = Modifier.testTag("count-$number"))
                         }
                     }
+                    HorizontalDivider()
                     Text(stringResource(R.string.home_default), style = MaterialTheme.typography.titleMedium)
                     PeriodSelector(draft.default, "home-default") { model.customize(draft.copy(default = it)) }
                     Text(stringResource(R.string.home_period_description), style = MaterialTheme.typography.bodySmall)

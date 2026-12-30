@@ -85,6 +85,7 @@ internal class ActivityTotals {
         when (entry.kind) {
             TransactionKind.INCOME -> income += entry.amount
             TransactionKind.EXPENSE -> expenses += entry.amount
+            TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN -> Unit
             TransactionKind.TRANSFER -> transfers += entry.amount.poisha.toBigInteger()
         }
     }
@@ -127,10 +128,16 @@ internal class ActivityIndex(val data: FinanceOverview, val calendar: ActivityCa
             val entry = row.entry
             val target = entry.destinationAccountId?.let { accounts.getValue(it).name }.orEmpty()
             val category = entry.categoryId?.let { categories.getValue(it).name }
-                ?: if (entry.kind == TransactionKind.TRANSFER) "→" else "uncategorized"
+                ?: if (entry.kind.principal) "" else if (entry.kind == TransactionKind.TRANSFER) "→" else "uncategorized"
             val kind = when (entry.kind) {
                 TransactionKind.INCOME -> "income আয়"
                 TransactionKind.EXPENSE -> "expense খরচ ব্যয়"
+                TransactionKind.METAL_BUY -> "metal purchase"
+                TransactionKind.ASSET_BUY -> "asset purchase"
+                TransactionKind.LOAN_OUT -> "loan principal out debt"
+                TransactionKind.LOAN_IN -> "loan principal in debt"
+                TransactionKind.METAL_SALE -> "metal sale"
+                TransactionKind.ASSET_SALE -> "asset sale"
                 TransactionKind.TRANSFER -> "transfer স্থানান্তর ট্রান্সফার"
             }
             entry.id to listOf(kind, accounts.getValue(entry.accountId).name, target, category,
@@ -162,7 +169,7 @@ internal class ActivityIndex(val data: FinanceOverview, val calendar: ActivityCa
                 when (f.categoryScope) {
                     CategoryScope.ALL -> true
                     CategoryScope.CATEGORIZED -> e.categoryId != null
-                    CategoryScope.UNCATEGORIZED -> e.kind != TransactionKind.TRANSFER && e.categoryId == null
+                    CategoryScope.UNCATEGORIZED -> !e.kind.principal && e.kind != TransactionKind.TRANSFER && e.categoryId == null
                 } && terms.all { it in text.getValue(e.id) }
         }
         when (query.sort) {

@@ -105,6 +105,12 @@ internal fun SetupCard(empty: Boolean, onAccounts: () -> Unit) {
 internal fun TransactionKind.label() = when (this) {
     TransactionKind.INCOME -> R.string.income
     TransactionKind.EXPENSE -> R.string.tx_expense
+    TransactionKind.METAL_BUY -> R.string.metal_buy
+    TransactionKind.ASSET_BUY -> R.string.asset_buy
+    TransactionKind.LOAN_OUT -> R.string.loan_out
+    TransactionKind.LOAN_IN -> R.string.loan_in
+    TransactionKind.METAL_SALE -> R.string.metal_sale
+    TransactionKind.ASSET_SALE -> R.string.asset_sale
     TransactionKind.TRANSFER -> R.string.tx_transfer
 }
 
@@ -134,8 +140,8 @@ internal fun HistoryRow(
         else DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     val money = entry.amount.format()
     val amount = if (masked) stringResource(R.string.home_hidden) else when (entry.kind) {
-        TransactionKind.INCOME -> "+$money"
-        TransactionKind.EXPENSE -> "−$money"
+        TransactionKind.INCOME, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN -> "+$money"
+        TransactionKind.EXPENSE, TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT -> "−$money"
         TransactionKind.TRANSFER -> when {
             history == null -> money
             incoming -> "+$money"
@@ -147,14 +153,14 @@ internal fun HistoryRow(
     val fallback = when (entry.kind) {
         TransactionKind.INCOME -> R.drawable.ic_account_money
         TransactionKind.EXPENSE -> R.drawable.ic_account_wallet
-        TransactionKind.TRANSFER -> R.drawable.ic_transfer
+        TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN, TransactionKind.TRANSFER -> R.drawable.ic_transfer
     }
     val palette = LocalFinanceColors.current
     val surface = colors.surfaceContainerLow
     val ink = when (entry.kind) {
         TransactionKind.INCOME -> palette.income
         TransactionKind.EXPENSE -> palette.expense
-        TransactionKind.TRANSFER -> palette.transfer
+        TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN, TransactionKind.TRANSFER -> palette.transfer
     }.onSurfaceOf(surface)
     Surface(onClick = open, modifier = Modifier.fillMaxWidth().testTag("tx-" + entry.id), shape = MaterialTheme.shapes.large,
         color = surface) {

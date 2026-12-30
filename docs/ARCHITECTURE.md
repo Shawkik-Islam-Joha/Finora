@@ -4,6 +4,16 @@ Finora starts with one Android application module and a small Compose UI layer. 
 
 M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. M2.3 connects the Accounts tab to `AccountsViewModel` and a Room-backed `AccountRepository`. M2.4 connects More → Categories to a Room-backed `CategoryRepository`. M2.5 adds a Room-backed `TransactionRepository` for ledger operations. Preferences DataStore holds dashboard settings.
 
+## Wealth architecture
+
+M4 adds [financial contracts and migration rules](M4-ARCHITECTURE.md). The current [Room schema 7](../app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/7.json) retains the original ledger and adds 21 wealth tables. The debt, investment, metal, goal and wealth repositories share the same database transactions for reservations and ledger transfers.
+
+### Upgrade and reconciliation
+
+Version code 4 keeps the package and uses the complete Room migration chain from 1 through 7. All seven snapshots stay checked in. The [upgrade probes](M4-QA.md) compare stored ledger fields and historical preferences on disposable emulators. Existing accounts remain independent of new contracts. Recorded cash belongs to the ledger, including archived balances. Reservations and deposit principal describe balances already present there.
+
+Insights adds outstanding receivables and attributable holding values to total funds, then subtracts outstanding principal owed. Missing valuations suppress total assets and net worth. Future interest, forecasts and unposted installments never enter current wealth. One read transaction captures the ledger and dated portfolio inputs. Historical replay then applies each eligible posting once and evaluates valuations at each cutoff on a background dispatcher. See [profiling notes](M4-PERFORMANCE.md).
+
 ## Local database
 
 `FinoraApplication` owns a lazy, process-wide `FinoraDatabase`. Room opens the app-private `finora.db` on first use. An empty install starts with no accounts or transactions. Categories are initialized on first use of the category repository. The Accounts screen reads balances and writes account metadata. The transaction repository is available through `FinoraApplication.transactions`. Home and Activity share a transaction entry form and a live read model.
@@ -100,11 +110,11 @@ Both active and archived cards open details. Edit and status changes have explic
 
 ## Smart Home dashboard
 
-Home derives all cards from one committed finance overview. The selected period applies to cash flow, category spending and the daily chart. Balances, active account previews and the newest 3, 5 or 10 transactions span the full ledger. Opening balances and transfers never count as income or spending. Account previews open details. The quick actions preselect the posting type, with a general Add transaction button available when the shortcuts are hidden.
+Home derives the original cards from one committed finance overview. The optional wealth cards share a current snapshot from RoomWealthRepository. The selected period applies to cash flow, category spending and the daily chart. Balances, active account previews and the newest 3, 5 or 10 transactions span the full ledger. Opening balances and transfers never count as income or spending. Account previews open details. The quick actions preselect the posting type, with a general Add transaction button available when the shortcuts are hidden.
 
 Dates use the device time zone. Partial months compare through the same day of the previous month, capped at its end. Completed months compare in full. Year to date compares through the same date last year. All time has no previous period. Cash flow ratio is net cash flow divided by income, reported to one decimal place or shown as unavailable for zero income. The top five expense categories include uncategorized entries, and the rest are combined. The chart shows up to seven days ending on the last date in scope. Tap a bar for its exact value.
 
-Preferences DataStore holds only layout, default period, recent count and Home amount visibility. The current period selection is temporary. Resetting the layout preserves the visibility choice. Home waits for settings before rendering amounts. Hidden mode masks balances, account previews and recent amounts, omits transaction descriptions and suppresses financial charts. This is scoped to Home. Opening details or another tab still shows the underlying records.
+The dashboard DataStore holds layout, default period, recent count and shared Home and Insights amount visibility. Savings profiles and the monthly target use a separate store. The current period selection is temporary. Resetting the layout preserves the visibility choice. Home waits for settings before rendering amounts. Hidden mode masks balances, account previews and recent amounts, omits transaction descriptions and suppresses financial charts. Insights also stops collecting wealth data while masked. Other tabs and detail screens still show the underlying records.
 
 ### Transaction entry and projected balances (M3.6)
 

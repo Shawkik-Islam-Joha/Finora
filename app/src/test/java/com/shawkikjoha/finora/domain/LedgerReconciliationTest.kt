@@ -13,6 +13,7 @@ class LedgerReconciliationTest {
         }
         val balances = accounts.map { it.opening.poisha }.toMutableList()
         val opening = balances.sum()
+        var principal = 0L
         var credits = 0L
         var debits = 0L
         val entries = List(20_000) { index ->
@@ -21,6 +22,11 @@ class LedgerReconciliationTest {
             val amount = random.nextLong(1, 100_001)
             val kind = TransactionKind.entries.random(random)
             when (kind) {
+                TransactionKind.METAL_SALE, TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN -> {
+                    val delta = if (kind == TransactionKind.METAL_SALE || kind == TransactionKind.ASSET_SALE || kind == TransactionKind.LOAN_IN) amount else -amount
+                    balances[source] += delta
+                    principal += delta
+                }
                 TransactionKind.INCOME -> {
                     balances[source] += amount
                     credits += amount
@@ -42,7 +48,7 @@ class LedgerReconciliationTest {
         val result = LedgerSnapshot(accounts, emptyList(), entries).summary()
         assertEquals(Bdt(credits), result.income)
         assertEquals(Bdt(debits), result.expenses)
-        assertEquals(Bdt(opening + credits - debits), result.total)
+        assertEquals(Bdt(opening + credits - debits + principal), result.total)
         assertEquals(result.total, result.available + result.savings + result.archived)
         assertEquals(Bdt(balances[1]), result.archived)
         assertEquals(Bdt(balances[3] + balances[4]), result.savings)

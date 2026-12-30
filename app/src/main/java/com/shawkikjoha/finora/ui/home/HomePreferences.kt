@@ -31,7 +31,7 @@ internal object HomePreferences {
         val choice = Period.entries.find { it.name == p[period] && (it != Period.CUSTOM || custom != null) }
         return HomeSettings(
             order = (saved + HomeSection.entries).distinct(),
-            disabled = p[disabled].orEmpty().mapNotNull { sections[it] }.toSet(),
+            disabled = p[disabled].orEmpty().mapNotNull { sections[it] }.toSet() + (optionalSections - saved.toSet()),
             recent = p[recent]?.takeIf { it in listOf(3, 5, 10) } ?: 5,
             default = Selection(choice ?: Period.MONTH, if (choice == Period.CUSTOM) custom else null),
             masked = p[masked] ?: false,

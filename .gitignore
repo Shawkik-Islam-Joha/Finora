@@ -1,38 +1,144 @@
+# ==========================================
+# Finora — Android / Kotlin / Jetpack Compose
+# ==========================================
+
+# Android Studio / IntelliJ IDEA
+.idea/
 *.iml
-.gradle
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+*.ipr
+*.iws
+.navigation/
+captures/
+
+# Gradle
+.gradle/
+**/build/
+.gradle-cache/
 local.properties
+
+# Kotlin
+.kotlin/
+.kotlin_module
+*.kotlin_module
+
+# Android native builds
+.externalNativeBuild/
+.cxx/
+obj/
+.externalNativeBuildCache/
+
+# Generated Android packages
+*.apk
+*.aab
+*.ap_
+*.apks
+*.dex
+*.class
+
+# Profiling and debugging
+*.hprof
+*.trace
+*.log
+*.heapdump
+*.prof
+*.profraw
+
+# Test and coverage reports
+coverage/
+**/reports/
+*.exec
+*.ec
 
 # Signing keys and credentials
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.pem
 key.properties
+keystore.properties
+signing.properties
+secrets.properties
+credentials.properties
+
+# Environment variables
 .env
+.env.*
+!.env.example
+
+# Local databases
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
 
 # Personal financial data
 *.xlsx
 *.xls
 *.xlsm
 *.csv
-*.sqlite-wal
-*.sqlite-shm
-*.sqlite3-wal
-*.sqlite3-shm
-*.db
-*.db-wal
-*.db-shm
-*.db-journal
-*.sqlite
-*.sqlite3
+*.ofx
+*.qif
+*.qfx
 /private-data/
 /backups/
+/exports/
+/imports/
+*.finora
+*.finora-backup
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+*.orig
+*.rej
+
+# Windows
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux
+.directory
+.Trash-*
+
+# Other editors
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# ==========================================
+# Keep essential project files tracked
+# ==========================================
+
+# Gradle wrapper
+!gradlew
+!gradlew.bat
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+# Room database schema history
+!app/schemas/
+!app/schemas/**/*.json
+
+# GitHub Actions
+!.github/
+!.github/workflows/
+!.github/scripts/

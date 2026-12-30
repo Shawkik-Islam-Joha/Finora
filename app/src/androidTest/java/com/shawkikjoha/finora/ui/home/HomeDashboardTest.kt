@@ -1,5 +1,11 @@
 package com.shawkikjoha.finora.ui.home
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.room.withTransaction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -8,6 +14,7 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.data.repository.RoomAccountRepository
+import com.shawkikjoha.finora.data.repository.RoomWealthRepository
 import com.shawkikjoha.finora.data.repository.RoomCategoryRepository
 import com.shawkikjoha.finora.data.repository.RoomTransactionRepository
 import com.shawkikjoha.finora.domain.*
@@ -26,6 +33,48 @@ import org.junit.Rule
 import org.junit.Test
 
 class HomeDashboardTest {
+    @Test fun loadingFailureAndMaskDoNotShowPreviousWealth() {
+        val state = androidx.compose.runtime.mutableStateOf(DashboardState())
+        val hide = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent { FinoraTheme { WealthCard(HomeSection.WEALTH, state.value, hide.value) } }
+        compose.onNodeWithText("Loading…").assertIsDisplayed()
+        compose.runOnIdle { state.value = DashboardState(failed = true) }
+        compose.onNodeWithText("Unable to load. Open Insights to retry.").assertIsDisplayed()
+        compose.runOnIdle { hide.value = true }
+        compose.onNodeWithText("••••").assertIsDisplayed()
+        compose.onNodeWithText("Unable to load. Open Insights to retry.").assertDoesNotExist()
+        compose.onNodeWithTag("wealth-net").assertDoesNotExist()
+    }
+
+    @Test fun insightsJumpsToLastOfThousandGoalsInShortViewport() {
+        runBlocking {
+            db.withTransaction {
+                repeat(1000) { i ->
+                    val id = i.toString().padStart(4, '0')
+                    db.wealth().addGoal(com.shawkikjoha.finora.data.local.entity.GoalEntity(id, "Goal " + id, 100000))
+                }
+            }
+        }
+        compose.setContent {
+            FinoraTheme(darkTheme = true, dynamicColor = false) {
+                CompositionLocalProvider(LocalWealth provides wealth) {
+                    WealthDashboard(store, Modifier.width(360.dp).height(200.dp))
+                }
+            }
+        }
+        waitFor(hasTestTag("wealth-title"))
+        compose.waitUntil(15000) {
+            val config = compose.onNodeWithTag("wealth-list").fetchSemanticsNode().config
+            config[androidx.compose.ui.semantics.SemanticsProperties.IndexForKey]("goal:0999") >= 0
+        }
+        val elapsed = kotlin.system.measureTimeMillis {
+            compose.onNodeWithTag("wealth-list").performScrollToKey("goal:0999")
+            compose.onNodeWithTag("progress-0999").assertIsDisplayed()
+        }
+        compose.onNodeWithTag("progress-0000").assertDoesNotExist()
+        com.shawkikjoha.finora.profileLog("list", "1000 goals jump and assertion ms=" + elapsed)
+    }
+
     @get:Rule val compose = createComposeRule()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val file = File(context.cacheDir, UUID.randomUUID().toString() + ".preferences_pb")
@@ -33,6 +82,7 @@ class HomeDashboardTest {
     private fun newStore() = PreferenceDataStoreFactory.create(scope = CoroutineScope(job + Dispatchers.IO)) { file }
     private val store = newStore()
     private val db = Room.inMemoryDatabaseBuilder(context, FinoraDatabase::class.java).build()
+    private val wealth = RoomWealthRepository(db)
     private val accounts = RoomAccountRepository(db)
     private val transactions = RoomTransactionRepository(db)
     private val categories = RoomCategoryRepository(db)
@@ -65,8 +115,28 @@ class HomeDashboardTest {
             transactions.create(LedgerEntry("past", cash.id, TransactionKind.INCOME, Bdt(3000), prior))
             transactions.create(LedgerEntry("current", cash.id, TransactionKind.EXPENSE, Bdt(1250), time), "Tea with friends")
         }
-        compose.setContent { FinoraTheme { FinoraApp(accounts, categories, transactions, store) } }
+        compose.setContent { FinoraTheme { FinoraApp(accounts, categories, transactions, store, wealth) } }
         waitFor(hasTestTag("home-total") and hasText("৳117.50"))
+    }
+
+    @Test fun optionalWealthAndInsightsShareBalancesAndPrivacy() {
+        runBlocking {
+            HomePreferences.save(store, HomeSettings(
+                order = listOf(HomeSection.WEALTH) + HomeSection.entries.filterNot { it == HomeSection.WEALTH },
+                disabled = optionalSections - HomeSection.WEALTH))
+        }
+        render()
+        scroll("home-WEALTH")
+        waitFor(hasTestTag("wealth-net") and hasText("৳117.50"))
+        tap("nav-insights")
+        waitFor(hasTestTag("wealth-title"))
+        waitFor(hasTestTag("wealth-net") and hasText("৳117.50"))
+        tap("wealth-visibility")
+        waitFor(hasText("Amounts are hidden on Home and Insights."))
+        compose.onNodeWithTag("wealth-net").assertDoesNotExist()
+        tap("nav-home")
+        waitFor(hasTestTag("home-total") and hasText("••••"))
+        compose.onNodeWithText("৳117.50").assertDoesNotExist()
     }
 
     @Test fun changingPeriodLeavesBalancesAndRecentHistoryIntact() {
@@ -132,7 +202,7 @@ class HomeDashboardTest {
         assertEquals(3, saved.recent)
         assertEquals(Period.ALL, saved.default.period)
         assertEquals(HomeSection.FLOW, saved.order.first())
-        assertEquals(setOf(HomeSection.QUICK), saved.disabled)
+        assertEquals(optionalSections + HomeSection.QUICK, saved.disabled)
         waitFor(hasTestTag("home-net") and hasText("৳17.50"))
         tap("add-tx")
         compose.onNodeWithTag("tx-amount").assertExists()

@@ -8,6 +8,10 @@ internal data class Projection(val changes: List<BalanceChange> = emptyList(), v
 
 // Use one committed snapshot for both columns. Rebuild only when the observed ledger changes.
 internal class PreviewLedger(data: FinanceOverview) {
+    private val reserved = data.reservations.groupBy { it.accountId }.mapValues { (_, rows) ->
+        rows.sumOf { it.amount.poisha.toBigInteger() }
+    }
+    private val locked = data.lockedPrincipal
     private val posted = data.history.associateBy { it.entry.id }
     private val ledger = LedgerSnapshot(
         data.accounts.rows.map { row ->
@@ -26,6 +30,10 @@ internal class PreviewLedger(data: FinanceOverview) {
             val entry = draft.entry(now, old?.occurredAtMillis)
             val result = if (old == null) ledger.previewNew(entry, now.zone) else ledger.previewEdit(entry, now.zone)
             val ids = listOfNotNull(entry.accountId, entry.destinationAccountId, old?.accountId, old?.destinationAccountId)
+            for (id in ids) {
+                val held = reserved[id] ?: locked[id]?.poisha?.toBigInteger() ?: continue
+                if (result.balances.getValue(id).poisha.toBigInteger() < held) throw LedgerViolation(LedgerError.RESERVED)
+            }
             Projection(ids.distinct().map { BalanceChange(accounts.getValue(it), result.balances.getValue(it)) })
         } catch (failure: LedgerViolation) {
             Projection(error = failure.reason)

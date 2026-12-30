@@ -2,19 +2,19 @@
 
 **Target v0.4.0 (version code 4)** · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md)
 
-**Status — Planned.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
+**Status — M4.1 through M4.9 implemented on the development branch. M4.10 is in device QA. The automated upgrade checks passed. Device exceptions and release approval remain open. See draft PR #4 for CI results.** This is the working scope for Milestone 4. Update the checklist as each segment passes review and CI. Savings goals and DPS management are the flagship features. Lending, borrowing and loans feed the net worth calculation.
 
 ## Progress
 
-- [ ] [M4.1 — Financial engine and database](#m41)
-- [ ] [M4.2 — Savings management](#m42)
-- [ ] [M4.3 — Financial goals](#m43)
-- [ ] [M4.4 — DPS and fixed deposits](#m44)
-- [ ] [M4.5 — Gold and precious metals](#m45)
-- [ ] [M4.6 — Other assets and investments](#m46)
-- [ ] [M4.7 — Debt, loans and personal lending](#m47)
-- [ ] [M4.8 — Net worth and wealth dashboard](#m48)
-- [ ] [M4.9 — Interface, accessibility and performance](#m49)
+- [x] [M4.1 — Financial engine and database](#m41)
+- [x] [M4.2 — Savings management](#m42)
+- [x] [M4.3 — Financial goals](#m43)
+- [x] [M4.4 — DPS and fixed deposits](#m44)
+- [x] [M4.5 — Gold and precious metals](#m45)
+- [x] [M4.6 — Other assets and investments](#m46)
+- [x] [M4.7 — Debt, loans and personal lending](#m47)
+- [x] [M4.8 — Net worth and wealth dashboard](#m48)
+- [x] [M4.9 — Interface, accessibility and performance](#m49)
 - [ ] [M4.10 — Upgrade testing, device QA and release](#m410)
 
 ## Accounting rules
@@ -37,6 +37,8 @@ Opening holdings and outstanding debts entered for earlier dates must not invent
 
 <a id="m41"></a>
 ## M4.1 — Financial engine and database
+
+See [financial contracts and migration rules](M4-ARCHITECTURE.md).
 
 - Extend Room for goals and allocations, deposit plans and installments, holdings and valuations, counterparties, loans and repayments. Index history and due-date lookups.
 - Design explicit links to existing accounts and transactions. Document posting types, currency precision, rounding, date handling, overflow behavior and deletion rules before implementation.
@@ -81,18 +83,26 @@ Record principal, start and maturity dates, rate, payout frequency, compounding 
 <a id="m45"></a>
 ## M4.5 — Gold and precious metals
 
+See [metal accounting and corrections](M4-ARCHITECTURE.md#m45-gold-and-precious-metals). Open **More → Gold and precious metals**.
+
 - Track jewelry, bars, coins, silver and other metals. Store gross, stone and net weights, purity, acquisition date, purchase cost, making charges, additional costs and notes.
 - Support 24K, 22K, 21K, 18K, 14K and custom purity. Validate conversions for bhori, ana, rati, point, gram, kilogram and troy ounce against documented definitions.
 - Support opening holdings, gifts, purchases, partial and full sales, loss and damage. Maintain dated manual prices by metal, purity and unit. Flag stale or missing prices and show optional resale deductions.
 
 **Pass when** two bhori at a matching purity rate of ৳150,000 per bhori show ৳300,000 before deductions. Do not apply purity twice. Reject overselling and preserve the remaining cost basis after partial sales.
 
+[Android CI #56](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52519451135) passed on `e3a2d6d` with 77 JVM tests, 86 connected tests each on API 26, 30 and 35, both previous release upgrades, schema checks, debug and optimized builds, lint and both startup themes. The Compose test enters two bhori in Bangla digits and verifies ৳300,000. Physical device and large-font review remains pending.
+
 <a id="m46"></a>
 ## M4.6 — Other assets and investments
+
+See [investment accounting and corrections](M4-ARCHITECTURE.md#m46-other-assets-and-investments). Open **More → Assets and investments**.
 
 Track property, vehicles, electronics, business assets, collectibles, shares, mutual funds, bonds and custom assets. Record ownership share, quantity, acquisition method, cost, fees and valuation history. Support manual values, unit prices, straight-line or declining-balance depreciation, dividends, average acquisition cost and partial disposal.
 
 **Pass when** ownership share applies once, a sale removes only the sold quantity, and realized returns reconcile separately from unrealized changes. Keep advanced portfolio analytics and live feeds outside this release.
+
+[Android CI #59](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52524854176) passed on `b736f7c` with 81 JVM tests and 89 connected tests on each of API 26, 30 and 35. Coverage includes a populated schema 5 upgrade, both prior releases, Bangla ownership input, partial sales, dividend income, reservation rollback, debug and optimized builds, lint, schema checks and startup in both themes. Physical device and large-font review remains pending.
 
 <a id="m47"></a>
 ## M4.7 — Debt, loans and personal lending
@@ -123,6 +133,8 @@ Track property, vehicles, electronics, business assets, collectibles, shares, mu
 
 <a id="m48"></a>
 ## M4.8 — Net worth and wealth dashboard
+
+Open Insights for the current estimate, five previous month ends and a past-date picker. Use Home → Customize to enable the five optional cards. The visibility control applies to both tabs. Metal quotes older than 30 days carry a warning. See [the architecture notes](M4-ARCHITECTURE.md) for date and valuation rules.
 
 **Net worth = total funds + attributable non-cash asset values + outstanding receivables − outstanding liabilities.**
 
@@ -155,6 +167,8 @@ Show liquid and locked funds, allocation, historical wealth, gains and losses, s
 <a id="m49"></a>
 ## M4.9 — Interface, accessibility and performance
 
+[Measurements, test methods and device exceptions](M4-PERFORMANCE.md)
+
 Use compact cards, consistent floating actions, readable charts, continuous progress bars and accessible date and duration controls. Cover empty, loading, error and stale-data states. Test Bangla and Latin input, TalkBack, maximum scaling, landscape, keyboard focus, both themes and privacy masking. Retest the intermittent API 37.2 duplicate-save crash documented in v0.3.0.
 
 Run calculations off the main thread. Profile queries, lazy lists and cache invalidation. Record build, device, dataset and measurement method.
@@ -171,12 +185,15 @@ Run calculations off the main thread. Profile queries, lazy lists and cache inva
 <a id="m410"></a>
 ## M4.10 — Upgrade testing, device QA and release
 
-- [ ] Reconcile mixed portfolios independently. Test exact arithmetic, interest, unit conversions, rounding, partial sales, negative net worth and loan schedules.
-- [ ] Exercise concurrent submissions, interrupted writes, process recreation, linked-record edits, archive and restore, stale references and overflow rollback.
-- [ ] Test fresh installation and in-place upgrades from v0.2.0 and v0.3.0 with matching keys. Compare every stored record and applicable preference before and after. Preserve prior schema snapshots.
-- [ ] Update the v0.3.0-specific CI upgrade probe and release conditions. Run JVM tests, lint, debug and optimized builds, API 26/30/35 checks and offline launches in both themes.
+[Candidate evidence, device instructions and reference balances](M4-QA.md)
+
+- [x] Reconcile mixed portfolios independently. Test exact arithmetic, interest, unit conversions, rounding, partial sales, negative net worth and loan schedules.
+- [x] Exercise concurrent submissions, interrupted writes, process recreation, linked-record edits, archive and restore, stale references and overflow rollback.
+- [x] Test fresh installation and in-place upgrades from v0.2.0 and v0.3.0 with matching keys. Compare every stored record and applicable preference before and after. Preserve prior schema snapshots.
+- [x] Update the v0.3.0-specific CI upgrade probe and release conditions. Run JVM tests, lint, debug and optimized builds, API 26/30/35 checks and offline launches in both themes.
 - [ ] Record Pixel 8 emulator and Samsung M14 results. Document unresolved issues and obtain release approval.
-- [ ] Update README, changelog, architecture, roadmap and QA notes. Merge, verify main, tag the verified commit, publish release notes and clean up the merged feature branch.
+- [x] Update README, changelog, architecture, roadmap and QA notes.
+- [ ] Merge, verify main, tag the verified commit, publish release notes and clean up the merged feature branch.
 
 ## Development workflow
 

@@ -16,7 +16,7 @@ jobs:
       matrix:
         api: [26, 30, 35]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
         with:
@@ -42,21 +42,31 @@ jobs:
         run: bash gradlew --no-daemon :app:assembleRelease :app:lintRelease
       - name: Verify checked-in Room schemas
         run: |
-          test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/1.json
+          test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/7.json
+          git ls-files --error-unmatch app/schemas/*/1.json app/schemas/*/2.json app/schemas/*/3.json app/schemas/*/4.json app/schemas/*/5.json app/schemas/*/6.json app/schemas/*/7.json
           git add --intent-to-add -- app/schemas
           git diff --exit-code -- app/schemas
-      - name: Check out the exact v0.2.0 release
+      - name: Check out v0.2.0
         uses: actions/checkout@v5
         with:
           ref: b3c24196825acc0779d343a80c9346f962a13ec7
-          path: .baseline
+          path: .baseline2
           persist-credentials: false
-      - name: Build prior app and upgrade probe
+      - name: Check out v0.3.0
+        uses: actions/checkout@v5
+        with:
+          ref: 18e25290fce810fe8cf5ba0c926bca303e5b3556
+          path: .baseline3
+          persist-credentials: false
+      - name: Build both prior apps and upgrade probes
         run: |
-          cmp .baseline/app/schemas/*/1.json app/schemas/*/1.json
-          cp .github/scripts/UpgradeProbe.kt .baseline/app/src/androidTest/java/com/shawkikjoha/finora/
-          cd .baseline
-          bash gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          for dir in .baseline2 .baseline3; do
+            cmp "$dir"/app/schemas/*/1.json app/schemas/*/1.json
+            target="$dir/app/src/androidTest/java/com/shawkikjoha/finora"
+            cp .github/scripts/UpgradeProbe.kt "$target/"
+            if [[ "$dir" == .baseline3 ]]; then cp .github/scripts/PreferencesProbe.kt "$target/"; fi
+            (cd "$dir" && bash gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest)
+          done
       - name: Enable hardware acceleration for this runner
         run: |
           if [ ! -w /dev/kvm ]; then
@@ -103,36 +113,3 @@ jobs:
           if not connected or ("${{ matrix.api }}" == "30" and not unit):
               raise SystemExit("Missing test results")
           PY
-
-  publish-v030:
-    needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'b3c24196825acc0779d343a80c9346f962a13ec7'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: read
-    steps:
-      - name: Publish the verified PR 3 merge
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          test "$(gh api "repos/$GH_REPO/pulls/3" --jq .merge_commit_sha)" = "$GITHUB_SHA"
-          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
-          ## Smart dashboard and transaction management
-
-          - Customize Home, compare periods, inspect category spending and hide dashboard amounts.
-          - Preview balances before saving, including both sides of transfers. Enter Bangla or Latin digits.
-          - Search, filter and sort Activity. Edit, duplicate, delete and undo deletions. Explore account and category histories.
-          - Scroll past compact floating Add buttons and read continuous spending bars.
-
-          **Upgrade from v0.2.0** with the same application ID and signing key. Room remains at schema 1. Never clear storage or uninstall to resolve a signature conflict. Manual backups are pending. Use sample data only.
-
-          **Known issue** — One API 37.2 emulator crash occurred after saving a duplicate. The entry persisted once. If the app restarts, check Activity before retrying. Physical-device verification of this version is incomplete.
-
-          Source release for Android 8 and later. Build with Android Studio. No production-signed APK is included.
-          NOTES
-          gh release create v0.3.0 --target "$GITHUB_SHA" --title "Finora v0.3.0 — Smart Dashboard & Transaction Management" --notes-file "$RUNNER_TEMP/notes.md"
-          gh release view v0.3.0 --json url,isDraft,tagName,targetCommitish

@@ -13,6 +13,8 @@ import com.shawkikjoha.finora.domain.Bdt
 import com.shawkikjoha.finora.domain.LedgerAccount
 import com.shawkikjoha.finora.domain.LedgerCategory
 import com.shawkikjoha.finora.domain.LedgerEntry
+import com.shawkikjoha.finora.domain.AccountType
+import com.shawkikjoha.finora.domain.LedgerViolation
 import com.shawkikjoha.finora.domain.LedgerSnapshot
 import java.time.Clock
 import java.time.Instant
@@ -55,6 +57,7 @@ class RoomAccountRepository(
             if (original == null) {
                 dao.insert(candidate.toEntity())
             } else {
+                if (db.deposits().active(candidate.id) && (original.type != candidate.type || original.openedOn != candidate.openedOn || original.opening != candidate.opening)) throw AccountException(AccountIssue.RESERVED)
                 if (original.openedOn != candidate.openedOn) {
                     val first = dao.firstPostingMillis(candidate.id)
                     if (first != null && candidate.openedOn > Instant.ofEpochMilli(first)
@@ -63,7 +66,7 @@ class RoomAccountRepository(
                 }
                 dao.update(candidate.toEntity())
             }
-            verifyTotals()
+            verifyTotals(candidate.id)
         }
     }
 
@@ -71,14 +74,23 @@ class RoomAccountRepository(
         db.withTransaction {
             if (dao.find(original.id)?.toModel() != original) throw AccountException(AccountIssue.CHANGED)
             dao.setArchived(original.id, archived)
-            verifyTotals()
+            verifyTotals(original.id)
         }
     }
 
     // Roll back the write if the new account or any aggregate would overflow.
-    private suspend fun verifyTotals() {
+    private suspend fun verifyTotals(id: String) {
         try {
-            overview()
+            val row = overview().rows.first { it.account.id == id }
+            val reserved = RoomWealthRepository(db).reserved(id)
+            if (reserved > Bdt.ZERO && (row.account.archived || row.account.type != AccountType.SAVINGS ||
+                    row.balance < reserved)) throw AccountException(AccountIssue.RESERVED)
+            db.checkPrincipal(id, row.balance)
+            if (db.deposits().active(id) && row.account.archived) {
+                throw AccountException(AccountIssue.RESERVED)
+            }
+        } catch (_: LedgerViolation) {
+            throw AccountException(AccountIssue.RESERVED)
         } catch (_: ArithmeticException) {
             throw AccountException(AccountIssue.OVERFLOW)
         }

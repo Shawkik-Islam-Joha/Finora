@@ -25,6 +25,14 @@ class DashboardTest {
     private fun report(vararg rows: PostedTransaction, selection: Selection = Selection(), date: LocalDate = today) =
         DashboardReport(FinanceOverview(accounts, emptyList(), rows.toList()), selection, date, zone)
 
+    @Test fun metalPrincipalDoesNotChangeCashFlowOrSpending() {
+        val result = report(post(today, 400, TransactionKind.METAL_BUY), post(today, 500, TransactionKind.METAL_SALE))
+        assertEquals(zero, result.flow.income)
+        assertEquals(zero, result.flow.expenses)
+        assertTrue(result.spending.isEmpty())
+        assertEquals(zero, result.daily[today])
+    }
+
     @Test fun periodsUseLocalBoundariesAndComparableDates() {
         val first = today.withDayOfMonth(1)
         val result = report(post(first, 1234), post(first, 99, offset = -1), post(today.minusMonths(1), 75),

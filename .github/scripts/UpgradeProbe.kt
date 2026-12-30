@@ -40,6 +40,33 @@ class UpgradeProbe {
         val installed = app.packageManager.getPackageInfo(app.packageName, 0)
         assertEquals(code, installed.versionCode)
         assertEquals("0.$code.0", installed.versionName)
+        assertEquals(if (code == 4) 7 else 1, app.database.openHelper.readableDatabase.version)
+    }
+
+    // Keep storage-level checks independent of repository mapping and data class equality.
+    private val raw = File(app.filesDir, "ci-upgrade-raw.txt")
+
+    private fun stored(): String = buildString {
+        val db = app.database.openHelper.readableDatabase
+        db.query("PRAGMA integrity_check").use { check(it.moveToFirst() && it.getString(0) == "ok") }
+        db.query("PRAGMA foreign_key_check").use { check(!it.moveToFirst()) }
+        for (table in listOf("accounts", "categories", "transactions")) {
+            db.query("SELECT * FROM $table ORDER BY id").use { cursor ->
+                appendLine(cursor.columnNames.joinToString("|"))
+                while (cursor.moveToNext()) {
+                    for (i in 0 until cursor.columnCount) {
+                        val value = if (cursor.isNull(i)) "" else cursor.getString(i)
+                        append(cursor.getType(i)).append(':').append(value.length).append(':').append(value)
+                    }
+                    appendLine()
+                }
+            }
+        }
+        if (db.version == 7) {
+            for (table in listOf("goals", "deposit_plans", "holdings", "loans", "wealth_events")) {
+                db.query("SELECT 1 FROM $table LIMIT 1").use { check(!it.moveToFirst()) }
+            }
+        }
     }
 
     private suspend fun verify(extra: Long = 0): String {
@@ -66,7 +93,7 @@ class UpgradeProbe {
     }
 
     @Test fun seed() = runBlocking {
-        version(2)
+        version(requireNotNull(InstrumentationRegistry.getArguments().getString("baseline")).toInt())
         check(app.accounts.observe().first().rows.isEmpty())
         for (account in accounts) app.accounts.save(account)
         app.categories.save(tea)
@@ -74,18 +101,22 @@ class UpgradeProbe {
         app.categories.setArchived(tea, true)
         app.accounts.setArchived(accounts.last(), true)
         snapshot.writeText(verify())
+        raw.writeText(stored())
     }
 
     @Test fun upgrade() = runBlocking {
-        version(3)
+        version(4)
+        assertEquals(raw.readText(), stored())
         assertEquals(snapshot.readText(), verify())
         val original = requireNotNull(app.transactions.find("4"))
         app.transactions.update(original, original.entry.copy(amount = Bdt(50026)), null)
         snapshot.writeText(verify(1))
+        raw.writeText(stored())
     }
 
     @Test fun reopen() = runBlocking {
-        version(3)
+        version(4)
+        assertEquals(raw.readText(), stored())
         assertEquals(snapshot.readText(), verify(1))
     }
 }

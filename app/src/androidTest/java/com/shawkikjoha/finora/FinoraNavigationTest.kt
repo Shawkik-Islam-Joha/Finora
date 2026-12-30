@@ -77,7 +77,7 @@ class FinoraNavigationTest {
         }
         compose.onNodeWithText("Add account").assertIsDisplayed()
         compose.onNodeWithTag("nav-insights").performClick()
-        compose.onNodeWithText("No insights yet").assertIsDisplayed()
+        compose.onNodeWithTag("wealth-title").assertIsDisplayed()
         compose.onNodeWithTag("nav-more").performClick()
         compose.onNodeWithText("Finora features").assertIsDisplayed()
         compose.onNodeWithText("Categories").performClick()
