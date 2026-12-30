@@ -12,7 +12,6 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.withLock
-import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.io.outputstream.ZipOutputStream
 import net.lingala.zip4j.model.ZipParameters
 import net.lingala.zip4j.model.enums.AesKeyStrength
@@ -78,21 +77,6 @@ private class Archive(private val zip: ZipOutputStream, private val job: Job) {
     }
 }
 
-// Only verify our own freshly generated file against trusted, in-memory fingerprints.
-// A user-supplied archive needs independent validation before restore.
-private fun verify(file: File, password: CharArray, expected: Map<String, Fingerprint>, job: Job) {
-    ZipFile(file, password).use { zip ->
-        val headers = zip.fileHeaders
-        check(headers.map { it.fileName } == expected.keys.toList())
-        for (header in headers) {
-            check(header.isEncrypted && header.encryptionMethod == EncryptionMethod.AES &&
-                header.aesExtraDataRecord.aesKeyStrength == AesKeyStrength.KEY_STRENGTH_256)
-            val hash = expected.getValue(header.fileName)
-            zip.getInputStream(header).use { check(it.measure(job, hash.bytes) == hash) }
-        }
-    }
-}
-
 internal interface BackupDestination {
     fun read(): InputStream
     fun write(): OutputStream
@@ -146,7 +130,9 @@ internal suspend fun createBackup(
                 archive.entries
             }
         }
-        verify(file, password, expected, job)
+        // Use the same envelope limits and authentication as restore, and also compare
+        // the manifest itself against the bytes we wrote before copying to the provider.
+        readArchive(file, password, job, expected) { _, _ -> Unit }
         job.ensureActive()
         // ACTION_CREATE_DOCUMENT normally returns a fresh file. Refuse a populated URI.
         destination.read().use { check(it.read() == -1) }

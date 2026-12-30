@@ -95,6 +95,15 @@ class FinoraNavigationTest {
         compose.onNodeWithText("Your finances").assertIsDisplayed()
     }
 
+    @Test fun restoreCanBeCancelledBeforeFileSelection() {
+        compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("restore").performScrollTo().performClick()
+        compose.onNodeWithText("Choose backup").assertIsDisplayed()
+        compose.onNodeWithTag("restore-confirm").assertDoesNotExist()
+        compose.onNodeWithText("Cancel").performScrollTo().performClick()
+        compose.onNodeWithTag("restore").assertIsDisplayed()
+    }
+
     @Test fun backupRequiresMatchingPassphrases() {
         compose.onNodeWithTag("nav-more").performClick()
         compose.onNodeWithTag("backup").performScrollTo().performClick()

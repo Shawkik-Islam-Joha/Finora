@@ -95,7 +95,10 @@ private fun RandomAccessFile.directory(): Long {
     return offset
 }
 
-internal suspend fun <T> readArchive(file: File, secret: CharArray, job: Job, consume: suspend (ZipFile, Metadata) -> T): T {
+internal suspend fun <T> readArchive(
+    file: File, secret: CharArray, job: Job, expected: Map<String, Fingerprint>? = null,
+    consume: suspend (ZipFile, Metadata) -> T,
+): T {
     require(file.length() in 1L..64 * MB)
     RandomAccessFile(file, "r").use { raw ->
         val central = raw.directory()
@@ -132,6 +135,7 @@ internal suspend fun <T> readArchive(file: File, secret: CharArray, job: Job, co
                 require(total <= 128 * MB)
                 val hash = zip.getInputStream(h).use { it.measure(job, h.uncompressedSize) }
                 require(hash.bytes == h.uncompressedSize)
+                if (expected != null) require(expected.getValue(h.fileName) == hash)
                 if (h.fileName != "manifest.json") hashes[h.fileName] = hash
             }
             require(next == central)

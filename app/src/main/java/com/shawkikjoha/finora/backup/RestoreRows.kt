@@ -50,11 +50,11 @@ private data class Column(val index: Int, val integer: Boolean, val required: Bo
 private fun JsonReader.rows(sql: SupportSQLiteDatabase, table: String, expected: Long, job: Job) {
     require(table in portableTables)
     val columns = linkedMapOf<String, Column>()
-    sql.query("PRAGMA table_info(\u0060$table\u0060)").use { c ->
+    sql.query("PRAGMA table_info([$table])").use { c ->
         while (c.moveToNext()) columns[c.getString(1)] = Column(c.getInt(0) + 1, c.getString(2) == "INTEGER", c.getInt(3) == 1)
     }
     val args = columns.keys.joinToString(",") { "?" }
-    sql.compileStatement("INSERT INTO \u0060$table\u0060 VALUES ($args)").use { insert ->
+    sql.compileStatement("INSERT INTO [$table] VALUES ($args)").use { insert ->
         beginArray()
         var count = 0L
         while (hasNext()) {

@@ -26,7 +26,7 @@ class RestoreTest {
     }
 
     @Test fun overExisting() = runBlocking {
-        if (InstrumentationRegistry.getArguments().getString("baseline") != "5") return@runBlocking
+        org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("baseline") == "5")
         val before = rows(app.database)
         val stores = mapOf("dashboard" to app.homeStore.data.first(), "savings" to app.savingsStore.data.first())
         check(fixture.createNewFile())
@@ -45,7 +45,7 @@ class RestoreTest {
     }
 
     @Test fun cleanInstall() = runBlocking {
-        if (InstrumentationRegistry.getArguments().getString("baseline") != "5") return@runBlocking
+        org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("baseline") == "5")
         check(app.index.read() == null && app.accounts.observe().first().rows.isEmpty())
         val preview = stageRestore(app, secret.toCharArray()) { fixture.inputStream() }
         preview.replace(app)
