@@ -218,7 +218,7 @@ internal fun DepositForm(
             }
         },
         confirmButton = {
-            TextButton(enabled = valid && !busy, modifier = Modifier.testTag("deposit-save"), onClick = {
+            com.shawkikjoha.finora.ui.components.FormConfirmation(reverse, textOnly = true, enabled = valid && !busy, modifier = Modifier.testTag("deposit-save"), onClick = {
                 val op = when (mode) {
                     "Interest" -> DepositOperation.INTEREST
                     "Settlement" -> DepositOperation.SETTLE

@@ -201,7 +201,7 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
 private fun AccountBalance.display() = account.name + " · " + balance.format()
 
 @Composable
-private fun Selection(label: Int, value: String?, tag: String, enabled: Boolean, choose: () -> Unit) {
+internal fun Selection(label: Int, value: String?, tag: String, enabled: Boolean, choose: () -> Unit) {
     OutlinedCard(onClick = choose, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag(tag)) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -215,7 +215,7 @@ private fun Selection(label: Int, value: String?, tag: String, enabled: Boolean,
 }
 
 @Composable
-private fun Choices(label: Int, items: List<Pair<String, String>>, close: () -> Unit, choose: (String) -> Unit) {
+internal fun Choices(label: Int, items: List<Pair<String, String>>, close: () -> Unit, choose: (String) -> Unit) {
     AlertDialog(
         onDismissRequest = close, title = { Text(stringResource(label)) },
         text = {

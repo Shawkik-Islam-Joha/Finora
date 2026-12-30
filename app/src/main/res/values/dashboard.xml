@@ -39,4 +39,13 @@
     <string name="home_range">%1$s – %2$s</string>
     <string name="home_period_description">Balances and recent activity always include all dates.</string>
     <string name="open_section">View all %1$s</string>
+    <string name="quick_add">Quick Add</string>
+    <string name="home_card_budget">Budget overview</string>
+    <string name="home_card_allowance">Daily allowance</string>
+    <string name="home_card_warnings">Budget warnings</string>
+    <string name="home_card_forecast">Spending forecast</string>
+    <string name="home_card_comparison">Period comparison</string>
+    <string name="home_card_health">Financial health</string>
+    <string name="home_card_insights">Smart insights</string>
+    <string name="home_card_rate">Savings rate</string>
 </resources>

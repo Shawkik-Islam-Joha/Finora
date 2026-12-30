@@ -19,6 +19,10 @@ import com.shawkikjoha.finora.data.repository.RoomCategoryRepository
 import com.shawkikjoha.finora.data.repository.RoomTransactionRepository
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.FinoraApp
+import com.shawkikjoha.finora.ui.transactions.QuickAddModel
+import com.shawkikjoha.finora.ui.transactions.QuickTemplate
+import com.shawkikjoha.finora.ui.transactions.TransactionDraft
+import androidx.lifecycle.viewModelScope
 import com.shawkikjoha.finora.ui.theme.FinoraTheme
 import java.io.File
 import java.time.LocalDate
@@ -27,6 +31,7 @@ import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collect
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Rule
@@ -227,6 +232,84 @@ class HomeDashboardTest {
         compose.onNodeWithTag("home-total").assertTextEquals("••••")
         tap("home-visibility")
         waitFor(hasTestTag("home-total") and hasText("৳117.50"))
+    }
+
+    @Test fun optionalBudgetCardUsesCurrentCycleAndMasksAmounts() {
+        runBlocking {
+            HomePreferences.save(store, HomeSettings(
+                order = listOf(HomeSection.BUDGET) + HomeSection.entries.filterNot { it == HomeSection.BUDGET },
+                disabled = optionalSections - HomeSection.BUDGET))
+            wealth.insightBudgets.save(BudgetPlan(YearMonth.from(today), fixed = Bdt(50000)))
+        }
+        render()
+        scroll("home-BUDGET")
+        waitFor(hasText("৳487.50"))
+        tap("home-visibility")
+        waitFor(hasTestTag("home-total") and hasText("••••"))
+        compose.onNodeWithText("৳487.50").assertDoesNotExist()
+    }
+
+    @Test fun quickAddPersistsAndChangesOnlyTheRequestedEntry() = runBlocking {
+        accounts.save(cash)
+        val item = QuickTemplate("Tea", TransactionDraft(source = cash.id, amount = "12.50", description = "Breakfast"))
+        val first = QuickAddModel(transactions, store)
+        // Keep a collector attached while the editor is open, as the screen does.
+        val active = launch { first.state.collect { } }
+        withTimeout(10000) { first.state.first { it.data != null } }
+        withContext(Dispatchers.Main) { first.save(item) }
+        withTimeout(10000) { first.state.first { it.templates.isNotEmpty() } }
+        assertTrue(transactions.observeAll().first().isEmpty())
+        active.cancelAndJoin()
+        first.viewModelScope.cancel()
+        job.cancelAndJoin()
+        job = SupervisorJob()
+        val model = QuickAddModel(transactions, newStore())
+        val collector = launch { model.state.collect { } }
+        try {
+            val restored = withTimeout(10000) { model.state.first { it.templates.isNotEmpty() }.templates.single() }
+            assertEquals(item.encode(), restored.encode())
+            withContext(Dispatchers.Main) { model.post(restored); model.post(restored) }
+            val posted = withTimeout(10000) { transactions.observeAll().first { it.isNotEmpty() }.single() }
+            assertEquals("Breakfast", posted.description)
+            val report = wealth.analytics(AnalysisRange.TODAY.compare(today, java.time.DayOfWeek.MONDAY, true))
+            assertEquals(1250.toBigInteger(), report.selected.spending.total)
+            assertEquals(8750.toBigInteger(), report.selected.statements.all.closing)
+            val edited = restored.copy(name = "Coffee", draft = restored.draft.copy(amount = "17"))
+            withContext(Dispatchers.Main) { model.save(edited) }
+            withTimeout(10000) { model.state.first { it.templates.firstOrNull()?.name == "Coffee" } }
+            accounts.setArchived(cash, true)
+            val archived = withTimeout(10000) { model.state.first { it.data?.accounts?.rows?.single()?.account?.archived == true } }
+            assertFalse(edited.valid(requireNotNull(archived.data)))
+            withContext(Dispatchers.Main) { model.save(edited, delete = true) }
+            withTimeout(10000) { model.state.first { it.templates.isEmpty() } }
+            assertEquals(listOf(posted), transactions.observeAll().first())
+        } finally {
+            collector.cancelAndJoin()
+            model.viewModelScope.cancel()
+        }
+    }
+
+    @Test fun quickAddRecordsAndUndoesFromMore() {
+        runBlocking { accounts.save(cash) }
+        compose.setContent { FinoraTheme { FinoraApp(accounts, categories, transactions, store, wealth) } }
+        waitFor(hasTestTag("home-total"))
+        tap("nav-more")
+        tap("quick-add")
+        waitFor(hasTestTag("quick-new"))
+        tap("quick-new")
+        compose.onNodeWithTag("quick-name").performTextReplacement("Tea")
+        compose.onNodeWithTag("quick-amount").performTextReplacement("7.25")
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        tap("quick-source")
+        tap("option-cash")
+        tap("quick-save")
+        waitFor(hasText("Record"))
+        compose.onNodeWithText("Record").performSemanticsAction(SemanticsActions.OnClick)
+        waitFor(hasText("Undo"))
+        assertEquals(Bdt(725), runBlocking { transactions.observeAll().first().single().entry.amount })
+        compose.onNodeWithText("Undo").performSemanticsAction(SemanticsActions.OnClick)
+        waitFor(hasText("Entry undone"))
+        assertTrue(runBlocking { transactions.observeAll().first().isEmpty() })
     }
 
     @Test fun settingsPersistAcrossARealStoreReopen() = runBlocking {

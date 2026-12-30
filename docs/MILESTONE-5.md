@@ -125,14 +125,18 @@ Open **Insights → Overview → Financial health & smart insights**. The screen
 
 ## M5.9 · Home integration and interface refinement — High
 
-Offer optional Home cards for budget overview, daily allowance, warnings, forecasts, comparisons, health, insights and savings rate. Link budgets from Home, Insights and More. Keep 16 dp gutters, consistent headings and typography, accessible colors, aligned controls, responsive text, unobstructed floating actions, safe insets and persistent navigation. Check light/dark themes, keyboard handling and loading, empty and retry states.
+Use **Home → Customize Home** to enable and reorder budget overview, daily allowance, warnings, forecast, comparisons, financial health, smart insights and savings rate. These default to off, including on upgrades. Budget cards follow the active cycle. Health cards use month-to-date and the preceding equal number of days. The Home calendar button opens monthly budgets, also accessible from Insights and More. Respect privacy masking and avoid loading disabled analytics.
+
+### Hold to confirm
+
+Tap Delete, then hold the confirmation button for one second. The fill shows elapsed time. Releasing early, moving outside the button or leaving the dialog cancels the hold. Hardware keyboards can hold Enter or Space. Accessibility services can use the long-click action. Apply this to transactions, Quick Add templates, budgets and repeating plans, category limits, asset and debt removals, price removals and destructive reversals. Discard, Cancel, Archive and Undo remain single actions.
 
 ### More and Quick Add
 
 - [x] Group More into outlined tiles under Your money and Assets. Move Savings, DPS & FDR and Goals out of Accounts. Keep balances and account editing in Accounts.
-- [ ] Add **More → Quick Add**. Create, name, edit, delete and use saved activities on this screen. Store the type (expense, income or transfer), amount, account, category or destination account, and optional note locally.
-- [ ] Show the amount and accounts before use. One tap records one entry with the current date and time. Offer Undo and guard against double taps. Never post on a schedule or when saving a template.
-- [ ] Reuse ledger validation. Block invalid or archived references and offer editing. Verify persistence after restart, balance and Insights updates, and that template edits or deletion leave past entries intact.
+- [x] Add **More → Quick Add**. Create, name, edit, delete and use saved activities on this screen. Store the type (expense, income or transfer), amount, account, category or destination account, and optional note locally.
+- [x] Show the amount and accounts before use. One tap on Record records one entry with the current date and time. Offer Undo and guard against double taps. Never post on a schedule or when saving a template.
+- [x] Reuse ledger validation. Block invalid or archived references and offer editing. Verify persistence after restart, balance and Insights updates, and that template edits or deletion leave past entries intact.
 
 ## M5.10 · Performance, upgrades, device QA and release — Critical
 

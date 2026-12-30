@@ -234,7 +234,8 @@ internal fun BudgetScreen(repo: BudgetRepository, close: () -> Unit) {
                     Action.DELETE -> "This permanently removes this plan. Transactions and repeating settings stay unchanged."
                     else -> "This changes only this month’s budget. Transactions and repeating settings stay unchanged."
                 }) },
-                confirmButton = { TextButton({
+                confirmButton = { com.shawkikjoha.finora.ui.components.FormConfirmation(
+                    choice == Action.DELETE || choice == Action.STOP, textOnly = true, onClick = {
                     action = null
                     submit {
                         when (choice) {

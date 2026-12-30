@@ -417,7 +417,21 @@ class FinanceScreenTest {
         tap("cancel-delete-tx")
         assertEquals(listOf(move), saved())
         tap("delete-tx")
-        tap("confirm-delete-tx")
+        val confirm = compose.onNodeWithTag("confirm-delete-tx")
+        confirm.performTouchInput { click() }
+        assertEquals(listOf(move), saved())
+        compose.mainClock.autoAdvance = false
+        try {
+            confirm.performTouchInput { down(center) }
+            compose.mainClock.advanceTimeBy(450)
+            confirm.performTouchInput { up() }
+            compose.mainClock.advanceTimeBy(700)
+            assertEquals(listOf(move), saved())
+            confirm.performTouchInput { down(center) }
+            compose.mainClock.advanceTimeBy(1100)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
         waitFor(hasText("Undo"))
         assertTrue(saved().isEmpty())
         compose.onNodeWithText("Undo").performSemanticsAction(SemanticsActions.OnClick)

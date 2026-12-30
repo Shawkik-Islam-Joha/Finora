@@ -109,11 +109,11 @@ internal fun TransactionDetails(data: FinanceOverview, state: FinanceState, mode
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = {
+                    com.shawkikjoha.finora.ui.components.HoldToConfirm(
+                        Modifier.testTag("confirm-delete-tx"), enabled,
+                    ) {
                         confirm = false
                         model.delete()
-                    }, enabled = enabled, modifier = Modifier.testTag("confirm-delete-tx")) {
-                        Text(stringResource(R.string.tx_delete), color = colors.error)
                     }
                 },
                 dismissButton = {

@@ -214,7 +214,7 @@ internal fun DebtForm(
             }
         },
         confirmButton = {
-            Button(enabled = !busy && problem == null, modifier = Modifier.testTag("save-debt"), onClick = {
+            com.shawkikjoha.finora.ui.components.FormConfirmation(reverse, enabled = !busy && problem == null, modifier = Modifier.testTag("save-debt"), onClick = {
                 submit {
                     when (mode) {
                         NEW -> repo.open(terms!!)

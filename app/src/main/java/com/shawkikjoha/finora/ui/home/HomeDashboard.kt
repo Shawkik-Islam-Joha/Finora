@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -87,12 +88,22 @@ internal fun HomeDashboard(
         }
     }
     val masked = settings.masked
-    val wealth = if (!masked && optionalSections.any { it !in settings.disabled }) {
+    val wealth = if (!masked && wealthSections.any { it !in settings.disabled }) {
         dashboardState(null, history = false)
     } else null
+    var showBudget by rememberSaveable { mutableStateOf(false) }
+    var showHealth by rememberSaveable { mutableStateOf(false) }
+    var retry by remember { mutableIntStateOf(0) }
+    val enabled = if (masked) emptySet() else (planSections + analysisSections) - settings.disabled
+    val planning = if (enabled.isEmpty()) null else planningState(calendar, enabled, retry)
+    if (showBudget) com.shawkikjoha.finora.ui.budgets.BudgetScreen(LocalWealth.current.insightBudgets) { showBudget = false }
+    if (showHealth && !masked) HealthScreen(monthToDate(calendar.today), calendar.today, calendar.zone) { showHealth = false }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.overview), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+            IconButton({ showBudget = true }, Modifier.testTag("home-budgets")) {
+                Icon(painterResource(R.drawable.ic_account_calendar), stringResource(R.string.monthly_budgets))
+            }
             IconButton({ home.save(settings.copy(masked = !masked)) }, Modifier.testTag("home-visibility"),
                 enabled = !ui.saving) {
                 Icon(painterResource(if (masked) R.drawable.ic_home_hidden else R.drawable.ic_home_visible),
@@ -143,6 +154,10 @@ internal fun HomeDashboard(
                                     finance.open(row)
                                 }
                             }
+                        }
+                        in planSections, in analysisSections -> item(key = "plan:" + section.name) {
+                            PlanningCard(section, planning, masked, calendar.today, { retry++ },
+                                { showBudget = true }, { showHealth = true })
                         }
                         else -> item(key = "wealth:" + section.name) {
                             WealthCard(section, wealth, masked)

@@ -126,7 +126,14 @@ private fun LimitDialog(category: Category?, old: CategoryLimit?, maximum: BigIn
                     if (!valid) Text("Use whole percentages from 1 to 99, with caution first.",
                         color = MaterialTheme.colorScheme.error)
                 }
-                if (old != null) TextButton({ apply(null) }) { Text("Remove limit", color = MaterialTheme.colorScheme.error) }
+                if (old != null) {
+                    var removing by remember { mutableStateOf(false) }
+                    TextButton({ removing = true }) { Text("Remove limit", color = MaterialTheme.colorScheme.error) }
+                    if (removing) AlertDialog(onDismissRequest = { removing = false },
+                        title = { Text("Remove category limit?") },
+                        confirmButton = { com.shawkikjoha.finora.ui.components.HoldToConfirm { apply(null) } },
+                        dismissButton = { TextButton({ removing = false }) { Text("Cancel") } })
+                }
             }
         }, confirmButton = {
             TextButton({ apply(CategoryLimit(requireNotNull(units), requireNotNull(low), requireNotNull(high))) },

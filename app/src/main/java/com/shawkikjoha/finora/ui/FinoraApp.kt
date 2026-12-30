@@ -151,7 +151,7 @@ private fun FinoraContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                MoreScreen(transactions, onCategories = { showCategories = true }) { id ->
+                MoreScreen(transactions, preferences, onCategories = { showCategories = true }) { id ->
                     previewId = id
                     editPreview = true
                     selectedName = Destination.ACCOUNTS.name
@@ -231,6 +231,7 @@ internal fun FeaturePage(
 }
 
 private enum class MoreItem(val title: Int, val icon: Int, val tag: String) {
+    QUICK(R.string.quick_add, R.drawable.ic_category_bolt, "quick-add"),
     CATEGORIES(R.string.categories, R.drawable.ic_category_tag, "categories"),
     BUDGETS(R.string.monthly_budgets, R.drawable.ic_account_calendar, "budgets"),
     SAVINGS(R.string.sv_savings, R.drawable.ic_account_savings, "manage-savings"),
@@ -277,6 +278,7 @@ private fun MoreSection(title: Int, items: List<MoreItem>, open: (MoreItem) -> U
 @Composable
 private fun MoreScreen(
     transactions: TransactionRepository,
+    preferences: DataStore<Preferences>,
     onCategories: () -> Unit,
     editSavings: (String) -> Unit,
 ) {
@@ -284,7 +286,7 @@ private fun MoreScreen(
     val app = LocalContext.current.applicationContext as FinoraApplication
     val close = { page = null }
     MoreSection(R.string.more_heading, listOf(
-        MoreItem.CATEGORIES, MoreItem.BUDGETS, MoreItem.SAVINGS, MoreItem.DEPOSITS,
+        MoreItem.CATEGORIES, MoreItem.BUDGETS, MoreItem.QUICK, MoreItem.SAVINGS, MoreItem.DEPOSITS,
         MoreItem.GOALS, MoreItem.DEBTS,
     )) { if (it == MoreItem.CATEGORIES) onCategories() else page = it }
     MoreSection(R.string.more_assets, listOf(MoreItem.INVESTMENTS, MoreItem.METALS)) { page = it }
@@ -293,6 +295,7 @@ private fun MoreScreen(
         color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     when (page) {
+        MoreItem.QUICK -> com.shawkikjoha.finora.ui.transactions.QuickAddScreen(transactions, preferences, close)
         MoreItem.BUDGETS -> BudgetScreen(app.budgets) { close() }
         MoreItem.SAVINGS -> SavingsScreen(transactions, close, { editSavings(it.id) })
         MoreItem.DEPOSITS -> DepositScreen(app.deposits, transactions) { close() }
