@@ -59,3 +59,17 @@ for mode in no yes; do
     if [[ -n "$expected" ]]; then echo "Optimized upgrade balance verified: $expected"; fi
     echo "Release smoke passed (night mode: $mode)"
 done
+
+# Recreate the activity inside the same process after the clean-install smoke run.
+# -W reports first display, not the time at which all dashboard data is ready.
+if [[ -z "$expected" ]]; then
+    before="$(adb -e shell pidof "$package" | tr -d '\r')"
+    echo "FinoraProfile optimized activity recreation"
+    adb -e shell am start -W -f 0x10008000 -n "$package/.MainActivity"
+    after="$(adb -e shell pidof "$package" | tr -d '\r')"
+    [[ -n "$before" && "$before" == "$after" ]]
+    adb -e shell uiautomator dump "$screen"
+    adb -e exec-out cat "$screen" > "$RUNNER_TEMP/warm.xml"
+    grep -Fq 'Your finances' "$RUNNER_TEMP/warm.xml"
+    echo "Same-process Home verified"
+fi

@@ -115,6 +115,25 @@ class FinoraNavigationTest {
         }
     }
 
+    @Test fun annualReportRestoresWhileReloadingLedger() {
+        compose.onNodeWithTag("nav-insights").performClick()
+        fun await(tag: String) {
+            compose.waitUntil(15000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        }
+        await("insight-Reports")
+        compose.onNodeWithTag("insight-Reports").performScrollTo().performClick()
+        await("financial-reports")
+        compose.onNodeWithTag("financial-reports").performClick()
+        await("report-YEAR")
+        compose.onNodeWithTag("report-YEAR").performClick()
+        compose.activityRule.scenario.recreate()
+        await("report-list")
+        compose.onNodeWithTag("report-YEAR").assertIsSelected()
+        compose.onNodeWithText("Close").performClick()
+        await("insight-Reports")
+        compose.onNodeWithTag("insight-Reports").assertIsSelected()
+    }
+
     @Test fun activityQueryAndUnappliedFilterChoicesSurviveRecreation() {
         compose.onNodeWithTag("nav-activity").performClick()
         compose.waitUntil(10_000) {

@@ -1,8 +1,8 @@
 # Milestone 5 · Smart Budgets & Financial Intelligence
 
-Target **v0.5.0** · Branch `feature/m5-budgets-analytics` · Baseline [v0.4.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.4.0)
+**v0.5.0** · [PR #5](https://github.com/Shawkik-Islam-Joha/Finora/pull/5) · Baseline [v0.4.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.4.0)
 
-Finora will help users plan spending, understand trends and review financial statements offline. Keep all five destinations, Material You, Android API 26+, Bangla and Latin amount entry, accessibility and shared privacy masking. No account registration, advertising, tracking, remote AI or new network dependency.
+Finora helps users plan spending, understand trends and review financial statements offline. Keep all five destinations, Material You, Android API 26+, Bangla and Latin amount entry, accessibility and shared privacy masking. No account registration, advertising, tracking, remote AI or new network dependency.
 
 ## M5.1 · Budget and analytics architecture — Critical
 
@@ -67,7 +67,7 @@ Verify a ৳20,000 base following a ৳2,000 surplus. A ৳1,500 cap gives ৳21
 - Savings rate, net savings, goals, DPS contributions, investment gains and losses, allocation changes, net worth growth, debt trends and repayment progress.
 - Compare today, week, month, year and custom dates with previous or equivalent elapsed periods. State missing data and preserve transaction drill-down.
 
-**Implemented in Insights → Advanced analytics.** Reveal amounts to open the report. Choose Spending, Income or Wealth. Select a spending or income row to inspect the entries behind it. Source groups use exact trimmed notes because the ledger has no separate payer field. Monthly consistency counts months with entries, including partial months in the denominator. Weeks start on the device locale’s first day. Weekend totals cover Friday and Saturday.
+**Implemented in Insights → Reports → Advanced analytics.** Reveal amounts to open the report. Choose Spending, Income or Wealth. Select a spending or income row to inspect the entries behind it. Source groups use exact trimmed notes because the ledger has no separate payer field. Monthly consistency counts months with entries, including partial months in the denominator. Weeks start on the device locale’s first day. Weekend totals cover Friday and Saturday.
 
 Calendar comparisons use elapsed days capped at the previous period’s end, or the whole previous period with the switch off. Custom ranges include both selected dates and compare the same number of preceding days. Percentage growth requires a positive baseline. Savings rate uses net cash flow divided by income. Net saved tracks movements across the active savings and deposit boundary. Opening balances and goal reservations do not count as income. Missing valuations remain incomplete.
 
@@ -135,10 +135,12 @@ Tap Delete, then hold the confirmation button for one second. The fill shows ela
 
 - [x] Group More into outlined tiles under Your money and Assets. Move Savings, DPS & FDR and Goals out of Accounts. Keep balances and account editing in Accounts.
 - [x] Add **More → Quick Add**. Create, name, edit, delete and use saved activities on this screen. Store the type (expense, income or transfer), amount, account, category or destination account, and optional note locally.
-- [x] Show the amount and accounts before use. One tap on Record records one entry with the current date and time. Offer Undo and guard against double taps. Never post on a schedule or when saving a template.
+- [x] Show the amount and accounts before use. Tap Record once to add an entry with the current date and time. Offer Undo and guard against double taps. Never post on a schedule or when saving a template.
 - [x] Reuse ledger validation. Block invalid or archived references and offer editing. Verify persistence after restart, balance and Insights updates, and that template edits or deletion leave past entries intact.
 
 ## M5.10 · Performance, upgrades, device QA and release — Critical
+
+See the [release checks and remaining physical device QA](M5-QA.md).
 
 - Reconcile rollover, edits, deletions, decimal precision, principal, transfers, savings and holdings. Cover leap days, zero income, negative balances and overflow.
 - Profile 10,000+ entries, cold/warm startup, query counts, memory, lazy lists, charts and restoration during layout.

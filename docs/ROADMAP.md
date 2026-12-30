@@ -12,11 +12,10 @@
 
 ## Current focus
 
-M1–M4 are released. M5 is in development; see the active milestone plan above for remaining work and release checks.
+M5 delivers budgets, reports and Quick Add. See the [v0.5.0 upgrade and QA guide](M5-QA.md). M6 is next, including backup and restore, privacy controls and the launcher icon.
 
 ## Scope exclusions
 
 No PDF generation, printing or PDF export of transactions, statements or Insights. In-app reports, CSV portability and user-controlled backups remain in scope.
 
 Completed milestone plans are retained in Git history; architecture and QA references remain available.
-

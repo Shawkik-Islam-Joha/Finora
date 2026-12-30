@@ -1,13 +1,13 @@
 # Changelog
 
-## 0.5.0 · In development
+## 0.5.0 · Budgets, reports and Quick Add
 
-- M5.9: Add optional budget and health cards to Home, a monthly budget shortcut and one-tap transaction templates under More → Quick Add. Hold the animated confirmation button to delete or reverse records. Discard stays a single tap.
-- M5.8: Add local financial health indicators and smart insights with formulas, recording gaps and optional zero-spending confirmation.
-- M5.7: Add in-app monthly, annual and custom reports with account filters, comparisons, expandable entries, budget cycles and reconciled funds.
-- M5.6.1: Refine Insights with Material 3 scrollable tabs, shared date controls and tonal, expandable cards; open comparative analytics from Reports.
-- Use BDT gridlines, rounded bars, signed area/line charts, direct touch and accessible point selection, selectable category and allocation donuts, and readable dates.
-- Enable subtle selection motion by default while respecting Android animation settings. Preserve exact financial totals, privacy masking and the current Room schema.
+- Create fixed or income-based monthly budgets with adjustable start dates, category limits, alerts, rollover, daily allowances and projections.
+- Select dates and explore interactive charts. Compare periods, reconcile opening and closing funds and expand transactions in in-app reports.
+- Review local financial health indicators, formulas and recording gaps. Enable eight optional planning cards on Home.
+- Use the More grid to reach Savings, DPS & FDR, Goals and reusable Quick Add templates. Record manually with one tap and undo accidental entries.
+- Find the match count under active searches in Activity. Hold the animated confirmation button to delete records. Discard remains a tap.
+- Upgrade Room to schema 10 and retain existing ledger, wealth and Home data. See the [upgrade and QA guide](docs/M5-QA.md).
 
 ## 0.4.0 · Savings goals, DPS and net worth
 
