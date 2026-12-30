@@ -1,6 +1,6 @@
 # M6.1 · Portable data and in-place upgrades
 
-[Milestone 6](MILESTONE-6.md) starts from [v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/tree/97752538688186d6ea97f0eb5574870e82432442), version code 5. The candidate is 0.9.0-dev, code 6, with the same package and Room schema 10. M6.2 creates encrypted ZIP backups. M6.3 restores verified backups. Standalone CSV exchange remains planned for M6.5–M6.6.
+[Milestone 6](MILESTONE-6.md) starts from [v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/tree/97752538688186d6ea97f0eb5574870e82432442), version code 5. The candidate is 0.9.0-dev, code 6, with the same package and Room schema 10. M6.2 creates encrypted ZIP backups. M6.3 restores verified backups. M6.5 exports filtered CSV files. CSV import remains planned for M6.6.
 
 ## Room inventory
 
@@ -98,6 +98,32 @@ The [archive reader](../app/src/main/java/com/shawkikjoha/finora/backup/ArchiveR
 The reader caches the encrypted ZIP privately and loads JSON into a separate Room database and two preference files. SQLite enforces primary and foreign keys. The app reopens the staged files and checks preferences, ledger calculations, reservations, debt, deposit schedules, holdings, budget projections and wealth before offering confirmation. A verification failure leaves current data active. Check the passphrase, original ZIP, available space and app version before retrying.
 
 A private [generation index](../app/src/main/java/com/shawkikjoha/finora/backup/Generation.kt) selects the three files as one set. Without an index the existing v0.5.0 files remain active. On confirmation, Finora syncs a temporary index then renames it atomically. If interrupted before the rename, startup uses the prior set. After the rename it uses the complete new set. Startup removes abandoned restore generations and retires the original files after a confirmed switch. Saved screens from an earlier dataset are discarded. This is process interruption recovery, not a user-facing undo feature. No device credentials, notification grants or OS jobs are restored. Schema 10 has no reminder rules. M6.7 and M6.8 must extend the inventory and reconcile eligible schedules on activation before enabling reminders.
+
+## Standalone CSV export
+
+Open **More → Your data → Export CSV**. Choose **All time**, **This month** or **Custom**, then select all accounts or one account. Archived accounts remain available. Both dates are inclusive in the device time zone. The end boundary is the start of the following local day, so daylight-saving changes do not add or lose an hour.
+
+Check the transaction count and choose a new file. The count excludes the header. An empty selection produces a header-only file. If the count changes while the picker is open, review the updated count and try again. The writer takes a consistent snapshot when the export starts. It checks that the destination is empty and verifies the saved bytes before reporting success. Discard incomplete files after cancellation or a storage error.
+
+The standalone CSV is **private financial data** and is unencrypted. Anyone with file access can read amounts and notes even if Finora is locked or amounts are hidden in the app. Choose a trusted destination. Use **Backup** for full recovery. The CSV inside an encrypted backup always includes the entire ledger.
+
+### Transaction columns
+
+The two exports share the same UTF-8 writer and header order. Rows are sorted by posting time and then by stable transaction ID. Read with a CSV parser so quoted commas, double quotes, Bangla text and multiline notes remain intact. Import IDs into spreadsheets as text.
+
+| Columns | Meaning |
+|---|---|
+| `id` | Stable transaction identifier. Each transaction appears once. |
+| `timestamp` | ISO 8601 posting time with the local UTC offset at that instant. |
+| `kind` | Stored transaction kind. Only `INCOME` and `EXPENSE` contribute to the corresponding cash flow totals. |
+| `amount_bdt` | Positive BDT amount with two decimal places and no currency symbol or grouping. The kind determines direction. |
+| `account_id`, `account` | Source account ID and current name. |
+| `category_id`, `category` | Category ID and current name, empty when uncategorized. |
+| `destination_id`, `destination` | Receiving account ID and name for a transfer. An account filter matches either endpoint without generating a second row. |
+| `note` | Description with original line breaks and CSV escaping. |
+| `linked`, `role` | Whether a wealth event owns the posting, and its role when present. Keep `PRINCIPAL` separate from ordinary income and expenses. |
+
+Spreadsheet-sensitive fields receive a leading apostrophe, including formula prefixes after whitespace. Use the encrypted backup JSON for lossless original text. Account balances, settings, budgets, schedules and investment positions are outside the standalone export.
 
 ## Device-only app lock
 

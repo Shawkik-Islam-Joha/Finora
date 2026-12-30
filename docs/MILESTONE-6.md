@@ -42,9 +42,11 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 ## M6.5 · CSV export
 
-- [ ] Add **More → Your data → Export CSV** with date and account filters, row count and a destination picker. Explain that CSV is readable and cannot restore the full app.
-- [ ] Reuse the M6.2 CSV writer for filtered exports. Document UTF-8 headers, stable IDs, timestamps, BDT decimals, account and category fields, notes and transfer destinations. Represent each transfer once. Identify linked principal separately.
-- [ ] Test Bangla, quotes, commas, multiline fields, spreadsheet formula safety, empty results and large exports. Reconcile exported totals with the selected ledger period.
+[Android CI on 7085776](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52848634987) passed on API 26, 30 and 35. An independent Python CSV reader checked 10,004 rows from a 23-hour local day, two transfer directions, linked principal, quoting, Bangla and formula escaping. Exported income and spending matched the selected account’s period totals. Tests also covered rotation, header-only results, stale counts, occupied destinations and truncated writes. See [CSV filters and columns](M6-DATA.md#standalone-csv-export).
+
+- [x] Add **More → Your data → Export CSV** with date and account filters, row count and a destination picker. Explain that CSV is readable and cannot restore the full app.
+- [x] Reuse the M6.2 CSV writer for filtered exports. Document UTF-8 headers, stable IDs, timestamps, BDT decimals, account and category fields, notes and transfer destinations. Represent each transfer once. Identify linked principal separately.
+- [x] Test Bangla, quotes, commas, multiline fields, spreadsheet formula safety, empty results and large exports. Reconcile exported totals with the selected ledger period.
 
 ## M6.6 · CSV import
 
@@ -75,7 +77,7 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 - [ ] Check More navigation, accessible labels, TalkBack, large text, light/dark themes, keyboard handling and hold-to-delete. Keep Discard single-tap.
 - [ ] Exercise upgrade → backup → restore → import → report reconciliation with 10,000+ synthetic entries. Measure elapsed time, memory and responsiveness. Verify no duplicate transactions or reminders.
-- [ ] Run JVM, lint, schema, migration and device tests on API 26, 30 and 35, including an optimized offline build. Verify the Samsung file picker, preview totals, safety backup, cancellation and hold-to-replace on synthetic data. Verify live fingerprint unlock, cancellation, changed enrollment, PIN fallback, Recents and screen transitions for content flashes. Record physical Samsung M14 results separately and disclose unverified cases.
+- [ ] Run JVM, lint, schema, migration and device tests on API 26, 30 and 35, including an optimized offline build. Verify the Samsung file picker for standalone CSV and ZIP files, preview totals, safety backup, cancellation and hold-to-replace on synthetic data. Verify live fingerprint unlock, cancellation, changed enrollment, PIN fallback, Recents and screen transitions for content flashes. Record physical Samsung M14 results separately and disclose unverified cases.
 - [ ] Update version metadata, README, architecture, changelog, recovery instructions and QA evidence. Verify PR checks, merge, verify main, tag the tested commit, publish v0.9.0 and prune merged milestone branches.
 
 ## Scope boundaries
