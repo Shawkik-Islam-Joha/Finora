@@ -50,7 +50,7 @@ class FinanceScreenTest {
         list.performScrollToNode(hasTestTag("daily-category"))
         compose.onNodeWithTag("daily-category").assertTextEquals("Tea")
         list.performScrollToNode(hasTestTag("heat-8"))
-        compose.onNodeWithTag("heat-8").assertContentDescriptionEquals("2024-02-08 · ৳12.00")
+        compose.onNodeWithTag("heat-8").assertContentDescriptionEquals(com.shawkikjoha.finora.ui.home.chartDate(day) + " · ৳12.00")
         tap("heat-1")
         compose.onNodeWithTag("heat-1").assertIsSelected()
     }
@@ -69,10 +69,12 @@ class FinanceScreenTest {
         }
         waitFor(hasTestTag("finance-list"))
         tap("nav-insights")
-        waitFor(hasTestTag("advanced-analytics") or hasContentDescription("Show amounts"))
+        waitFor(hasTestTag("insight-Reports") or hasContentDescription("Show amounts"))
         if (compose.onAllNodesWithContentDescription("Show amounts").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithContentDescription("Show amounts").performClick()
         }
+        waitFor(hasTestTag("insight-Reports"))
+        compose.onNodeWithTag("insight-Reports").performScrollTo().performClick()
         waitFor(hasTestTag("advanced-analytics"))
         tap("advanced-analytics")
         waitFor(hasTestTag("analytics-groups"))

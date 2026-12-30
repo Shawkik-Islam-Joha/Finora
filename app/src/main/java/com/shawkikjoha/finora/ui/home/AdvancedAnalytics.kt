@@ -42,7 +42,8 @@ private fun Metric(name: String, value: String) {
 
 @Composable
 private fun AnalysisPanel(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             content()
@@ -116,7 +117,7 @@ internal fun AdvancedAnalytics(close: () -> Unit) {
                     items(group.rows, key = { it.transaction.entry.id }) { row ->
                         AnalysisPanel(row.category) {
                             Metric(row.account, row.amount.money())
-                            Text(row.date.toString(), style = MaterialTheme.typography.bodySmall)
+                            Text(chartDate(row.date), style = MaterialTheme.typography.bodySmall)
                             row.transaction.description?.takeIf { it.isNotBlank() }?.let { Text(it) }
                         }
                     }
@@ -133,8 +134,8 @@ internal fun AdvancedAnalytics(close: () -> Unit) {
                     }
                     if (range == AnalysisRange.CUSTOM) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton({ picker = 1 }) { Text("From $first") }
-                            OutlinedButton({ picker = 2 }) { Text("To $last") }
+                            OutlinedButton({ picker = 1 }) { Text("From ${chartDate(first)}") }
+                            OutlinedButton({ picker = 2 }) { Text("To ${chartDate(last)}") }
                         }
                     } else if (range != AnalysisRange.TODAY) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

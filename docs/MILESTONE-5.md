@@ -81,7 +81,23 @@ Keep the bottom tabs. Within Insights offer Overview, Spending, Income, Budgets,
 
 Budgets displays the full saved cycle containing the selected date, with rollover and category limits. Usage rings stop at 100% while the numeric label and overage show the actual result. Wealth retains allocation, goals, gains, maturities and debt details. Reports opens the existing comparative analytics. PDF reports belong to M5.7.
 
-Expand cards for larger plots and exact values. Chart selection motion defaults to off. The shared visibility control removes financial content from Insights when masked. Missing net worth samples break the line. Money stays in integer poisha until drawing. No network or schema change.
+Expand cards for larger plots and exact values. Chart selection motion originally defaulted to off; M5.6.1 replaces the standalone switch. The shared visibility control removes financial content from Insights when masked. Missing net worth samples break the line. Money stays in integer poisha until drawing. No network or schema change.
+
+## M5.6.1 · Material 3 Insights refinement — High
+
+Keep the v0.5.0 target and the six Insights sections. Use a compact scrollable Material 3 tab row, a shared end-date control and tonal cards; move the advanced analytics entry into Reports. The overview retains net worth, cash flow and balance history and adds asset allocation. Spending and Income both expose six-month trends. Budgets includes rollover and the current cycle's allowance and forecast.
+
+- Grouped and stacked bars use rounded shapes, semantic income/expense colors, BDT axes, subtle gridlines and a selected-month highlight.
+- Balance history and daily cumulative curves use a tonal area, a selected-point guide and exact BDT detail. Missing valuations leave gaps; signed axes include zero and negative values. Touch or scrub horizontally, or use the labelled previous/next controls and accessibility actions.
+- Category and asset allocation charts use a separated donut with selectable slices and ranked legend rows. Retain exact amounts outside the chart; use Amount/Share controls for category rankings. Keep incomplete or negative allocations as a text breakdown instead of a misleading ring.
+- Expanded charts retain the selection and show larger plots and exact-value rows. Display readable dates. Preserve shared privacy masking, lazy goal lists, budget math, all report comparisons and transaction drill-downs.
+- Remove the standalone chart animation switch. Use the Compose selection transition, which obeys Android's animation duration scale including disabled animations. No database, ledger, financial engine, dependency or version change.
+
+### Validation
+
+- JVM: signed, zero, tiny and huge BDT scales, distinct ticks, empty/missing samples, human-readable dates and plot hit bounds; existing cash-flow and budget reconciliation tests remain.
+- Instrumentation: tap and scrub monthly charts, step selection, expand/collapse, verify the selected amount after a light-to-dark/dynamic theme change with 200% text, verify category filtering, calendar selection, Reports drill-down and shared privacy.
+- Device release checks: 360 dp and narrower widths, landscape/short height, 100% and 200% text, light/dark and API 31+ dynamic color, visually check contrast, axes, chart clipping, touch selection, TalkBack and animation scale 0x. Verify on the existing API 26/30/35 CI matrix and a supported physical Android device before release. Do not mark these device checks passed until actually run.
 
 ## M5.7 · Financial reports — Critical
 

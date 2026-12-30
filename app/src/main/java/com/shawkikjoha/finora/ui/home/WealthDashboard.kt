@@ -3,11 +3,9 @@ package com.shawkikjoha.finora.ui.home
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import com.shawkikjoha.finora.ui.components.WealthProgress
@@ -67,7 +65,8 @@ private fun BigInteger.moneyText() = Bdt.formatPoisha(this)
 
 @Composable
 private fun Panel(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
+    Card(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             content()
@@ -130,8 +129,7 @@ private fun Allocation(data: WealthDashboardData) {
     val point = data.point
     val totals = point.summary
     val colors = MaterialTheme.colorScheme
-    val palette = listOf(colors.primary, colors.tertiary, colors.secondary,
-        colors.outline, Color(0xFFD69B42), Color(0xFF459C92), Color(0xFFB97B98))
+    val palette = insightPalette()
     val parts = listOf(
         "Available" to point.ledger.available.poisha.toBigInteger(),
         "Regular savings" to point.ledger.savings.poisha.toBigInteger() - data.locked,
@@ -144,37 +142,37 @@ private fun Allocation(data: WealthDashboardData) {
     val total = totals.assetsWide
     val chart = total != null && total.signum() > 0 && parts.all { it.value.second.signum() > 0 } &&
         parts.fold(BigInteger.ZERO) { sum, part -> sum + part.value.second } == total
-    if (chart && total != null) {
-        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(152.dp).padding(10.dp)) {
-                var start = -90f
-                for ((index, entry) in parts) {
-                    val sweep = (360.0 * entry.second.toDouble() / total.toDouble()).toFloat()
-                    drawArc(palette[index], start, sweep, false, style = Stroke(20.dp.toPx()))
-                    start += sweep
+    var chosen by rememberSaveable(point.date.toEpochDay()) { mutableIntStateOf(-1) }
+    val active = parts.indexOfFirst { it.index == chosen }.takeIf { it >= 0 }
+    ChartFrame("Asset allocation") { large ->
+        if (chart && total != null) {
+            InsightDonut(parts.map { it.value.first }, parts.map { it.value.second },
+                parts.map { palette[it.index] }, active, { chosen = it?.let { i -> parts[i].index } ?: -1 },
+                large, "Total assets")
+        }
+        parts.forEachIndexed { i, (index, entry) ->
+            val (label, amount) = entry
+            if (chart && total != null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(active == i, onClick = { chosen = if (active == i) -1 else index }),
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (active == i) colors.surfaceContainerHighest else Color.Transparent
+                ) {
+                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        ChartLegend(label + " · " + (amount.rateOf(total) ?: "—"), amount.moneyText(), palette[index])
+                    }
                 }
-            }
-            Text("Assets", style = MaterialTheme.typography.labelLarge)
+            } else Line(label, amount.moneyText())
         }
+        if (parts.isNotEmpty()) HorizontalDivider()
+        Line("Total funds", totals.funds.format(), true)
+        Text(when {
+            total == null -> "Missing prices. Only recorded balances and priced holdings are shown."
+            !chart && parts.isNotEmpty() -> "Allocation chart requires positive, complete asset values."
+            else -> "Funds include available, savings, deposits and archived balances. Goals stay within savings."
+        }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
-    for ((index, entry) in parts) {
-        val (label, amount) = entry
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (chart) {
-                Canvas(Modifier.size(10.dp)) { drawCircle(palette[index]) }
-                Spacer(Modifier.width(8.dp))
-            }
-            val share = if (chart && total != null)
-                String.format(java.util.Locale.getDefault(), " · %.1f%%", 100.0 * amount.toDouble() / total.toDouble())
-            else ""
-            Line(label + share, amount.moneyText())
-        }
-    }
-    if (parts.isNotEmpty()) HorizontalDivider()
-    Line("Total funds", totals.funds.format(), true)
-    Text(if (total == null) "Missing prices. Only recorded balances and priced holdings are shown."
-        else "Funds include available, savings, deposits and archived balances. Goals stay within savings.",
-        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
 }
 
 @Composable
@@ -206,12 +204,12 @@ internal fun WealthCard(section: HomeSection, state: DashboardState?, masked: Bo
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 private data class ChartLoad(val data: InsightSeries? = null, val failed: Boolean = false)
 private data class CycleLoad(val cycles: List<BudgetProgress>? = null, val names: Map<String, String> = emptyMap(), val failed: Boolean = false)
 
 private enum class InsightTab { Overview, Spending, Income, Budgets, Wealth, Reports }
 
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) {
     val model = viewModel<HomeViewModel> { HomeViewModel(store) }
@@ -221,7 +219,6 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
     var tab by rememberSaveable { mutableStateOf(InsightTab.Overview) }
     var analytics by rememberSaveable { mutableStateOf(false) }
     var budgets by rememberSaveable { mutableStateOf(false) }
-    var motion by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<Long?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
@@ -271,172 +268,175 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
     } else CycleLoad()
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(tab, visible) { list.scrollToItem(0) }
-    CompositionLocalProvider(LocalChartMotion provides motion) {
-        LazyColumn(modifier.testTag("wealth-list"), state = list, contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(modifier.testTag("wealth-list"), state = list, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tab.name, Modifier.weight(1f).testTag("wealth-title").semantics { heading() },
+                    style = MaterialTheme.typography.headlineSmall)
+                if (prefs != null) {
+                    IconButton({ model.save(prefs.copy(masked = !prefs.masked)) },
+                        modifier = Modifier.testTag("wealth-visibility"), enabled = !ui.saving) {
+                        Icon(painterResource(if (prefs.masked) R.drawable.ic_home_hidden else R.drawable.ic_home_visible),
+                            if (prefs.masked) "Show amounts" else "Hide amounts")
+                    }
+                }
+            }
+            if (ui.failed) TextButton({ model.load() }) { Text("Retry preferences") }
+        }
+        if (prefs == null) return@LazyColumn
+        if (prefs.masked) {
+            item { Text("Amounts are hidden on Home and Insights.") }
+            return@LazyColumn
+        }
+        stickyHeader {
+            SecondaryScrollableTabRow(selectedTabIndex = tab.ordinal, edgePadding = 0.dp,
+                containerColor = MaterialTheme.colorScheme.surface) {
+                InsightTab.entries.forEach { option ->
+                    Tab(selected = tab == option, onClick = { tab = option },
+                        modifier = Modifier.testTag("insight-" + option.name),
+                        text = { Text(option.name, maxLines = 1) })
+                }
+            }
+        }
+        if (tab == InsightTab.Reports) {
             item {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (showWorth) "Net worth" else tab.name, Modifier.weight(1f).testTag("wealth-title").semantics { heading() },
-                        style = MaterialTheme.typography.headlineSmall)
-                    if (prefs != null) {
-                        if (visible && tab != InsightTab.Reports) IconButton({ picking = true }) {
-                            Icon(painterResource(R.drawable.ic_account_calendar), "Choose past date")
-                        }
-                        IconButton({ model.save(prefs.copy(masked = !prefs.masked)) },
-                            modifier = Modifier.testTag("wealth-visibility"), enabled = !ui.saving) {
-                            Icon(painterResource(if (prefs.masked) R.drawable.ic_home_hidden else R.drawable.ic_home_visible),
-                                if (prefs.masked) "Show amounts" else "Hide amounts")
-                        }
-                    }
-                }
-                if (ui.failed) TextButton({ model.load() }) { Text("Retry preferences") }
-            }
-            if (prefs == null) return@LazyColumn
-            if (prefs.masked) {
-                item { Text("Amounts are hidden on Home and Insights.") }
-                return@LazyColumn
-            }
-            item {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    InsightTab.entries.forEach { option ->
-                        FilterChip(tab == option, { tab = option }, { Text(option.name) },
-                            Modifier.testTag("insight-" + option.name))
-                    }
+                Card(onClick = { analytics = true }, modifier = Modifier.fillMaxWidth().testTag("advanced-analytics"),
+                    shape = MaterialTheme.shapes.extraLarge) {
+                    ListItem(headlineContent = { Text("Advanced analytics") },
+                        supportingContent = { Text("Compare periods and inspect the transactions behind each total.") },
+                        trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer))
                 }
             }
-            if (tab == InsightTab.Overview || tab == InsightTab.Reports) item {
-                FilledTonalButton({ analytics = true }, Modifier.fillMaxWidth().testTag("advanced-analytics")) {
-                    Text("Advanced analytics")
+            return@LazyColumn
+        }
+        item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton({ picking = true }, Modifier.testTag("insight-date")) {
+                    Icon(painterResource(R.drawable.ic_account_calendar), null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(when (tab) {
+                        InsightTab.Budgets -> "Cycle containing " + end.label()
+                        InsightTab.Income, InsightTab.Spending -> end.withDayOfMonth(1).label() + " – " + end.label()
+                        else -> "Through " + end.label()
+                    })
                 }
+                if (date != null) TextButton({ selected = null }) { Text("Today") }
             }
-            if (tab == InsightTab.Reports) {
-                item {
-                    Panel("Compare periods") {
-                        Text("Open Advanced analytics to compare dates, review spending and income, or trace changes in wealth.")
-                        Text("Select any spending or income group to see its transactions.")
-                    }
-                }
-                return@LazyColumn
-            }
-            if (date != null || !showWorth) item {
-                FlowRow {
-                    OutlinedButton({ picking = true }) {
-                        Text(when (tab) {
-                            InsightTab.Budgets -> "Cycle containing " + end.label()
-                            InsightTab.Income, InsightTab.Spending -> end.withDayOfMonth(1).label() + " – " + end.label()
-                            else -> end.label()
-                        })
-                    }
-                    if (date != null) TextButton({ selected = null }) { Text("Today") }
-                }
-            }
-            if (tab == InsightTab.Budgets) {
-                item { FilledTonalButton({ budgets = true }, Modifier.fillMaxWidth()) { Text("Manage budgets") } }
-                val cycle = budgetState.cycles?.find { it.plan.period.containsDate(end) }
-                when {
-                    budgetState.failed -> item { TextButton({ retry++ }) { Text("Could not load budgets. Retry") } }
-                    budgetState.cycles == null -> item { CircularProgressIndicator() }
-                    cycle == null -> item { Text("No budget for this date.") }
-                    else -> {
-                        item {
-                            Text("Full cycle · ${cycle.plan.period.start} – ${cycle.plan.period.endExclusive.minusDays(1)}")
-                            if (cycle.plan.archived) Text("Archived budget")
-                            BudgetRing("Monthly budget", cycle.analytics.totals.expenses, cycle.limit, cycle.remaining)
-                        }
-                        items(CategoryBreakdown(cycle).rows.filter { it.limit != null }) { row ->
-                            val limit = requireNotNull(row.limit)
-                            BudgetRing(budgetState.names[row.id] ?: "Unknown category", row.spent, limit, limit - row.spent)
-                        }
-                    }
-                }
-                return@LazyColumn
-            }
-            val data = state.data
-            if (showWorth && data == null) {
-                item {
-                    if (state.failed) TextButton({ retry++ }) { Text("Could not load wealth. Retry") }
-                    else CircularProgressIndicator()
-                }
-            }
-            if (data != null) {
-                val totals = data.point.summary
-                item {
-                    Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer)) {
-                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Worth(data)
-                            HorizontalDivider()
-                            Line("Total assets", totals.assetsWide?.moneyText() ?: "Incomplete", true)
-                            Line("Liabilities", totals.liabilities.format())
-                        }
-                    }
-                }
-                if (data.point.ledger.balances.isEmpty() && totals == WealthSummary(Bdt.ZERO, Bdt.ZERO, Bdt.ZERO, Bdt.ZERO, emptySet())) {
-                    item { Text(if (date == null) "Add an account or holding to start tracking wealth." else "No balances on this date.") }
-                }
-                if (data.missing.size > 3 || data.staleMetals.size > 3) {
-                    items(data.missing) { Text("Missing price · " + it) }
-                    items(data.staleMetals) { Text("Stale price · " + it) }
-                }
-            }
-            if (charts) {
-                val snapshot = series.data
-                when {
-                    series.failed -> item { TextButton({ retry++ }) { Text("Could not load charts. Retry") } }
-                    snapshot == null -> item { CircularProgressIndicator() }
-                    tab == InsightTab.Overview -> item { MonthlyBars(snapshot, false) }
-                    else -> {
-                        val income = tab == InsightTab.Income
-                        val groups = rows.orEmpty()
-                        item {
-                            CategoryChart(groups, income, active) { index ->
-                                category = index?.let { categoryKey(groups[it]) }
+        }
+        if (tab == InsightTab.Budgets) {
+            item { FilledTonalButton({ budgets = true }, Modifier.fillMaxWidth()) { Text("Manage budgets") } }
+            val cycle = budgetState.cycles?.find { it.plan.period.containsDate(end) }
+            when {
+                budgetState.failed -> item { TextButton({ retry++ }) { Text("Could not load budgets. Retry") } }
+                budgetState.cycles == null -> item { CircularProgressIndicator() }
+                cycle == null -> item { Text("No budget for this date.") }
+                else -> {
+                    item {
+                        Text("Full cycle · ${cycle.plan.period.start.label()} – ${cycle.plan.period.endExclusive.minusDays(1).label()}")
+                        if (cycle.plan.archived) Text("Archived budget")
+                        BudgetRing("Monthly budget", cycle.analytics.totals.expenses, cycle.limit, cycle.remaining) {
+                            if (cycle.carry.signum() != 0) Line("Rollover", cycle.carry.moneyText())
+                            val tracking = BudgetTracking(cycle, today)
+                            if (cycle.plan.period.containsDate(today)) {
+                                tracking.dailyAllowance?.let { Line("Daily allowance", it.moneyText()) }
+                                tracking.projected?.let { Line("Projected spending", it.moneyText()) }
+                                tracking.overage?.takeIf { it.signum() > 0 }?.let { Line("Projected overage", it.moneyText()) }
                             }
                         }
-                        if (groups.isNotEmpty()) item {
-                            DailyChart(snapshot, income, active?.let { groups[it] })
-                        }
-                        if (!income) item { MonthlyBars(snapshot, true) }
+                    }
+                    items(CategoryBreakdown(cycle).rows.filter { it.limit != null }) { row ->
+                        val limit = requireNotNull(row.limit)
+                        BudgetRing(budgetState.names[row.id] ?: "Unknown category", row.spent, limit, limit - row.spent)
                     }
                 }
             }
-            if (data != null) item { WealthLines(data.history + data.point) }
+            return@LazyColumn
+        }
+        val data = state.data
+        if (showWorth && data == null) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Animate chart selection", Modifier.weight(1f))
-                    Switch(motion, { motion = it }, Modifier.semantics { contentDescription = "Animate chart selection" })
-                }
+                if (state.failed) TextButton({ retry++ }) { Text("Could not load wealth. Retry") }
+                else CircularProgressIndicator()
             }
-            if (tab != InsightTab.Wealth || data == null) return@LazyColumn
-            val point = data.point
-            item { Panel("Asset allocation") { Allocation(data) } }
+        }
+        if (data != null) {
+            val totals = data.point.summary
             item {
-                Panel("Holding gains and losses") {
-                    Line("Realized", point.realized.moneyText())
-                    Line("Unrealized", point.unrealized?.moneyText() ?: "Incomplete")
-                    Line("Dividends", point.dividends.moneyText())
-                }
-            }
-            if (date == null) {
-                item { Panel("Savings progress") { Savings(data) } }
-                item { Section("Financial goals") }
-                if (data.goals.isEmpty()) item { Text("No goals to display") }
-                items(data.goals, key = { "goal:" + it.id }, contentType = { "goal" }) { goal ->
-                    Card(Modifier.fillMaxWidth().testTag("progress-" + goal.id)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { GoalLine(goal) }
+                Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer)) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Net worth", style = MaterialTheme.typography.labelLarge)
+                        Worth(data)
+                        HorizontalDivider()
+                        Line("Total assets", totals.assetsWide?.moneyText() ?: "Incomplete", true)
+                        Line("Liabilities", totals.liabilities.format())
                     }
                 }
-                item {
-                    Panel("Installments and maturities") {
-                        if (data.agenda.isEmpty()) Text("No upcoming payments or maturities")
-                        else {
-                            Text("Next unpaid installments and principal held at maturity. Projected interest is excluded from wealth.")
+            }
+            if (data.point.ledger.balances.isEmpty() && totals == WealthSummary(Bdt.ZERO, Bdt.ZERO, Bdt.ZERO, Bdt.ZERO, emptySet())) {
+                item { Text(if (date == null) "Add an account or holding to start tracking wealth." else "No balances on this date.") }
+            }
+            if (data.missing.size > 3 || data.staleMetals.size > 3) {
+                items(data.missing) { Text("Missing price · " + it) }
+                items(data.staleMetals) { Text("Stale price · " + it) }
+            }
+        }
+        if (charts) {
+            val snapshot = series.data
+            when {
+                series.failed -> item { TextButton({ retry++ }) { Text("Could not load charts. Retry") } }
+                snapshot == null -> item { CircularProgressIndicator() }
+                tab == InsightTab.Overview -> item(key = "cash-flow") { MonthlyBars(snapshot, false) }
+                else -> {
+                    val income = tab == InsightTab.Income
+                    val groups = rows.orEmpty()
+                    item(key = "category-" + tab.name) {
+                        CategoryChart(groups, income, active) { index ->
+                            category = index?.let { categoryKey(groups[it]) }
                         }
                     }
+                    if (groups.isNotEmpty()) item(key = "daily-" + tab.name) {
+                        DailyChart(snapshot, income, active?.let { groups[it] })
+                    }
+                    item(key = "monthly-" + tab.name) { MonthlyBars(snapshot, stacked = !income, incomeOnly = income) }
                 }
-                items(data.agenda, contentType = { "due" }) { due ->
-                    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { Due(due, point.date) } }
+            }
+        }
+        if (data != null) item(key = "balance-history") { WealthLines(data.history + data.point) }
+        if (data != null) item(key = "allocation") { Allocation(data) }
+        if (tab != InsightTab.Wealth || data == null) return@LazyColumn
+        val point = data.point
+        item {
+            Panel("Holding gains and losses") {
+                Line("Realized", point.realized.moneyText())
+                Line("Unrealized", point.unrealized?.moneyText() ?: "Incomplete")
+                Line("Dividends", point.dividends.moneyText())
+            }
+        }
+        if (date == null) {
+            item { Panel("Savings progress") { Savings(data) } }
+            item { Section("Financial goals") }
+            if (data.goals.isEmpty()) item { Text("No goals to display") }
+            items(data.goals, key = { "goal:" + it.id }, contentType = { "goal" }) { goal ->
+                Card(Modifier.fillMaxWidth().testTag("progress-" + goal.id), shape = MaterialTheme.shapes.extraLarge,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { GoalLine(goal) }
                 }
+            }
+            item {
+                Panel("Installments and maturities") {
+                    if (data.agenda.isEmpty()) Text("No upcoming payments or maturities")
+                    else {
+                        Text("Next unpaid installments and principal held at maturity. Projected interest is excluded from wealth.")
+                    }
+                }
+            }
+            items(data.agenda, contentType = { "due" }) { due ->
+                Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                        Column(Modifier.padding(16.dp)) { Due(due, point.date) }
+                    }
             }
         }
     }
