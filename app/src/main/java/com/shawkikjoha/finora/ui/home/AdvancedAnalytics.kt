@@ -30,18 +30,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 
 private enum class SectionChoice(val title: String) { SPENDING("Spending"), INCOME("Income"), WEALTH("Wealth") }
-private fun BigInteger?.money() = this?.let { Bdt.formatPoisha(it) } ?: "Incomplete"
+internal fun BigInteger?.money() = this?.let { Bdt.formatPoisha(it) } ?: "Incomplete"
 private fun BigInteger.growth(old: BigInteger) = (this - old).rateOf(old)?.let {
     if (this > old) "+$it" else it
 } ?: "No positive baseline"
 
 @Composable
-private fun Metric(name: String, value: String) {
+internal fun Metric(name: String, value: String) {
     AmountLine(name, value, LocalContentColor.current)
 }
 
 @Composable
-private fun AnalysisPanel(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun AnalysisPanel(title: String, content: @Composable ColumnScope.() -> Unit) {
     Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -236,12 +236,14 @@ internal fun AdvancedAnalytics(close: () -> Unit) {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.wealthResults(current: FinancialPeriod, old: FinancialPeriod) {
+internal fun androidx.compose.foundation.lazy.LazyListScope.wealthResults(
+    current: FinancialPeriod, old: FinancialPeriod, section: ReportSection? = null,
+) {
     val start = current.opening
     val end = current.closing
     val a = start.summary
     val b = end.summary
-    item {
+    if (section == null || section == ReportSection.SAVINGS) item {
         AnalysisPanel("Savings and cash flow") {
             Metric("Net cash flow", current.net.money())
             Metric("Savings rate", current.savingsRate ?: "No income")
@@ -254,7 +256,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.wealthResults(current
                 style = MaterialTheme.typography.bodySmall)
         }
     }
-    item {
+    if (section == null || section == ReportSection.WORTH) item {
         AnalysisPanel("Net worth") {
             Metric("Opening", a.netWide.money())
             Metric("Closing", b.netWide.money())
@@ -268,7 +270,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.wealthResults(current
             Text("Reconstructed from the current ledger and recorded valuations.", style = MaterialTheme.typography.bodySmall)
         }
     }
-    item {
+    if (section == null || section == ReportSection.ASSETS) item {
         AnalysisPanel("Asset allocation · opening → closing") {
             fun share(value: BigInteger, total: BigInteger?): String =
                 if (value.signum() < 0 || total == null) "—" else value.rateOf(total) ?: "—"
@@ -289,7 +291,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.wealthResults(current
             Text("Amounts show changes. Shares use total assets.", style = MaterialTheme.typography.bodySmall)
         }
     }
-    item {
+    if (section == null || section == ReportSection.ASSETS) item {
         AnalysisPanel("Investment performance") {
             Metric("Realized gain or loss", current.realized.money())
             Metric("Previous realized", old.realized.money())
@@ -299,7 +301,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.wealthResults(current
             Metric("Previous dividends", old.dividends.money())
         }
     }
-    item {
+    if (section == null || section == ReportSection.DEBT) item {
         AnalysisPanel("Debt and lending") {
             Metric("Opening debt", a.liabilities.format())
             Metric("Closing debt", b.liabilities.format())
@@ -312,6 +314,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.wealthResults(current
             Text("Principal payments exclude interest, fees and write-offs.", style = MaterialTheme.typography.bodySmall)
         }
     }
+    if (section != null && section != ReportSection.SAVINGS) return
     item { Text("Goal progress", style = MaterialTheme.typography.titleMedium) }
     if (current.goals.isEmpty()) item { Text("No goal balances at either boundary.") }
     items(current.goals) { goal ->

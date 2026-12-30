@@ -105,6 +105,7 @@ internal data class FinancialPeriod(
     val period: ReportPeriod, val income: FlowAnalysis, val spending: FlowAnalysis,
     val opening: WealthPoint, val closing: WealthPoint, val netSaved: BigInteger,
     val dps: BigInteger, val repaid: BigInteger, val recovered: BigInteger, val goals: List<GoalTrend>,
+    val statements: StatementBook,
 ) {
     val net = income.total - spending.total
     val savingsRate = net.rateOf(income.total)

@@ -2,6 +2,7 @@
 
 ## 0.5.0 · In development
 
+- M5.7: Add in-app monthly, annual and custom reports with account filters, comparisons, expandable entries, budget cycles and reconciled funds.
 - M5.6.1: Refine Insights with Material 3 scrollable tabs, shared date controls and tonal, expandable cards; open comparative analytics from Reports.
 - Use BDT gridlines, rounded bars, signed area/line charts, direct touch and accessible point selection, selectable category and allocation donuts, and readable dates.
 - Enable subtle selection motion by default while respecting Android animation settings. Preserve exact financial totals, privacy masking and the current Room schema.

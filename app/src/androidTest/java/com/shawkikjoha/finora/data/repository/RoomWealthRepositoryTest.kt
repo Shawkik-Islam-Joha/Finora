@@ -32,6 +32,11 @@ class RoomWealthRepositoryTest {
         val selection = AnalysisRange.TODAY.compare(day, java.time.DayOfWeek.MONDAY, true)
         val report = wealth.analytics(selection)
         assertEquals(2000.toBigInteger(), report.previous.spending.total)
+        val book = report.selected.statements
+        assertEquals(BigInteger.ZERO, book.all.difference)
+        assertEquals(3, book.all.lines.size)
+        assertEquals(6000.toBigInteger(), book.individual.getValue("s").transfers)
+        assertEquals((-6000).toBigInteger(), book.individual.getValue("cash").transfers)
         assertEquals(25000.toBigInteger(), report.selected.net)
         assertEquals(report.selected.net, report.selected.change)
         assertEquals("83.3%", report.selected.savingsRate)

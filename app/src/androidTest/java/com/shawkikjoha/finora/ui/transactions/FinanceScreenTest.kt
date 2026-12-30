@@ -55,6 +55,41 @@ class FinanceScreenTest {
         compose.onNodeWithTag("heat-1").assertIsSelected()
     }
 
+    @Test fun annualReportExpandsLedgerEntries() {
+        runBlocking {
+            accounts.save(cash)
+            transactions.create(LedgerEntry("snack", cash.id, TransactionKind.EXPENSE, Bdt(1234),
+                System.currentTimeMillis()), "Tea test")
+        }
+        compose.setContent {
+            FinoraTheme {
+                FinoraApp(accounts, categories, transactions,
+                    wealth = com.shawkikjoha.finora.data.repository.RoomWealthRepository(db))
+            }
+        }
+        waitFor(hasTestTag("finance-list"))
+        tap("nav-insights")
+        waitFor(hasTestTag("insight-Reports") or hasContentDescription("Show amounts"))
+        if (compose.onAllNodesWithContentDescription("Show amounts").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithContentDescription("Show amounts").performClick()
+        }
+        waitFor(hasTestTag("insight-Reports"))
+        compose.onNodeWithTag("insight-Reports").performScrollTo().performClick()
+        waitFor(hasTestTag("financial-reports"))
+        tap("financial-reports")
+        waitFor(hasTestTag("report-YEAR"))
+        tap("report-YEAR")
+        waitFor(hasTestTag("report-list"))
+        val list = compose.onNodeWithTag("report-list")
+        list.performScrollToNode(hasTestTag("report-group-EXPENSE"))
+        tap("report-group-EXPENSE")
+        list.performScrollToNode(hasText("Tea test"))
+        compose.onNodeWithText("Tea test").assertIsDisplayed()
+        list.performScrollToNode(hasTestTag("report-group-EXPENSE"))
+        tap("report-group-EXPENSE")
+        compose.onNodeWithText("Tea test").assertDoesNotExist()
+    }
+
     @Test fun analyticsOpensUnderlyingExpense() {
         runBlocking {
             accounts.save(cash)

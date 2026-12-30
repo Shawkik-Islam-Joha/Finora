@@ -107,7 +107,12 @@ Tap the period button on Overview, Spending, Income or Wealth to select a calend
 
 ## M5.7 · Financial reports — Critical
 
-Provide monthly, annual, income/expense, cash flow, category, account, budget, savings/goals, debt/lending, investment/asset, net worth and custom-range reports. Include filters, expandable breakdowns, comparisons, linked entries and reconciled opening/closing balances. Keep reports in-app. Show principal movements separately when reconciling funds.
+Open **Insights → Reports → Financial reports**. Choose Monthly, Annual or Custom. Tap the displayed dates to pick any day in a month or year, or set both inclusive endpoints for a custom report. Current periods stop today. Completed months and years compare against the full previous calendar period. Partial periods compare elapsed days, capped at the prior boundary. Custom ranges compare the preceding equal number of days.
+
+- Cash flow and category reports support all accounts or one account, including archived accounts. Expand transaction types and categories to review the underlying ledger entries. Compare income and expenses with the previous period.
+- Reconcile opening funds plus opening balances introduced during the period, net cash flow, signed principal and net transfers against closing ledger balances. Internal transfers cancel across accounts. Display any discrepancy explicitly.
+- Budgets show selected spending separately from overlapping full cycles with rollover and remaining balances. Savings and goals, debt and lending, investments and assets, and net worth use the same historical valuations as Advanced analytics.
+- Reports are read-only, in-app and covered by Insights privacy masking. No PDF generation, schema change or version bump.
 
 ## M5.8 · Financial health and smart insights — High
 

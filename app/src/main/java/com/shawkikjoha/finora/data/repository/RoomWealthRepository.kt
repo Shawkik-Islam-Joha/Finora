@@ -108,17 +108,22 @@ class RoomWealthRepository(
             fun calculate(): FinancialReport {
                 val posted = raw.map { it.toModel() }
                 val history = LedgerSnapshot(accounts, categories, posted.map { it.entry }).history(days, cutoffs)
+                val balances = days.zip(history).toMap()
                 val points = days.indices.associate { i -> days[i] to snapshots[i].summarize(history[i], local.zone) }
                 val savings = accounts.filter { !it.archived && it.type in setOf(AccountType.SAVINGS, AccountType.DEPOSIT) }
                     .mapTo(hashSetOf()) { it.id }
                 fun analyze(period: ReportPeriod): FinancialPeriod {
+                    val lines = mutableListOf<FundsLine>()
                     val incoming = mutableListOf<AnalysisEntry>()
                     val outgoing = mutableListOf<AnalysisEntry>()
                     var netSaved = BigInteger.ZERO
                     for (row in posted) {
                         val e = row.entry
                         val day = e.occurredAtMillis.localDay(local.zone)
-                        if (!period.containsDate(day)) continue
+                        if (!period.containsDate(day) || e.occurredAtMillis > instant.toEpochMilli()) continue
+                        val item = AnalysisEntry(row, day, names.getValue(e.accountId),
+                            labels[e.categoryId] ?: "Uncategorized")
+                        lines.add(FundsLine(item, e.destinationAccountId?.let(names::getValue)))
                         val destination = e.destinationAccountId in savings
                         if ((e.accountId in savings) != destination) netSaved += e.savingsChange(destination)
                         val bucket = when (e.kind) {
@@ -126,8 +131,7 @@ class RoomWealthRepository(
                             TransactionKind.EXPENSE -> outgoing
                             else -> continue
                         }
-                        bucket.add(AnalysisEntry(row, day, names.getValue(e.accountId),
-                            labels[e.categoryId] ?: "Uncategorized"))
+                        bucket.add(item)
                     }
                     val progress = goals.mapNotNull { goal ->
                         var before = BigInteger.ZERO
@@ -152,7 +156,9 @@ class RoomWealthRepository(
                         points.getValue(period.start.minusDays(1)), points.getValue(period.endExclusive.minusDays(1)),
                         netSaved, actions.filter { period.containsDate(LocalDate.ofEpochDay(it.day)) }
                             .sumOf { it.amount.toBigInteger() },
-                        paid(LoanDirection.BORROWED), paid(LoanDirection.LENT), progress)
+                        paid(LoanDirection.BORROWED), paid(LoanDirection.LENT), progress,
+                        StatementBook(accounts, names, period, balances.getValue(period.start.minusDays(1)),
+                            balances.getValue(period.endExclusive.minusDays(1)), lines))
                 }
                 return FinancialReport(analyze(comparison.selected), analyze(comparison.previous))
             }

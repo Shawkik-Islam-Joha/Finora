@@ -219,6 +219,7 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
     val prefs = ui.settings
     val repo = LocalWealth.current
     var tab by rememberSaveable { mutableStateOf(InsightTab.Overview) }
+    var reports by rememberSaveable { mutableStateOf(false) }
     var analytics by rememberSaveable { mutableStateOf(false) }
     var budgets by rememberSaveable { mutableStateOf(false) }
     var mode by rememberSaveable { mutableStateOf(AnalysisRange.MONTH) }
@@ -252,6 +253,10 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
         })
     val date = end.takeIf { it < today }
     val visible = prefs?.masked == false
+    if (visible && reports) {
+        FinancialReports(today, zone) { reports = false }
+        return
+    }
     if (visible && analytics) {
         AdvancedAnalytics { analytics = false }
         return
@@ -315,6 +320,16 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
             }
         }
         if (tab == InsightTab.Reports) {
+            item {
+                Card(onClick = { reports = true }, modifier = Modifier.fillMaxWidth().testTag("financial-reports"),
+                    shape = MaterialTheme.shapes.extraLarge) {
+                    ListItem(headlineContent = { Text("Financial reports") },
+                        supportingContent = { Text("Review monthly, annual or custom statements, budgets and wealth.") },
+                        leadingContent = { Icon(painterResource(R.drawable.ic_account_calendar), null) },
+                        trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.primaryContainer))
+                }
+            }
             item {
                 Card(onClick = { analytics = true }, modifier = Modifier.fillMaxWidth().testTag("advanced-analytics"),
                     shape = MaterialTheme.shapes.extraLarge) {
