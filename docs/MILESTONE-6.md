@@ -24,10 +24,12 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 ## M6.3 · Safe restore and recovery
 
-- [ ] Authenticate the manifest and every ZIP entry in isolation before touching live data. Enforce size limits and the exact entry list. Test duplicates, unsafe paths, missing or substituted files and plaintext entries. Restore from JSON only, never from the bundled CSV. Reject wrong passphrases, altered or truncated files, unsupported versions, broken links and invalid amounts.
-- [ ] Preview backup date, counts and totals. Explain replacement of local data, offer a safety backup and require a deliberate hold to replace. Cancel must leave everything unchanged.
-- [ ] Coordinate database and preferences replacement with rollback and recovery after process death. Keep device lock settings local. Refresh open screens and rebuild eligible reminders without duplicate posts.
-- [ ] Restore on a clean installation and over existing data. Reopen offline and compare the M6.1 fixture field by field, including links, reports, templates and balances. Test failure at each replacement stage.
+[Android CI on 0d452e9](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52822688119) passed on API 26, 30 and 35. Each emulator checked replacement, force-stop before confirmation, clean restore and reopen against the v0.5.0 fixture. API 35 restored in airplane mode. Fault injection covered database, both preference stores, reopen and the final switch. See [restore limits and recovery](M6-DATA.md#restore-and-recovery). Schema 10 contains no reminder rules or jobs. M6.8 owns schedule reconciliation when reminders ship.
+
+- [x] Authenticate the manifest and every ZIP entry in isolation before touching live data. Enforce size limits and the exact entry list. Test duplicates, unsafe paths, missing or substituted files and plaintext entries. Restore from JSON only, never from the bundled CSV. Reject wrong passphrases, altered or truncated files, unsupported versions, broken links and invalid amounts.
+- [x] Preview backup date, counts and totals. Explain replacement of local data, offer a safety backup and require a deliberate hold to replace. Cancel must leave everything unchanged.
+- [x] Coordinate database and preferences replacement with rollback and recovery after process death. Keep device lock settings local. Refresh open screens and rebuild eligible reminders without duplicate posts.
+- [x] Restore on a clean installation and over existing data. Reopen offline and compare the M6.1 fixture field by field, including links, reports, templates and balances. Test failure at each replacement stage.
 
 ## M6.4 · PIN and biometric app lock
 
@@ -71,7 +73,7 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 - [ ] Check More navigation, accessible labels, TalkBack, large text, light/dark themes, keyboard handling and hold-to-delete. Keep Discard single-tap.
 - [ ] Exercise upgrade → backup → restore → import → report reconciliation with 10,000+ synthetic entries. Measure elapsed time, memory and responsiveness. Verify no duplicate transactions or reminders.
-- [ ] Run JVM, lint, schema, migration and device tests on API 26, 30 and 35, including an optimized offline build. Record physical Samsung M14 results separately and disclose unverified cases.
+- [ ] Run JVM, lint, schema, migration and device tests on API 26, 30 and 35, including an optimized offline build. Verify the Samsung file picker, preview totals, safety backup, cancellation and hold-to-replace on synthetic data. Record physical Samsung M14 results separately and disclose unverified cases.
 - [ ] Update version metadata, README, architecture, changelog, recovery instructions and QA evidence. Verify PR checks, merge, verify main, tag the tested commit, publish v0.9.0 and prune merged milestone branches.
 
 ## Scope boundaries

@@ -12,7 +12,7 @@
 
 ## Current focus
 
-M1–M5 are released. [Milestone 6](MILESTONE-6.md) is underway for v0.9.0. M6.1 and M6.2 are complete on the development branch. M6.3 will implement safe restore and recovery from encrypted ZIP backups. See the [v0.5.0 upgrade and QA guide](M5-QA.md) for the baseline.
+M1–M5 are released. [Milestone 6](MILESTONE-6.md) is underway for v0.9.0. M6.1–M6.3 are complete on the development branch, including encrypted ZIP backup and restore. M6.4 will add optional PIN and biometric app lock. See the [v0.5.0 upgrade and QA guide](M5-QA.md) for the baseline.
 
 ## Scope exclusions
 

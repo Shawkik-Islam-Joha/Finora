@@ -1,6 +1,6 @@
 # M6.1 · Portable data and in-place upgrades
 
-[Milestone 6](MILESTONE-6.md) starts from [v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/tree/97752538688186d6ea97f0eb5574870e82432442), version code 5. The candidate is 0.9.0-dev, code 6, with the same package and Room schema 10. M6.2 creates encrypted ZIP backups. Restore and standalone CSV exchange remain planned for M6.3 and M6.5–M6.6.
+[Milestone 6](MILESTONE-6.md) starts from [v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/tree/97752538688186d6ea97f0eb5574870e82432442), version code 5. The candidate is 0.9.0-dev, code 6, with the same package and Room schema 10. M6.2 creates encrypted ZIP backups. M6.3 restores verified backups. Standalone CSV exchange remains planned for M6.5–M6.6.
 
 ## Room inventory
 
@@ -79,6 +79,25 @@ The [writer](../app/src/main/java/com/shawkikjoha/finora/backup/Backup.kt) uses 
 - Manifest fields are `archiveVersion`, `payloadVersion`, `roomVersion`, `createdAt` (UTC instant), `zone`, `rows`, `preferences` and `files`. Each file record contains `bytes` and lowercase hexadecimal `sha256`.
 - Each database JSON object maps table names to arrays of rows using schema column names and SQLite storage types. Boolean database columns remain integers. Settings map store names to key/value objects. Sets become arrays, and each Quick Add template stays a JSON string in its set.
 - The CSV header is `id,timestamp,kind,amount_bdt,account_id,account,category_id,category,destination_id,destination,note,linked,role`. Data cells are quoted with doubled embedded quotes and CRLF row endings. Potential spreadsheet formulas get a leading apostrophe in CSV only. Use JSON for exact original text.
+
+### Restore and recovery
+
+Use **More → Your data → Restore** and choose the original Finora ZIP. Enter the backup passphrase. Review the source date, time zone and counts. Select **Show totals** to see funds, income and expenses. **Back up current data first** opens the backup flow. Save a separate file and keep its passphrase. Cancel to leave all current records active, or press and hold **Hold to replace data** for one second to switch to the verified backup. Finora returns to Home with fresh screens and no pending Undo. Restore replaces records and portable preferences together. It never merges transactions or executes Quick Add.
+
+The [archive reader](../app/src/main/java/com/shawkikjoha/finora/backup/ArchiveReader.kt) accepts Finora v1 single-disk ZIPs with exactly five fixed entry names. It checks the central directory and local names, AES protection, entry authentication, lengths and hashes before loading records. Both the writer and reader enforce the following limits.
+
+| Resource | Maximum |
+|---|---:|
+| ZIP on disk | 64 MiB |
+| Total uncompressed contents | 128 MiB |
+| Manifest | 64 KiB |
+| Settings | 4 MiB |
+| Each other entry | 64 MiB |
+| Each table | 250,000 rows |
+
+The reader caches the encrypted ZIP privately and loads JSON into a separate Room database and two preference files. SQLite enforces primary and foreign keys. The app reopens the staged files and checks preferences, ledger calculations, reservations, debt, deposit schedules, holdings, budget projections and wealth before offering confirmation. A verification failure leaves current data active. Check the passphrase, original ZIP, available space and app version before retrying.
+
+A private [generation index](../app/src/main/java/com/shawkikjoha/finora/backup/Generation.kt) selects the three files as one set. Without an index the existing v0.5.0 files remain active. On confirmation, Finora syncs a temporary index then renames it atomically. If interrupted before the rename, startup uses the prior set. After the rename it uses the complete new set. Startup removes abandoned restore generations and retires the original files after a confirmed switch. Saved screens from an earlier dataset are discarded. This is process interruption recovery, not a user-facing undo feature. No device credentials, notification grants or OS jobs are restored. Schema 10 has no reminder rules. M6.7 and M6.8 must extend the inventory and reconcile eligible schedules on activation before enabling reminders.
 
 ## Format and validation contract
 
