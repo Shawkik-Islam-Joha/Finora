@@ -50,8 +50,8 @@ for baseline in 2 3 4 5; do
         masked=false
         seed
         expected='৳48,099.50'
-    if [[ "$baseline" == 5 ]]; then expected='৳1,135.01'; fi
-    bash .github/scripts/release-smoke.sh "$expected"
+        if [[ "$baseline" == 5 ]]; then expected='৳1,135.01'; fi
+        bash .github/scripts/release-smoke.sh "$expected"
         adb -e shell am force-stop "$package"
         verify_upgrade
         cleanup

@@ -2,12 +2,14 @@
 
 **Target v0.9.0** · [Baseline v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.5.0) · [Roadmap](ROADMAP.md)
 
-Keep Finora usable offline on Android 8.0 and later. Start with recoverable data before enabling app lock or bulk imports. Check an item only after implementation and verification. Record the relevant test, build or device result in the milestone PR. All implementation work starts unchecked.
+Keep Finora usable offline on Android 8.0 and later. Start with recoverable data before enabling app lock or bulk imports. Check an item only after implementation and verification. Record the relevant test, build or device result in the milestone PR.
 
 ## M6.1 · Data inventory and upgrade plan
 
-- [ ] Map every Room schema 10 table and Preferences DataStore key to its backup, restore and CSV policy. Include linked postings, archived rows, budgets, recurring plans, goal reservations, valuations, Quick Add templates and Home settings.
-- [ ] Define stable IDs, format versions, integer poisha, date and time-zone rules, supported versions and handling of unknown fields. Separate portable user data from device credentials, pending jobs and temporary UI state.
+See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md).
+
+- [x] Map every Room schema 10 table and Preferences DataStore key to its backup, restore and CSV policy. Include linked postings, archived rows, budgets, recurring plans, goal reservations, valuations, Quick Add templates and Home settings.
+- [x] Define stable IDs, format versions, integer poisha, date and time-zone rules, supported versions and handling of unknown fields. Separate portable user data from device credentials, pending jobs and temporary UI state.
 - [ ] Create a synthetic v0.5.0 fixture and independent expected balances, budget carry, holdings, debt, net worth and preferences. Include Bangla text, transfers, negative balances and missing prices.
 - [ ] Establish upgrade tests from schema 10 and retain earlier migration coverage. No destructive fallback. New locks and notifications default to off.
 

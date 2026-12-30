@@ -1,0 +1,81 @@
+# M6.1 · Portable data and in-place upgrades
+
+[Milestone 6](MILESTONE-6.md) starts from [v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/tree/97752538688186d6ea97f0eb5574870e82432442), version code 5. The candidate is 0.9.0-dev, code 6, with the same package and Room schema 10. Backup and CSV policies below are design contracts for M6.2–M6.6. This build does not yet create or restore files.
+
+## Room inventory
+
+Include every column and row of each table below in encrypted backups, including nulls and inactive history. Use the [schema 10 snapshot](../app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/10.json) for exact columns, types, constraints and foreign keys. Restore original keys and references into an isolated database. Do not replay events as new postings.
+
+| Table | Primary key | Restore rule | Transaction CSV |
+|---|---|---|---|
+| accounts | id | Keep opening balances, dates, types, styles and archives | Reference IDs and labels only |
+| categories | id | Preserve kind, appearance and archived IDs including starter rows | Reference IDs and labels only |
+| transactions | id | Keep posted time, revision times, notes and both transfer endpoints | One row per posting, subject to rules below |
+| wealth_events | id | Keep event kind and time before applying event references | Exclude |
+| wealth_links | transactionId | Preserve transaction ownership and role so linked actions remain protected | Linked flag and role only |
+| goals | id | Keep target, preferred account, status and archive state | Exclude |
+| goal_allocations | eventId, goalId, accountId | Preserve signed reservation deltas without counting them as cash | Exclude |
+| deposit_plans | id | Retain institution, dates, deposit type and linked account | Exclude |
+| deposit_installments | id | Keep each dated obligation separate from paid amounts | Exclude |
+| deposit_payments | eventId, installmentId | Restore payment splits against the original installments | Exclude |
+| deposit_terms | planId | Preserve funding, schedule, fees, renewal chain and closed state | Exclude |
+| deposit_actions | eventId | Retain corrections and reversal flags | Exclude |
+| loan_terms | loanId | Keep funded state, original amount, terms and archives | Exclude |
+| loan_dues | loanId, number | Retain installment sequence and principal, interest and fee components | Exclude |
+| loan_receipts | eventId | Keep write-offs distinct from cash receipts | Exclude |
+| investment_entries | eventId | Preserve operation, ownership and price history | Exclude |
+| metal_details | holdingId | Keep exact weight, stones, purity and units | Exclude |
+| metal_prices | id | Retain dated shared prices and deductions | Exclude |
+| holdings | id | Preserve asset class, name and unit | Exclude |
+| asset_movements | eventId | Restore quantities, basis, fees and event order | Exclude |
+| valuations | id | Keep every dated quote and leave missing prices absent | Exclude |
+| counterparties | id | Retain identities even when names match | Exclude |
+| loans | id | Retain direction, opening event, principal, dates and party | Exclude |
+| repayments | eventId | Preserve component splits and loan references | Exclude |
+| budgets | id | Keep cycle anchors, caps, rollover modes and paused templates separate from snapshots | Exclude |
+| category_limits | budgetId, categoryId | Keep units relative to plan type and preserve both warning thresholds | Exclude |
+
+## Preferences inventory
+
+Include these values in encrypted backups only. Exclude all preferences from CSV. Preserve absent optional values, empty sets and explicit false values separately. For each savings suffix, use the entire account ID after the first colon.
+
+| Store | Key | Type | Restore rule |
+|---|---|---|---|
+| dashboard | order | String | Preserve ordered comma-separated Home section names |
+| dashboard | disabled | String set | Keep hidden choices and default new optional cards to hidden |
+| dashboard | recent | Int | Accept 3, 5 or 10 |
+| dashboard | period | String | Validate the saved period enum |
+| dashboard | month | String | Parse the custom year-month, required for CUSTOM |
+| dashboard | masked | Boolean | Apply before displaying amounts |
+| dashboard | quick-add-v1 | String set | Validate each JSON template and its unique ID, name, kind, decimal amount, source, destination, category and note. Keep archived references disabled for posting. Never execute a template on restore |
+| savings | monthlyTarget | Long | Positive poisha when present |
+| savings | institution:$id | String | Savings profile, at most 80 characters |
+| savings | nickname:$id | String | Savings profile, at most 60 characters |
+| savings | digits:$id | String | Empty or four digits, retain leading zeros |
+| savings | rate:$id | String | Empty or validated decimal text, preserve precision |
+
+## Format and validation contract
+
+- Use a separately versioned encrypted container and logical payload, initially version 1 each. Authenticate the version metadata, source schema, creation instant, source zone and record counts. Only schema 10 is planned for payload v1 initially. Older app databases upgrade in place using Room first. Never infer compatibility from the app version alone.
+- Treat IDs as opaque UTF-8 strings. Preserve composite identities, enum names, Unicode, nulls and order-sensitive fields. Keep signed 64-bit BDT poisha exact and use wide sums. Preserve decimal strings for rates, units and ownership. Percentage allocations use basis points, fixed limits use poisha.
+- Preserve instant fields as Unix milliseconds and calendar dates as epoch days. Keep cycle-day and frequency settings as rules. Never shift a due date when restoring across zones. Group transactions using the destination device zone and disclose possible period changes.
+- Reject unsupported versions, unknown required features, duplicate keys, invalid enums, dangling references, corrupt counts and invalid numeric ranges before replacement. Only explicitly optional, nonfinancial metadata may be skipped. Block export of unmapped durable fields until reviewed. Never silently drop user data.
+- Coordinate all writers, including recurring budget materialization, during snapshot capture. Stage Room and both preferences stores together. Verify SQLite integrity, foreign keys, reservations, balances, holdings, schedules and reports before activation. Preserve the old generation until a successful reopen. Use a durable recovery marker to finish or roll back interrupted swaps before exposing the UI.
+- Exclude Room implementation tables, WAL/SHM files, computed totals, caches, drafts, navigation, pending Undo, PIN material, Keystore keys, biometric enrollment, notification permissions, alarms, worker IDs, URI grants and logs. Keep existing device protection on replacement. New installs and upgrades without prior protection start with lock and notifications off. No permission prompt, schedule or new posting on upgrade. When reminder rules arrive, version and inventory the portable rules separately from device jobs.
+- CSV v1 is UTF-8 transaction exchange. Preserve ID, timestamp with offset, kind, exact BDT decimal, account/category IDs and names, destination, note and linkage marker. One transfer is one row. Linked or principal rows are informational only. Reject unsupported rows and unresolved mappings in preview. Reimporting an unchanged ID is a no-op. Flag conflicts and potential duplicates for review. CSV cannot reconstruct a backup.
+- Keep Android automatic backup disabled. No PDF, printing, network dependency or remote sync.
+
+## Upgrade evidence and reusable fixture
+
+Run Android CI on a disposable emulator. The workflow builds the immutable v0.5.0 source and compiles [SchemaTenProbe](../.github/scripts/SchemaTenProbe.kt) into its test APK. Seed through actual repositories, replace in place with the same signing key, inspect the upgraded records, add a valuation and force-stop before rechecking. Preserve the v0.2–v0.4 probes. API 35 also opens the upgraded optimized app offline in both themes before debug inspection.
+
+| Synthetic input | Independent expected result in poisha |
+|---|---|
+| Cash 100000 + income 10001 − transfer 5000 − tea 1250 + borrowed principal 10000 | 113751 |
+| Savings 20000 + transfer 5000, with 4000 reserved | 25000 balance, 21000 free |
+| Other account starts at zero and spends 250 | −250 |
+| Available cash plus other, then add savings once | 113501 available, 138501 total |
+| June 2025 limit 5000, expenses 1250 + 250 | 3500 July carry, 8500 adjusted July allowance |
+| Two units without a quote, then a 1500 unit price | Initially incomplete, then 138501 + 3000 − 10000 debt = 131501 net worth |
+
+The fixture also checks an archived Bangla category, a comma in a Bangla note, a paused recurring budget, a category limit, a linked loan, Home settings, Quick Add and a savings profile. Use the same oracle for M6.2–M6.3 round trips. Schema 10 → 10 tests binary replacement and persistence. When a new schema is introduced, retain 10.json, add the migration and update the candidate assertion. Never use destructive fallback.
