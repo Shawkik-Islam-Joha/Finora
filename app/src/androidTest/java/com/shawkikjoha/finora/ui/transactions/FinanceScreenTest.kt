@@ -449,7 +449,8 @@ class FinanceScreenTest {
         render()
         tap("nav-activity")
         waitFor(hasTestTag("activity-search"))
-        waitFor(hasText("Matches · 2"))
+        waitFor(hasTestTag("tx-move"))
+        compose.onNodeWithTag("activity-matches").assertDoesNotExist()
     }
 
     @Test fun activitySearchSurvivesNavigationAndEditingRefreshesMatches() {
@@ -468,12 +469,14 @@ class FinanceScreenTest {
         compose.onNodeWithTag("tx-note").performScrollTo().performTextReplacement("Coffee")
         tap("save-tx")
         waitFor(hasText("No matching transactions"))
+        waitFor(hasText("Matches · 0"))
         tap("reset-activity")
-        waitFor(hasText("Matches · 2"))
+        waitFor(hasTestTag("tx-move"))
+        compose.onNodeWithTag("activity-matches").assertDoesNotExist()
         assertEquals("Coffee", saved().single { it.entry.id == "fee" }.description)
     }
 
-    @Test fun activityFiltersValidateLimitsShowTransferTotalsAndClearIndividually() {
+    @Test fun activityFiltersValidateLimitsAndClearIndividually() {
         activityWithHistory()
         val original = saved()
         tap("activity-filters")
@@ -485,12 +488,15 @@ class FinanceScreenTest {
         androidx.test.espresso.Espresso.closeSoftKeyboard()
         tap("filter-account-save")
         tap("apply-filters")
-        waitFor(hasText("Matches · 1"))
-        compose.onNodeWithTag("activity-summary").assertTextContains("৳50.00").assertTextContains("৳0.00")
+        compose.waitUntil(10000) { compose.onAllNodesWithTag("tx-fee").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("tx-move").assertExists()
+        compose.onNodeWithTag("activity-summary").assertDoesNotExist()
+        compose.onNodeWithTag("activity-matches").assertDoesNotExist()
         tap("remove-kind")
         compose.onNodeWithTag("remove-kind").assertDoesNotExist()
         tap("clear-filters")
-        waitFor(hasText("Matches · 2"))
+        waitFor(hasTestTag("tx-fee"))
+        compose.onNodeWithTag("activity-matches").assertDoesNotExist()
         assertEquals(original, saved())
     }
 
@@ -498,18 +504,23 @@ class FinanceScreenTest {
         activityWithHistory()
         tap("activity-sort")
         tap("sort-LOWEST")
-        waitFor(hasText("Lowest amount first"))
+        compose.waitUntil(10000) {
+            val fee = compose.onAllNodesWithTag("tx-fee").fetchSemanticsNodes().firstOrNull()
+            val move = compose.onAllNodesWithTag("tx-move").fetchSemanticsNodes().firstOrNull()
+            fee != null && move != null && fee.boundsInRoot.top < move.boundsInRoot.top
+        }
         val fee = compose.onNodeWithTag("tx-fee").fetchSemanticsNode().boundsInRoot
         val move = compose.onNodeWithTag("tx-move").fetchSemanticsNode().boundsInRoot
         assertTrue(fee.top < move.top)
         tap("activity-filters")
         tap("filter-kind-INCOME")
         tap("cancel-filters")
-        compose.onNodeWithTag("activity-summary").assertTextContains("Matches · 2")
+        compose.onNodeWithTag("activity-summary").assertDoesNotExist()
         compose.onNodeWithTag("activity-search").performTextReplacement("RESERVE")
         waitFor(hasText("Matches · 1"))
         tap("clear-search")
-        waitFor(hasText("Matches · 2"))
+        waitFor(hasTestTag("tx-fee"))
+        compose.onNodeWithTag("activity-matches").assertDoesNotExist()
     }
 
     private fun openAccount(id: String) {
@@ -555,12 +566,13 @@ class FinanceScreenTest {
         compose.onNodeWithTag("detail-out").assertTextEquals("৳50.00")
         compose.onNodeWithTag("detail-expenses").assertTextEquals("৳10.50")
         viewHistory()
-        waitFor(hasText("Matches · 2"))
+        waitFor(hasTestTag("tx-move"))
+        compose.onNodeWithTag("activity-matches").assertDoesNotExist()
         tap("activity-filters")
         compose.onNodeWithTag("filter-account-save").assertDoesNotExist()
         tap("filter-kind-TRANSFER")
         tap("apply-filters")
-        waitFor(hasText("Matches · 1"))
+        waitFor(hasTestTag("tx-move"))
         compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-move"))
         compose.onNodeWithTag("tx-move").assertTextContains("Transfer out").assertTextContains("−৳50.00")
             .assertTextContains("Balance after · ৳39.50")
@@ -586,14 +598,15 @@ class FinanceScreenTest {
         compose.onNodeWithTag("quick-TRANSFER").assertDoesNotExist()
         compose.onNodeWithTag("confirm-status").assertDoesNotExist()
         viewHistory()
-        waitFor(hasText("Matches · 1"))
+        waitFor(hasTestTag("tx-move"))
         compose.onNodeWithTag("tx-move").assertTextContains("Transfer in").assertTextContains("+৳50.00")
             .assertTextContains("Balance after · ৳50.00")
         compose.onNodeWithTag("add-tx").assertDoesNotExist()
         compose.onNodeWithTag("activity-search").performTextReplacement("Tea")
         waitFor(hasText("No matching transactions"))
+        waitFor(hasText("Matches · 0"))
         tap("reset-activity")
-        waitFor(hasText("Matches · 1"))
+        waitFor(hasTestTag("tx-move"))
         assertTrue(runBlocking { accounts.observe().first().rows.single { it.account.id == "save" }.account.archived })
     }
 

@@ -99,6 +99,12 @@ Keep the v0.5.0 target and the six Insights sections. Use a compact scrollable M
 - Instrumentation: tap and scrub monthly charts, step selection, expand/collapse, verify the selected amount after a light-to-dark/dynamic theme change with 200% text, verify category filtering, calendar selection, Reports drill-down and shared privacy.
 - Device release checks: 360 dp and narrower widths, landscape/short height, 100% and 200% text, light/dark and API 31+ dynamic color, visually check contrast, axes, chart clipping, touch selection, TalkBack and animation scale 0x. Verify on the existing API 26/30/35 CI matrix and a supported physical Android device before release. Do not mark these device checks passed until actually run.
 
+### Activity and Insights follow-up
+
+Activity shows Matches below the search field only for a nonblank search, including zero results. The sort menu and daily headings remain. Insights opens directly on the tabs. Privacy follows Home, with a text action to reveal masked amounts.
+
+Tap the period button on Overview, Spending, Income or Wealth to select a calendar week, month or inclusive custom range. Week starts follow the device locale. Current periods stop at today. Choose any day in a past week or month to view that full period. The same dates apply across these four sections, replacing the fixed six-month chart window. For more than 31 days, group consecutive days into at most 31 intervals and omit the day grid. Balance history samples up to seven dates including both endpoints. Net worth and allocation are closing snapshots. Budgets retain their own cycle picker and Reports retains its comparative filters.
+
 ## M5.7 · Financial reports — Critical
 
 Provide monthly, annual, income/expense, cash flow, category, account, budget, savings/goals, debt/lending, investment/asset, net worth and custom-range reports. Include filters, expandable breakdowns, comparisons, linked entries and reconciled opening/closing balances. Use print-friendly layouts and user-initiated PDF generation. Show principal movements separately when reconciling funds.

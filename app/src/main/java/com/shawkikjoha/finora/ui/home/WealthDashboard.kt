@@ -1,6 +1,8 @@
 package com.shawkikjoha.finora.ui.home
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -43,16 +45,16 @@ internal data class DashboardState(val data: WealthDashboardData? = null, val fa
 
 @Composable
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-internal fun dashboardState(date: LocalDate?, history: Boolean, retry: Int = 0): DashboardState {
+internal fun dashboardState(date: LocalDate?, history: Boolean, retry: Int = 0, start: LocalDate? = null): DashboardState {
     val wealth = LocalWealth.current
-    return key(date, history, retry) {
+    return key(date, history, retry, start) {
         val source = remember(wealth) {
             flow {
                 while (true) {
                     emit(LocalDate.now())
                     delay(60_000)
                 }
-            }.distinctUntilChanged().flatMapLatest { wealth.observeDashboard(date, history) }
+            }.distinctUntilChanged().flatMapLatest { wealth.observeDashboard(date, history, start) }
                 .map { DashboardState(it) }.catch { emit(DashboardState(failed = true)) }
         }
         source.collectAsStateWithLifecycle(DashboardState()).value
@@ -219,7 +221,10 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
     var tab by rememberSaveable { mutableStateOf(InsightTab.Overview) }
     var analytics by rememberSaveable { mutableStateOf(false) }
     var budgets by rememberSaveable { mutableStateOf(false) }
-    var selected by rememberSaveable { mutableStateOf<Long?>(null) }
+    var mode by rememberSaveable { mutableStateOf(AnalysisRange.MONTH) }
+    var anchor by rememberSaveable { mutableStateOf<Long?>(null) }
+    var customStart by rememberSaveable { mutableStateOf<Long?>(null) }
+    var budgetDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
     val calendar by remember {
@@ -232,8 +237,20 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
         }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(java.time.ZoneId.systemDefault() to LocalDate.now())
     val (zone, today) = calendar
-    val date = selected?.let(LocalDate::ofEpochDay)?.takeIf { it < today }
-    val end = date ?: today
+    val chosen = minOf(today, anchor?.let(LocalDate::ofEpochDay) ?: today)
+    val weekStart = java.time.temporal.WeekFields.of(java.util.Locale.getDefault()).firstDayOfWeek
+    val start = when (mode) {
+        AnalysisRange.WEEK -> chosen.with(java.time.temporal.TemporalAdjusters.previousOrSame(weekStart))
+        AnalysisRange.CUSTOM -> minOf(chosen, customStart?.let(LocalDate::ofEpochDay) ?: chosen)
+        else -> chosen.withDayOfMonth(1)
+    }
+    val end = if (tab == InsightTab.Budgets) minOf(today, budgetDay?.let(LocalDate::ofEpochDay) ?: today)
+        else minOf(today, when (mode) {
+            AnalysisRange.WEEK -> start.plusDays(6)
+            AnalysisRange.CUSTOM -> chosen
+            else -> start.withDayOfMonth(start.lengthOfMonth())
+        })
+    val date = end.takeIf { it < today }
     val visible = prefs?.masked == false
     if (visible && analytics) {
         AdvancedAnalytics { analytics = false }
@@ -243,19 +260,26 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
         com.shawkikjoha.finora.ui.budgets.BudgetScreen(repo.insightBudgets) { budgets = false }
         return
     }
-    if (visible && picking) DayPicker(end, { picking = false }, latest = today) {
-        selected = it.takeIf { day -> day < today }?.toEpochDay()
-        picking = false
+    if (visible && picking) {
+        if (tab == InsightTab.Budgets) DayPicker(end, { picking = false }, latest = today) {
+            budgetDay = it.toEpochDay()
+            picking = false
+        } else InsightPeriodDialog(mode, start, end, today, { picking = false }) { period, first, last ->
+            mode = period
+            customStart = first.toEpochDay()
+            anchor = last.takeUnless { it == today && period != AnalysisRange.CUSTOM }?.toEpochDay()
+            picking = false
+        }
     }
     val showWorth = tab == InsightTab.Wealth || tab == InsightTab.Overview
-    val state = if (visible && showWorth) dashboardState(date, true, retry) else DashboardState()
+    val state = if (visible && showWorth) dashboardState(date, true, retry, start) else DashboardState()
     val charts = visible && tab in listOf(InsightTab.Overview, InsightTab.Spending, InsightTab.Income)
-    val series = if (charts) key(repo, end, zone, retry) {
-        remember { repo.charts(end, zone).map { ChartLoad(it) }.catch { emit(ChartLoad(failed = true)) } }
+    val series = if (charts) key(repo, start, end, zone, retry) {
+        remember { repo.charts(start, end, zone).map { ChartLoad(it) }.catch { emit(ChartLoad(failed = true)) } }
             .collectAsStateWithLifecycle(ChartLoad()).value
     } else ChartLoad()
     val rows = if (tab == InsightTab.Income) series.data?.income else series.data?.expenses
-    var category by rememberSaveable(tab, end.toEpochDay()) { mutableStateOf<String?>(null) }
+    var category by rememberSaveable(tab, start.toEpochDay(), end.toEpochDay()) { mutableStateOf<String?>(null) }
     fun categoryKey(row: InsightCategory) = row.id?.let { "id:$it" } ?: "uncategorized"
     val active = rows?.indexOfFirst { categoryKey(it) == category }?.takeIf { it >= 0 }
     val budgetState = if (visible && tab == InsightTab.Budgets) key(repo, calendar, retry) {
@@ -270,23 +294,14 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
     LaunchedEffect(tab, visible) { list.scrollToItem(0) }
     LazyColumn(modifier.testTag("wealth-list"), state = list, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(tab.name, Modifier.weight(1f).testTag("wealth-title").semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall)
-                if (prefs != null) {
-                    IconButton({ model.save(prefs.copy(masked = !prefs.masked)) },
-                        modifier = Modifier.testTag("wealth-visibility"), enabled = !ui.saving) {
-                        Icon(painterResource(if (prefs.masked) R.drawable.ic_home_hidden else R.drawable.ic_home_visible),
-                            if (prefs.masked) "Show amounts" else "Hide amounts")
-                    }
-                }
-            }
-            if (ui.failed) TextButton({ model.load() }) { Text("Retry preferences") }
-        }
+        if (ui.failed) item { TextButton({ model.load() }) { Text("Retry preferences") } }
         if (prefs == null) return@LazyColumn
         if (prefs.masked) {
-            item { Text("Amounts are hidden on Home and Insights.") }
+            item {
+                Text("Amounts are hidden on Home and Insights.")
+                TextButton({ model.save(prefs.copy(masked = false)) }, enabled = !ui.saving,
+                    modifier = Modifier.semantics { contentDescription = "Show amounts" }) { Text("Show amounts") }
+            }
             return@LazyColumn
         }
         stickyHeader {
@@ -316,13 +331,14 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
                 OutlinedButton({ picking = true }, Modifier.testTag("insight-date")) {
                     Icon(painterResource(R.drawable.ic_account_calendar), null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(when (tab) {
-                        InsightTab.Budgets -> "Cycle containing " + end.label()
-                        InsightTab.Income, InsightTab.Spending -> end.withDayOfMonth(1).label() + " – " + end.label()
-                        else -> "Through " + end.label()
-                    })
+                    Text(if (tab == InsightTab.Budgets) "Cycle containing " + end.label()
+                        else mode.name.lowercase().replaceFirstChar { it.uppercase() } + " · " +
+                            if (start == end) end.label() else start.label() + " – " + end.label())
                 }
-                if (date != null) TextButton({ selected = null }) { Text("Today") }
+                if (date != null) TextButton({
+                    if (tab == InsightTab.Budgets) budgetDay = null
+                    else { anchor = null; if (mode == AnalysisRange.CUSTOM) mode = AnalysisRange.MONTH }
+                }) { Text(if (tab == InsightTab.Budgets) "Today" else "Current") }
             }
         }
         if (tab == InsightTab.Budgets) {
@@ -445,4 +461,50 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
 @Composable
 private fun Section(title: String) {
     Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun InsightPeriodDialog(
+    initial: AnalysisRange, first: LocalDate, last: LocalDate, today: LocalDate,
+    close: () -> Unit, apply: (AnalysisRange, LocalDate, LocalDate) -> Unit,
+) {
+    var option by rememberSaveable { mutableStateOf(initial) }
+    var from by rememberSaveable { mutableLongStateOf(first.toEpochDay()) }
+    var to by rememberSaveable { mutableLongStateOf(last.toEpochDay()) }
+    var picker by rememberSaveable { mutableIntStateOf(0) }
+    val a = LocalDate.ofEpochDay(from)
+    val b = LocalDate.ofEpochDay(to)
+    if (picker != 0) {
+        DayPicker(if (picker == 1) a else b, { picker = 0 }, latest = today) {
+            if (picker == 1) { from = it.toEpochDay(); to = maxOf(from, to) }
+            else { to = it.toEpochDay(); from = minOf(from, to) }
+            picker = 0
+        }
+        return
+    }
+    AlertDialog(onDismissRequest = close, title = { Text("Insights period") }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(AnalysisRange.WEEK, AnalysisRange.MONTH, AnalysisRange.CUSTOM).forEach { range ->
+                    FilterChip(option == range, { option = range },
+                        { Text(range.name.lowercase().replaceFirstChar { it.uppercase() }) },
+                        Modifier.testTag("period-" + range.name))
+                }
+            }
+            if (option == AnalysisRange.CUSTOM) {
+                OutlinedButton({ picker = 1 }) { Text("From " + a.label()) }
+                OutlinedButton({ picker = 2 }) { Text("To " + b.label()) }
+            } else {
+                OutlinedButton({ picker = 2 }) {
+                    Text((if (option == AnalysisRange.WEEK) "Week of " else "Month of ") + b.label())
+                }
+                TextButton({ to = today.toEpochDay() }) {
+                    Text(if (option == AnalysisRange.WEEK) "This week" else "This month")
+                }
+            }
+        }
+    }, confirmButton = {
+        TextButton({ apply(option, a, b) }, Modifier.testTag("period-apply")) { Text("Apply") }
+    }, dismissButton = { TextButton(close) { Text("Cancel") } })
 }

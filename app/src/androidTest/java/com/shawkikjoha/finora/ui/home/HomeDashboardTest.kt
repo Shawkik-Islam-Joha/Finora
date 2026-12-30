@@ -62,7 +62,7 @@ class HomeDashboardTest {
                 }
             }
         }
-        waitFor(hasTestTag("wealth-title"))
+        waitFor(hasTestTag("wealth-list"))
         waitFor(hasTestTag("insight-Wealth"))
         compose.onNodeWithTag("insight-Wealth").performScrollTo().performClick()
         compose.onNodeWithTag("insight-Wealth").assertIsSelected()
@@ -132,14 +132,35 @@ class HomeDashboardTest {
         scroll("home-WEALTH")
         waitFor(hasTestTag("wealth-net") and hasText("৳117.50"))
         tap("nav-insights")
-        waitFor(hasTestTag("wealth-title"))
+        waitFor(hasTestTag("wealth-list"))
         waitFor(hasTestTag("wealth-net") and hasText("৳117.50"))
-        tap("wealth-visibility")
+        compose.onNodeWithTag("wealth-visibility").assertDoesNotExist()
+        tap("nav-home")
+        waitFor(hasTestTag("home-visibility"))
+        tap("home-visibility")
+        waitFor(hasTestTag("home-total") and hasText("••••"))
+        tap("nav-insights")
         waitFor(hasText("Amounts are hidden on Home and Insights."))
         compose.onNodeWithTag("wealth-net").assertDoesNotExist()
         tap("nav-home")
         waitFor(hasTestTag("home-total") and hasText("••••"))
         compose.onNodeWithText("৳117.50").assertDoesNotExist()
+    }
+
+    @Test fun insightPeriodPersistsAcrossSectionsAndCanBeCancelled() {
+        render()
+        tap("nav-insights")
+        waitFor(hasTestTag("insight-date"))
+        tap("insight-date")
+        tap("period-WEEK")
+        tap("period-apply")
+        waitFor(hasText("Week ·", substring = true))
+        tap("insight-Spending")
+        waitFor(hasText("Week ·", substring = true))
+        tap("insight-date")
+        tap("period-CUSTOM")
+        compose.onNodeWithText("Cancel").performClick()
+        waitFor(hasText("Week ·", substring = true))
     }
 
     @Test fun changingPeriodLeavesBalancesAndRecentHistoryIntact() {

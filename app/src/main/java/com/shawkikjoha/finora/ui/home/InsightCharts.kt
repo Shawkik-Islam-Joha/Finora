@@ -185,37 +185,56 @@ private fun Plot(
     }
 }
 
+private fun InsightSeries.bucketLabel(i: Int): String {
+    val first = buckets.getOrNull(i) ?: start.plusDays(i.toLong())
+    val last = if (buckets.isEmpty()) first else buckets.getOrNull(i + 1)?.minusDays(1) ?: end
+    return if (first == last) chartDate(first) else chartDate(first) + " – " + chartDate(last)
+}
+
+private fun shortDate(day: java.time.LocalDate) = day.format(DateTimeFormatter.ofPattern("d MMM"))
+
 @Composable
 internal fun MonthlyBars(series: InsightSeries, stacked: Boolean, incomeOnly: Boolean = false) {
     val colors = insightPalette()
     val surface = MaterialTheme.colorScheme.surfaceContainer
     val finance = LocalFinanceColors.current
     val cashColors = listOf(finance.income.onSurfaceOf(surface), finance.expense.onSurfaceOf(surface))
-    val labels = series.months.map { it.format(monthFormat) }
-    var focus by rememberSaveable(series.end.toEpochDay()) { mutableIntStateOf(series.months.lastIndex) }
+    val ranged = series.buckets.isNotEmpty()
+    val labels = if (ranged) series.buckets.indices.map { series.bucketLabel(it) } else series.months.map { it.format(monthFormat) }
+    val ticks = if (ranged) series.buckets.map(::shortDate) else labels.map { it.substringBefore(' ') }
+    var selectedIndex by rememberSaveable(series.start, series.end) { mutableIntStateOf(labels.lastIndex) }
+    val focus = selectedIndex.coerceIn(labels.indices)
     val totals = series.flows
     val values = totals.flatMap { if (stacked) listOf(it.expenses) else if (incomeOnly) listOf(it.income) else listOf(it.income, it.expenses) }
     val peak = values.maxOrNull() ?: BigInteger.ZERO
     val amounts = totals.map { if (stacked) it.expenses.bdt() else if (incomeOnly) it.income.bdt()
         else "Income ${it.income.bdt()}, expenses ${it.expenses.bdt()}" }
-    val title = if (stacked) "Monthly spending" else if (incomeOnly) "Monthly income" else "Cash flow"
+    val title = if (stacked) "Spending trend" else if (incomeOnly) "Income trend" else "Cash flow"
     ChartFrame(title) { large ->
-        Text("Six months through ${chartDate(series.end)}", style = MaterialTheme.typography.bodySmall,
+        if (ranged) {
+            val income = totals.sumOf { it.income }
+            val expense = totals.sumOf { it.expenses }
+            if (!stacked && !incomeOnly) {
+                Line("Period income", income.bdt())
+                Line("Period expenses", expense.bdt())
+                Line("Net cash flow", (income - expense).bdt(), true)
+            } else Line("Period total", (if (stacked) expense else income).bdt(), true)
+        } else Text("Six months through ${chartDate(series.end)}", style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (peak.signum() == 0) {
-            Text("No recorded ${if (stacked) "spending" else if (incomeOnly) "income" else "income or expenses"} in six months.")
+            Text("No recorded ${if (stacked) "spending" else if (incomeOnly) "income" else "income or expenses"} in this period.")
             return@ChartFrame
         }
         val pair = totals[focus]
         val net = if (stacked) pair.expenses else if (incomeOnly) pair.income else pair.net
         SelectionValue(labels[focus] + if (!stacked && !incomeOnly) " · Net cash flow" else "", net.bdt(),
-            focus, labels.size, { focus = it }, if (stacked || incomeOnly) LocalContentColor.current else
+            focus, labels.size, { selectedIndex = it }, if (stacked || incomeOnly) LocalContentColor.current else
                 if (net.signum() < 0) cashColors[1] else if (net.signum() > 0) cashColors[0] else LocalContentColor.current)
         val selected = marker(focus)
         val axis = remember(values) { PlotAxis(values) }
         val highlight = MaterialTheme.colorScheme.primary.copy(alpha = .12f)
-        Plot(axis, labels.map { it.substringBefore(' ') }, focus, large, labels[focus] + " · " + amounts[focus] + if (!stacked && !incomeOnly) " · Net " + net.bdt() else "",
-            if (stacked) "spending-plot" else if (incomeOnly) "income-plot" else "cash-flow-plot", { focus = it }) {
+        Plot(axis, ticks, focus, large, labels[focus] + " · " + amounts[focus] + if (!stacked && !incomeOnly) " · Net " + net.bdt() else "",
+            if (stacked) "spending-plot" else if (incomeOnly) "income-plot" else "cash-flow-plot", { selectedIndex = it }) {
             val slot = size.width / labels.size
             drawRoundRect(highlight, Offset(selected * slot + slot * .04f, 0f),
                 Size(slot * .92f, size.height), CornerRadius(8.dp.toPx()))
@@ -298,11 +317,11 @@ private fun Curve(values: List<BigInteger?>, labels: List<String>, focus: Int, l
 internal fun WealthLines(points: List<WealthPoint>) {
     if (points.isEmpty()) return
     var funds by rememberSaveable { mutableStateOf(false) }
-    var selectedIndex by rememberSaveable(points.last().date.toEpochDay()) { mutableIntStateOf(points.lastIndex) }
+    var selectedIndex by rememberSaveable(points.first().date, points.last().date) { mutableIntStateOf(points.lastIndex) }
     val focus = selectedIndex.coerceIn(points.indices)
     val values = points.map { if (funds) it.summary.funds.poisha.toBigInteger() else it.summary.netWide }
     val amounts = values.map { it?.bdt() ?: "Incomplete" }
-    val labels = points.map { it.date.format(monthFormat) }
+    val labels = points.map { shortDate(it.date) }
     ChartFrame("Balance history") { large ->
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             listOf("Net worth", "Total funds").forEachIndexed { i, label ->
@@ -311,12 +330,12 @@ internal fun WealthLines(points: List<WealthPoint>) {
             }
         }
         SelectionValue(chartDate(points[focus].date), amounts[focus], focus, points.size, { selectedIndex = it })
-        Curve(values, labels.map { it.substringBefore(' ') }, focus, large,
+        Curve(values, labels, focus, large,
             chartDate(points[focus].date) + " · " + amounts[focus], "balance-plot") { selectedIndex = it }
         if (values.contains(null)) Text("Gaps indicate missing valuations.")
         if (!funds && points[focus].staleMetalIds.isNotEmpty()) Text("Some metal prices are over 30 days old.")
         if (large) points.forEachIndexed { i, p -> Line(chartDate(p.date), amounts[i]) }
-        Text("Month ends and selected date, reconstructed from the current ledger.", style = MaterialTheme.typography.bodySmall)
+        Text("End-of-day balances from the current ledger. Today shows the latest balance.", style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -425,22 +444,29 @@ internal fun CategoryChart(rows: List<InsightCategory>, income: Boolean, selecte
 internal fun DailyChart(series: InsightSeries, income: Boolean, category: InsightCategory?) {
     val rows = if (income) series.income else series.expenses
     val days = remember(rows, category) {
-        category?.days ?: List(series.end.dayOfMonth) { index -> rows.sumOf { it.days[index] } }
+        category?.days ?: List(rows.firstOrNull()?.days?.size ?: 0) { index -> rows.sumOf { it.days[index] } }
     }
+    if (days.isEmpty()) return
     val cumulative = remember(days) { days.runningFold(BigInteger.ZERO, BigInteger::add).drop(1) }
-    var selectedIndex by rememberSaveable(series.end.toEpochDay()) { mutableIntStateOf(days.lastIndex) }
+    var selectedIndex by rememberSaveable(series.start, series.end) { mutableIntStateOf(days.lastIndex) }
     val focus = selectedIndex.coerceIn(days.indices)
     val peak = days.maxOrNull() ?: BigInteger.ZERO
     val ink = MaterialTheme.colorScheme.primary
     val base = MaterialTheme.colorScheme.surfaceContainerHighest
-    val start = series.end.withDayOfMonth(1)
+    val start = series.start
+    val grouped = series.end.toEpochDay() - start.toEpochDay() + 1 > days.size
+    val dates = series.buckets.ifEmpty { days.indices.map { start.plusDays(it.toLong()) } }
     val gap = start.dayOfWeek.value - 1
-    ChartFrame(if (income) "Daily income" else "Daily spending") { large ->
+    ChartFrame(if (grouped) "Cumulative trend" else if (income) "Daily income" else "Daily spending") { large ->
         Text(category?.label ?: "All categories", Modifier.testTag("daily-category"))
-        SelectionValue(chartDate(start.plusDays(focus.toLong())), days[focus].bdt(), focus, days.size, { selectedIndex = it })
-        Line("Month to date", cumulative[focus].bdt())
-        Curve(cumulative, days.indices.map { (it + 1).toString() }, focus, large,
-            "Cumulative through day ${focus + 1} · ${cumulative[focus].bdt()}", "daily-plot") { selectedIndex = it }
+        SelectionValue(series.bucketLabel(focus), days[focus].bdt(), focus, days.size, { selectedIndex = it })
+        Line("Running total", cumulative[focus].bdt())
+        Curve(cumulative, dates.map(::shortDate), focus, large,
+            "Cumulative · ${series.bucketLabel(focus)} · ${cumulative[focus].bdt()}", "daily-plot") { selectedIndex = it }
+        if (grouped) {
+            if (large) days.forEachIndexed { i, amount -> Line(series.bucketLabel(i), amount.bdt()) }
+            return@ChartFrame
+        }
         Text("Deeper color means a larger daily amount. Blank shading means no entries.", style = MaterialTheme.typography.bodySmall)
         Column(Modifier.horizontalScroll(rememberScrollState())) {
             Row {
@@ -461,7 +487,7 @@ internal fun DailyChart(series: InsightSeries, income: Boolean, category: Insigh
                                 .padding(3.dp), shape = MaterialTheme.shapes.small,
                                 color = if (focus == i) ink else color,
                                 contentColor = if (focus == i) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.onSurfaceOf(color)) {
-                                Box(contentAlignment = Alignment.Center) { Text((i + 1).toString(), style = MaterialTheme.typography.labelMedium) }
+                                Box(contentAlignment = Alignment.Center) { Text(dates[i].dayOfMonth.toString(), style = MaterialTheme.typography.labelMedium) }
                             }
                         }
                     }

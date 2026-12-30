@@ -45,4 +45,23 @@ class InsightSeriesTest {
         assertEquals(0f, huge.fraction(BigInteger.ZERO), 0f)
         assertEquals(0f, ChartScale(listOf(null)).height(BigInteger.ZERO), 0f)
     }
+
+    @Test fun selectedDatesIncludeBothBoundariesWithoutLeakingAdjacentDays() {
+        val start = day.minusDays(2)
+        for (n in listOf(1, 3, 7, 31, 32, 59, 62, 366, 1000)) {
+            val end = start.plusDays(n - 1L)
+            val rows = (-1..n).map { entry(start.plusDays(it.toLong()), 100) } +
+                entry(end, 45, kind = TransactionKind.INCOME) +
+                entry(start, 20, kind = TransactionKind.TRANSFER)
+            val series = InsightSeries.build(end, zone, rows, emptyMap(), start)
+            assertEquals((n * 100).toBigInteger(), series.expenses.single().total)
+            assertEquals(45.toBigInteger(), series.income.single().total)
+            assertEquals(series.flows.sumOf { it.expenses }, series.expenses.single().total)
+            assertTrue(series.buckets.size in 1..31)
+            val dates = insightDates(start, end, 7)
+            assertEquals(start, dates.first())
+            assertEquals(end, dates.last())
+            assertTrue(dates.size <= 7)
+        }
+    }
 }

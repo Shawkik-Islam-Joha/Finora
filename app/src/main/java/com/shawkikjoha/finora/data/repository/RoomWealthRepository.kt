@@ -21,12 +21,11 @@ class RoomWealthRepository(
     private val dao = db.wealth()
     internal val insightBudgets by lazy { RoomBudgetRepository(db) }
 
-    internal fun charts(end: LocalDate, zone: java.time.ZoneId): Flow<InsightSeries> {
+    internal fun charts(start: LocalDate, end: LocalDate, zone: java.time.ZoneId): Flow<InsightSeries> {
         fun millis(day: LocalDate) = day.atStartOfDay(zone).toInstant().toEpochMilli()
-        val start = end.withDayOfMonth(1).minusMonths(5)
         return combine(db.budgets().cashFlow(millis(start), millis(end.plusDays(1))),
             db.categories().observe(includeArchived = true)) { rows, categories ->
-            InsightSeries.build(end, zone, rows, categories.associate { it.id to it.name })
+            InsightSeries.build(end, zone, rows, categories.associate { it.id to it.name }, start)
         }.flowOn(Dispatchers.Default)
     }
 
@@ -68,8 +67,8 @@ class RoomWealthRepository(
             "deposit_installments", "goals", "goal_allocations"
         ).conflate()
 
-    internal fun observeDashboard(date: LocalDate?, history: Boolean) =
-        changes().map { dashboard(date, history) }.flowOn(Dispatchers.Default)
+    internal fun observeDashboard(date: LocalDate?, history: Boolean, start: LocalDate? = null) =
+        changes().map { dashboard(date, history, start) }.flowOn(Dispatchers.Default)
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     internal fun observeAnalytics(comparison: Comparison) = changes().mapLatest {
@@ -162,7 +161,7 @@ class RoomWealthRepository(
         build()
     }
 
-    internal suspend fun dashboard(date: LocalDate? = null, history: Boolean = true): WealthDashboardData =
+    internal suspend fun dashboard(date: LocalDate? = null, history: Boolean = true, rangeStart: LocalDate? = null): WealthDashboardData =
         withContext(Dispatchers.Default) {
             val local = clock ?: Clock.systemDefaultZone()
             val instant = local.instant()
@@ -170,7 +169,8 @@ class RoomWealthRepository(
             val end = date ?: today
             require(end <= today)
             val current = end == today
-            val days = if (history) (5L downTo 1L).map {
+            val days = if (history && rangeStart != null) insightDates(rangeStart, end, 7)
+            else if (history) (5L downTo 1L).map {
                 YearMonth.from(end).minusMonths(it).atEndOfMonth()
             } + end else listOf(end)
 
