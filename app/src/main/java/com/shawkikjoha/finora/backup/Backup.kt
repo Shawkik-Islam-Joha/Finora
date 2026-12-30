@@ -19,7 +19,7 @@ import net.lingala.zip4j.model.enums.AesKeyStrength
 import net.lingala.zip4j.model.enums.EncryptionMethod
 import org.json.JSONObject
 
-private data class Fingerprint(val bytes: Long, val sha256: String)
+internal data class Fingerprint(val bytes: Long, val sha256: String)
 
 // Hash the exact UTF-8 bytes passed to the compressor. No plaintext temporary files.
 private class Meter(private val target: OutputStream? = null) : OutputStream() {
@@ -34,7 +34,7 @@ private class Meter(private val target: OutputStream? = null) : OutputStream() {
     fun finish() = Fingerprint(count, digest.digest().joinToString("") { "%02x".format(it) })
 }
 
-private fun InputStream.measure(job: Job, limit: Long, copy: OutputStream? = null): Fingerprint {
+internal fun InputStream.measure(job: Job, limit: Long, copy: OutputStream? = null): Fingerprint {
     val buffer = ByteArray(32768)
     val meter = Meter(copy)
     var total = 0L

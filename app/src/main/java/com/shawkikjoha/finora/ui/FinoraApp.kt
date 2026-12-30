@@ -241,6 +241,7 @@ private enum class MoreItem(val title: Int, val icon: Int, val tag: String) {
     INVESTMENTS(R.string.assets_title, R.drawable.ic_insights, "investments"),
     METALS(R.string.metals_title, R.drawable.ic_accounts, "metals"),
     BACKUP(R.string.backup_title, R.drawable.ic_backup, "backup"),
+    RESTORE(R.string.restore_title, R.drawable.ic_restore, "restore"),
 }
 
 @Composable
@@ -291,7 +292,7 @@ private fun MoreScreen(
         MoreItem.GOALS, MoreItem.DEBTS,
     )) { if (it == MoreItem.CATEGORIES) onCategories() else page = it }
     MoreSection(R.string.more_assets, listOf(MoreItem.INVESTMENTS, MoreItem.METALS)) { page = it }
-    MoreSection(R.string.your_data, listOf(MoreItem.BACKUP)) { page = it }
+    MoreSection(R.string.your_data, listOf(MoreItem.BACKUP, MoreItem.RESTORE)) { page = it }
     EmptyPanel(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)
     Text(stringResource(R.string.foundation_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -306,6 +307,7 @@ private fun MoreScreen(
         MoreItem.INVESTMENTS -> InvestmentScreen(app.investments, transactions) { close() }
         MoreItem.METALS -> MetalScreen(app.metals, transactions) { close() }
         MoreItem.BACKUP -> BackupScreen(app, close)
+        MoreItem.RESTORE -> RestoreScreen(app, close)
         MoreItem.CATEGORIES, null -> Unit
     }
 }

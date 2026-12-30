@@ -73,6 +73,9 @@ class BackupTest {
             assertTrue(csv.contains("চা, \"\"দুধ\"\"\nline"))
             assertTrue(csv.contains("\"true\",\"PRINCIPAL\""))
         }
+        val restored = stageRestore(context, secret.toCharArray()) { file.inputStream() }
+        assertEquals(300L, restored.summary.total.poisha)
+        restored.discard()
         val original = file.readBytes()
         assertTrue(runCatching { save() }.isFailure)
         assertArrayEquals(original, file.readBytes())
@@ -117,5 +120,30 @@ class BackupTest {
         ready.await()
         work.cancelAndJoin()
         assertTrue(dir.listFiles()!!.isEmpty())
+    }
+
+    @Test fun rejectInvalidArchiveAndRollbackAtEachBoundary() = runBlocking {
+        file.writeBytes(byteArrayOf())
+        save()
+        val bytes = file.readBytes()
+        suspend fun rejected(input: ByteArray, password: String = secret) {
+            assertTrue(runCatching { stageRestore(context, password.toCharArray()) { input.inputStream() } }.isFailure)
+        }
+        rejected(bytes, "wrong passphrase")
+        rejected(bytes.copyOf(bytes.size - 5))
+        rejected(bytes.clone().apply { this[90] = (this[90].toInt() xor 1).toByte() })
+        val index = GenerationIndex(dir)
+        val prior = "restore-" + java.util.UUID.randomUUID()
+        index.commit(prior)
+        for (phase in Phase.entries) {
+            var reached = false
+            val fail: (Phase) -> Unit = { if (it == phase) { reached = true; throw IOException("simulated") } }
+            val attempt = runCatching {
+                val preview = stageRestore(context, secret.toCharArray(), fail) { file.inputStream() }
+                try { preview.activate(index, fail) } finally { preview.discard() }
+            }
+            assertTrue(phase.name, reached && attempt.isFailure)
+            assertEquals(prior, GenerationIndex(dir).read())
+        }
     }
 }

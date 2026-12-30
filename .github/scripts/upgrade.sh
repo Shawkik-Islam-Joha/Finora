@@ -38,12 +38,32 @@ verify_upgrade() {
     if [[ "$baseline" == 3 ]]; then probe preserved PreferencesProbe; fi
 }
 
+restore_fixture() {
+    local temp
+    temp="$(mktemp)"
+    for scenario in overExisting cleanInstall; do
+        adb -e install --no-incremental -t -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+        probe "$scenario" RestoreTest
+        adb -e shell am force-stop "$package"
+        adb -e install --no-incremental -t -r .baseline5/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+        probe reopen SchemaTenProbe
+        if [[ "$scenario" == overExisting ]]; then
+            adb -e exec-out run-as "$package" cat files/synthetic.zip > "$temp"
+            adb -e shell pm clear "$package" | grep -q Success
+            adb -e shell run-as "$package" mkdir -p files
+            adb -e shell -T "run-as $package sh -c 'cat > files/synthetic.zip'" < "$temp"
+        fi
+    done
+    rm -f "$temp"
+}
+
 api="$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')"
 for baseline in 2 3 4 5; do
     echo "Debug upgrade from v0.$baseline.0"
     masked=true
     seed
     verify_upgrade
+    if [[ "$baseline" == 5 ]]; then restore_fixture; fi
     cleanup
     if [[ "$api" == 35 ]]; then
         echo "Optimized upgrade from v0.$baseline.0"

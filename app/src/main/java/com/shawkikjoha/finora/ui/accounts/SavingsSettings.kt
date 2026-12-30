@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 
-internal val Context.savingsStore by preferencesDataStore(name = "savings")
+private val Context.originalStore by preferencesDataStore(name = "savings")
+internal val Context.savingsStore get() =
+    (applicationContext as? com.shawkikjoha.finora.FinoraApplication)?.active?.value?.savings ?: originalStore
 internal val monthlyTarget = longPreferencesKey("monthlyTarget")
 
 internal fun String.latinDigits() = trim().map {

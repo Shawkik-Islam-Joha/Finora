@@ -1,6 +1,7 @@
 package com.shawkikjoha.finora
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -28,6 +29,16 @@ class MainActivity : ComponentActivity() {
             }
         }
         val app = application as FinoraApplication
+        val opened = app.active.value
+        lifecycleScope.launch {
+            app.active.collect { current ->
+                if (current !== opened && !isFinishing) {
+                    // A fresh task drops drafts, pending Undo and all pre-restore ViewModels.
+                    startActivity(Intent(this@MainActivity, MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                }
+            }
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 var processed: LocalDate? = null

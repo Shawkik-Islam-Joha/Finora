@@ -15,7 +15,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-internal val Context.homeStore by preferencesDataStore(name = "dashboard")
+private val Context.originalStore by preferencesDataStore(name = "dashboard")
+internal val Context.homeStore get() =
+    (applicationContext as? com.shawkikjoha.finora.FinoraApplication)?.active?.value?.home ?: originalStore
 
 internal object HomePreferences {
     private val order = stringPreferencesKey("order")

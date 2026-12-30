@@ -96,7 +96,6 @@ internal fun BackupScreen(app: FinoraApplication, close: () -> Unit) {
             Text("Includes settings, all transactions and other financial records in JSON, plus a readable transaction CSV.")
             Text("Keep your passphrase safe. Finora cannot recover it. Extracted files are readable by anyone with access to them.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("In-app restore is coming in a later update.", style = MaterialTheme.typography.bodyMedium)
             if (model.busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text("Saving and verifying your backup…")
