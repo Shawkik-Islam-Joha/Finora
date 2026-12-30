@@ -293,6 +293,44 @@ class RoomWealthRepositoryTest {
         db = FinoraDatabase.open(context, name)
     }
 
+    @Test fun upgradeSevenAndObserveBudgetCorrections() = runBlocking {
+        openPriorSchema(7) { raw ->
+            raw.execSQL("INSERT INTO accounts (id,name,type,openedOnEpochDay,openingBalanceMinor,currencyCode,isArchived) VALUES ('a','Cash','CASH',1,5000,'BDT',1)")
+            raw.execSQL("INSERT INTO goals (id,name,targetMinor,archived) VALUES ('g','লক্ষ্য',10000,0)")
+        }
+        val repo = RoomBudgetRepository(db)
+        assertTrue(repo.plans().first().isEmpty())
+        assertEquals(8, db.openHelper.readableDatabase.version)
+        assertEquals("লক্ষ্য", RoomGoalRepository(db).observe().first().single().goal.name)
+        val month = java.time.YearMonth.of(2026, 12)
+        val zone = java.time.ZoneId.of("Asia/Dhaka")
+        val template = BudgetPlan(month, fixed = Bdt(1000), template = true)
+        repo.save(template)
+        assertNull(repo.materialize(month.minusMonths(1)))
+        val plan = template.copy(template = false)
+        assertEquals(listOf(plan, plan), List(2) { async { repo.materialize(month) } }.awaitAll())
+        repo.save(template.copy(fixed = Bdt(2000)))
+        assertEquals(plan, repo.materialize(month))
+        assertEquals(2, repo.plans().first().size)
+        val start = plan.period.start.atStartOfDay(zone).toInstant().toEpochMilli()
+        val end = plan.period.endExclusive.atStartOfDay(zone).toInstant().toEpochMilli()
+        val expense = TransactionEntity("e", "a", TransactionKind.EXPENSE, 501, start, start)
+        val dao = db.transactions()
+        dao.insert(expense.copy(id = "before", occurredAtMillis = start - 1))
+        dao.insert(expense.copy(id = "after", occurredAtMillis = end))
+        val stream = repo.progress(month, zone)
+        kotlinx.coroutines.withTimeout(15000L) {
+            val observed = async { stream.first { it?.remaining == 499.toBigInteger() } }
+            dao.insert(expense)
+            assertEquals(plan, observed.await()?.plan)
+            dao.update(expense.copy(amountMinor = 1001))
+            assertEquals((-1).toBigInteger(), stream.first()?.remaining)
+            dao.deleteById("e")
+            assertEquals(1000.toBigInteger(), stream.first()?.remaining)
+        }
+        assertEquals(Bdt(5000), db.accounts().all().single().let { Bdt(it.openingBalanceMinor) })
+    }
+
     @Test fun upgradePopulatedSchemaFivePreservesMetalsAndSeparatesNewInvestments() = runBlocking {
         openPriorSchema(5) { raw ->
             raw.execSQL("INSERT INTO holdings VALUES ('gold','Ring','METAL','GRAM')")
@@ -324,7 +362,7 @@ class RoomWealthRepositoryTest {
         assertEquals(Goal("g", "লক্ষ্য", Bdt(10000)), record.goal)
         assertEquals(Bdt(2501), record.saved)
         assertEquals(Bdt(5000), ledger.observeOverview().first().accounts.summary.savings)
-        assertEquals(7, db.openHelper.readableDatabase.version)
+        assertEquals(8, db.openHelper.readableDatabase.version)
     }
 
     @Test fun upgradePopulatedSchemaSixKeepsOriginalDebtAndLegacyPayment() = runBlocking {

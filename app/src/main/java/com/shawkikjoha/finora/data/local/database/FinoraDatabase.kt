@@ -31,6 +31,7 @@ import com.shawkikjoha.finora.data.local.dao.TransactionDao
     exportSchema = true,
 )
 abstract class FinoraDatabase : RoomDatabase() {
+    abstract fun budgets(): com.shawkikjoha.finora.data.local.dao.BudgetDao
     abstract fun accounts(): AccountDao
     abstract fun categories(): CategoryDao
     abstract fun transactions(): TransactionDao

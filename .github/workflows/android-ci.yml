@@ -42,8 +42,8 @@ jobs:
         run: bash gradlew --no-daemon :app:assembleRelease :app:lintRelease
       - name: Verify checked-in Room schemas
         run: |
-          test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/7.json
-          git ls-files --error-unmatch app/schemas/*/1.json app/schemas/*/2.json app/schemas/*/3.json app/schemas/*/4.json app/schemas/*/5.json app/schemas/*/6.json app/schemas/*/7.json
+          test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/8.json
+          git ls-files --error-unmatch app/schemas/*/1.json app/schemas/*/2.json app/schemas/*/3.json app/schemas/*/4.json app/schemas/*/5.json app/schemas/*/6.json app/schemas/*/7.json app/schemas/*/8.json
           git add --intent-to-add -- app/schemas
           git diff --exit-code -- app/schemas
       - name: Check out v0.2.0
@@ -58,9 +58,15 @@ jobs:
           ref: 18e25290fce810fe8cf5ba0c926bca303e5b3556
           path: .baseline3
           persist-credentials: false
-      - name: Build both prior apps and upgrade probes
+      - name: Check out v0.4.0
+        uses: actions/checkout@v5
+        with:
+          ref: 667174c7dbecc5b674f431940d8633c5cdd2331a
+          path: .baseline4
+          persist-credentials: false
+      - name: Build prior apps and upgrade probes
         run: |
-          for dir in .baseline2 .baseline3; do
+          for dir in .baseline2 .baseline3 .baseline4; do
             cmp "$dir"/app/schemas/*/1.json app/schemas/*/1.json
             target="$dir/app/src/androidTest/java/com/shawkikjoha/finora"
             cp .github/scripts/UpgradeProbe.kt "$target/"

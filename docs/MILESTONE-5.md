@@ -1,0 +1,64 @@
+# Milestone 5 · Smart Budgets & Financial Intelligence
+
+Target **v0.5.0** · Branch `feature/m5-budgets-analytics` · Baseline [v0.4.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.4.0)
+
+Finora will help users plan spending, understand trends and review financial statements offline. Keep all five destinations, Material You, Android API 26+, Bangla and Latin amount entry, accessibility and shared privacy masking. No account registration, advertising, tracking, remote AI or new network dependency.
+
+## M5.1 · Budget and analytics architecture — Critical
+
+**In development.** Add the Room migration, repository, monthly snapshots, recurring templates, calendar ranges, reactive ledger aggregation and comparisons. Verify with populated legacy data, boundary cases and regression tests. No budget screen in this segment.
+
+### Accounting and storage contract
+
+- Version 8 adds only the budgets table. No opening funds, accounts or transactions are created by migration or budgeting. Keep schemas 1–7 and the full migration chain.
+- One overall spending plan per start month, with a separate recurring template key. A template starts in its named month. Materialize each month once. Later edits to templates never rewrite existing months. Archiving preserves history. Reject overlapping saved periods.
+- Use a monthly anchor from 1 to 31. Clamp each boundary to the last valid day independently. A January 31 cycle ends just before February 28 (29 in leap years), then the next ends just before March 31. Use local start-of-day boundaries in the chosen zone, inclusive start and exclusive end.
+- Fixed limits are positive integer poisha. Percentage limits use 1–10,000 basis points of recorded income in the range, rounded down once. Planned income is optional and independent. Zero recorded income gives a zero percentage allowance. Fixed budgets work without income.
+- Aggregate posted income and expenses only. Include actual interest and fees when recorded as income or expense. Exclude transfers, savings movements, principal, purchases and sales of holdings, valuations, reservations and opening balances. Include archived records and keep uncategorized activity separate. Use wide totals and recompute after edits, deletions and reversals.
+- Compare complete adjacent cycles or equal elapsed days (capped at the prior cycle end). Label dates and avoid percentages when the denominator is zero. Budget arithmetic must never write to the ledger.
+
+## M5.2 · Monthly budget management — Critical
+
+Create, edit, copy, archive, restore and delete monthly plans with confirmation. Support fixed and percentage limits, planned versus actual income, flexible start dates, repeating plans, pause/resume and browsing previous cycles. Show planned savings, spent, available and usage. A ৳20,000 limit with ৳8,500 spent leaves ৳11,500 (42.5% used).
+
+## M5.3 · Category budgets and spending limits — Critical
+
+Allocate and redistribute the overall limit across built-in and custom expense categories. Validate allocations and show unallocated funds, unbudgeted spending, history and overages. Default warnings start at 70%, 90% and 100%. Allow customization and pair colors with labels and icons. Spending over a limit remains recordable.
+
+## M5.4 · Budget tracking and rollover — High
+
+Show days left, daily allowance, average spend, projected closing spend, potential overage, pace versus time and historical performance. Support reset, surplus only, deficit only or both, with caps. Carry forward once per cycle and recalculate after corrections. Example: ৳2,000 unused plus a ৳20,000 base gives ৳22,000 without changing account balances.
+
+## M5.5 · Advanced financial analytics — Critical
+
+- Income by source, category and account, averages, consistency, growth and highest/lowest periods.
+- Expenses by day, week, month and year, category shares, account totals, top days and entries, average amounts, weekday/weekend comparisons, frequency and trends.
+- Savings rate, net savings, goals, DPS contributions, investment gains and losses, allocation changes, net worth growth, debt trends and repayment progress.
+- Compare today, week, month, year and custom dates with previous or equivalent elapsed periods. State missing data and preserve transaction drill-down.
+
+## M5.6 · Interactive charts and Insights redesign — High
+
+Keep the bottom tabs. Within Insights offer Overview, Spending, Income, Budgets, Wealth and Reports. Use a spending donut, income pie, grouped cash-flow bars, balance and wealth lines, cumulative spending area, category rankings, stacked monthly bars, budget rings and a daily heatmap where useful. Support selectable points, legends, date and category filters, amounts/percentages, expansion, accessible summaries and optional motion. Handle negative, zero, incomplete and very large values without misleading charts or privacy leaks.
+
+## M5.7 · Financial reports — Critical
+
+Provide monthly, annual, income/expense, cash flow, category, account, budget, savings/goals, debt/lending, investment/asset, net worth and custom-range reports. Include filters, expandable breakdowns, comparisons, linked entries and reconciled opening/closing balances. Use print-friendly layouts and user-initiated PDF generation. Show principal movements separately when reconciling funds.
+
+## M5.8 · Financial health and smart insights — High
+
+Explain local, rule-based observations about spending changes, budget pace, projected overspending, savings, debt reduction and recording gaps. Include savings rate, expense-to-income ratio, adherence, repayment burden, emergency coverage, wealth growth, spending consistency and goal progress. Show inputs, formula and period. Distinguish missing entries from confirmed zero spending. Suppress unsupported conclusions.
+
+## M5.9 · Home integration and interface refinement — High
+
+Offer optional Home cards for budget overview, daily allowance, warnings, forecasts, comparisons, health, insights and savings rate. Link budgets from Home, Insights and More. Keep 16 dp gutters, consistent headings and typography, accessible colors, aligned controls, responsive text, unobstructed floating actions, safe insets and persistent navigation. Check light/dark themes, keyboard handling and loading, empty and retry states.
+
+## M5.10 · Performance, upgrades, device QA and release — Critical
+
+- Reconcile rollover, edits, deletions, decimal precision, principal, transfers, savings and holdings. Cover leap days, zero income, negative balances and overflow.
+- Profile 10,000+ entries, cold/warm startup, query counts, memory, lazy lists, charts and restoration during layout.
+- Verify in-place upgrades from v0.4.0 and older schemas, persistence offline, both themes, Samsung M14 and API 26/30/35 CI including optimized builds.
+- Update README, changelog, architecture and release notes. Merge after green checks, verify main, tag and publish v0.5.0, then prune merged branches.
+
+## Later milestones
+
+M6 covers reminders, notifications, PIN/biometric lock, encrypted user-controlled backup and restore, CSV and data portability. M7 covers production hardening, accessibility, migration and final release validation.

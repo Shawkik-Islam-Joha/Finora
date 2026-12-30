@@ -6,7 +6,7 @@
 | M2 | Local transaction ledger, accounts, categories, transfers, balances | 0.2.0 |
 | M3 | [Smart dashboard, transaction management, history, search, projections and accessibility](M3-QA.md) | 0.3.0 |
 | M4 | [Savings, goals, deposits, assets, debt and net worth](MILESTONE-4.md) · [Upgrade and release checks](M4-QA.md) | 0.4.0 |
-| M5 | Budgets, analytics and reports | 0.5.0 |
+| M5 | [Budgets, analytics and reports](MILESTONE-5.md) | 0.5.0 |
 | M6 | Reminders, privacy lock, user-controlled backup/restore and import/export | 0.9.0 |
 | M7 | Quality assurance, accessibility, migration and release validation | 1.0.0 |
 
