@@ -1,0 +1,25 @@
+name: Generate M5 Room schema
+on:
+  push:
+    branches: [feature/m5-budgets-analytics]
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+      - run: bash gradlew --no-daemon :app:kspDebugKotlin
+      - run: gzip -c app/schemas/*/8.json | base64 | sed 's/^/SCHEMA8 /'
