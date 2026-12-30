@@ -85,7 +85,7 @@ private fun CategoryList(state: CategoriesState, rows: List<Category>, model: Ca
                     val saved = state.reveal ?: return@LaunchedEffect
                     val index = rows.indexOf(saved)
                     if (index >= 0) {
-                        listState.scrollToItem(index)
+                        listState.requestScrollToItem(index)
                         model.revealed(saved)
                     }
                 }

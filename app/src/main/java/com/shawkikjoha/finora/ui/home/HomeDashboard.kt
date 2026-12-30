@@ -82,7 +82,7 @@ internal fun HomeDashboard(
     val list = rememberLazyListState()
     LaunchedEffect(state.saved, snapshot.history) {
         if (state.saved != null && state.saved in snapshot.history) {
-            list.scrollToItem(0)
+            list.requestScrollToItem(0)
             finance.acknowledged()
         }
     }
