@@ -57,7 +57,7 @@ class FinoraNavigationTest {
         }
         compose.onNodeWithText("Income").assertIsSelected()
         compose.onNodeWithContentDescription("Back to More").performClick()
-        compose.onNodeWithText("Finora features").assertIsDisplayed()
+        compose.onNodeWithText("Your money").assertIsDisplayed()
         compose.onNodeWithText("Finora ${BuildConfig.VERSION_NAME}").performScrollTo().assertIsDisplayed()
     }
 
@@ -79,18 +79,40 @@ class FinoraNavigationTest {
         compose.onNodeWithTag("nav-insights").performClick()
         compose.onNodeWithTag("wealth-list").assertIsDisplayed()
         compose.onNodeWithTag("nav-more").performClick()
-        compose.onNodeWithText("Finora features").assertIsDisplayed()
+        compose.onNodeWithText("Your money").assertIsDisplayed()
         compose.onNodeWithText("Categories").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithText("Expenses").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithContentDescription("Back to More").performClick()
-        compose.onNodeWithText("Finora features").assertIsDisplayed()
+        compose.onNodeWithText("Your money").assertIsDisplayed()
         compose.onNodeWithTag("nav-home").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithText("Your finances").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Your finances").assertIsDisplayed()
+    }
+
+    @Test fun planningToolsOpenFromMoreAndReturnToTheGrid() {
+        compose.onNodeWithTag("nav-accounts").performClick()
+        val tools = listOf("manage-savings" to "Savings", "deposits" to "DPS and fixed deposits",
+            "goals" to "Financial goals")
+        tools.forEach { (tag, _) -> compose.onNodeWithTag(tag).assertDoesNotExist() }
+        compose.onNodeWithTag("nav-more").performClick()
+        tools.forEach { (tag, title) ->
+            compose.onNodeWithTag(tag).performScrollTo().performClick()
+            compose.onNodeWithText("Close").assertIsDisplayed()
+            if (tag == "manage-savings") {
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithTag("savings-list").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithTag("savings-list").assertIsDisplayed()
+            } else {
+                compose.onNodeWithText(title).assertIsDisplayed()
+            }
+            compose.onNodeWithText("Close").performClick()
+            compose.onNodeWithTag(tag).assertIsDisplayed()
+        }
     }
 
     @Test fun activityQueryAndUnappliedFilterChoicesSurviveRecreation() {

@@ -117,6 +117,13 @@ Explain local, rule-based observations about spending changes, budget pace, proj
 
 Offer optional Home cards for budget overview, daily allowance, warnings, forecasts, comparisons, health, insights and savings rate. Link budgets from Home, Insights and More. Keep 16 dp gutters, consistent headings and typography, accessible colors, aligned controls, responsive text, unobstructed floating actions, safe insets and persistent navigation. Check light/dark themes, keyboard handling and loading, empty and retry states.
 
+### More and Quick Add
+
+- [x] Group More into outlined tiles under Your money and Assets. Move Savings, DPS & FDR and Goals out of Accounts. Keep balances and account editing in Accounts.
+- [ ] Add **More → Quick Add**. Create, name, edit, delete and use saved activities on this screen. Store the type (expense, income or transfer), amount, account, category or destination account, and optional note locally.
+- [ ] Show the amount and accounts before use. One tap records one entry with the current date and time. Offer Undo and guard against double taps. Never post on a schedule or when saving a template.
+- [ ] Reuse ledger validation. Block invalid or archived references and offer editing. Verify persistence after restart, balance and Insights updates, and that template edits or deletion leave past entries intact.
+
 ## M5.10 · Performance, upgrades, device QA and release — Critical
 
 - Reconcile rollover, edits, deletions, decimal precision, principal, transfers, savings and holdings. Cover leap days, zero income, negative balances and overflow.
