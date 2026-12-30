@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TransactionDao {
+    @Query("SELECT * FROM transactions ORDER BY occurredAtMillis DESC, id DESC")
+    suspend fun analyticsEntries(): List<TransactionEntity>
+
     @Insert
     suspend fun insert(row: TransactionEntity)
 

@@ -21,6 +21,178 @@ import org.junit.Rule
 import org.junit.Test
 
 class FinanceScreenTest {
+    @Test fun chartsFilterSpendingAndExposeDailyValues() {
+        val day = LocalDate.of(2024, 2, 8)
+        val zone = java.time.ZoneId.of("Asia/Dhaka")
+        val at = day.atStartOfDay(zone).toInstant().toEpochMilli()
+        val data = InsightSeries.build(day, zone, listOf(
+            CashFlowRow(TransactionKind.EXPENSE, 1200, "tea", "cash", at),
+            CashFlowRow(TransactionKind.EXPENSE, 500, "bus", "cash", at),
+        ), mapOf("tea" to "Tea", "bus" to "Bus"))
+        compose.setContent {
+            FinoraTheme {
+                val selection = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+                androidx.compose.foundation.lazy.LazyColumn {
+                    item {
+                        com.shawkikjoha.finora.ui.home.CategoryChart(data.expenses, false, selection.value) {
+                            selection.value = it
+                        }
+                    }
+                    item {
+                        com.shawkikjoha.finora.ui.home.DailyChart(data, false, selection.value?.let { data.expenses[it] })
+                    }
+                }
+            }
+        }
+        val list = compose.onNode(hasScrollToIndexAction())
+        list.performScrollToNode(hasTestTag("category-rank-0"))
+        tap("category-rank-0")
+        list.performScrollToNode(hasTestTag("daily-category"))
+        compose.onNodeWithTag("daily-category").assertTextEquals("Tea")
+        list.performScrollToNode(hasTestTag("heat-8"))
+        compose.onNodeWithTag("heat-8").assertContentDescriptionEquals(com.shawkikjoha.finora.ui.home.chartDate(day) + " · ৳12.00")
+        tap("heat-1")
+        compose.onNodeWithTag("heat-1").assertIsSelected()
+    }
+
+    @Test fun annualReportExpandsLedgerEntries() {
+        runBlocking {
+            accounts.save(cash)
+            transactions.create(LedgerEntry("snack", cash.id, TransactionKind.EXPENSE, Bdt(1234),
+                System.currentTimeMillis()), "Tea test")
+        }
+        compose.setContent {
+            FinoraTheme {
+                FinoraApp(accounts, categories, transactions,
+                    wealth = com.shawkikjoha.finora.data.repository.RoomWealthRepository(db))
+            }
+        }
+        waitFor(hasTestTag("finance-list"))
+        tap("nav-insights")
+        waitFor(hasTestTag("insight-Reports") or hasContentDescription("Show amounts"))
+        if (compose.onAllNodesWithContentDescription("Show amounts").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithContentDescription("Show amounts").performClick()
+        }
+        waitFor(hasTestTag("insight-Reports"))
+        compose.onNodeWithTag("insight-Reports").performScrollTo().performClick()
+        waitFor(hasTestTag("financial-reports"))
+        tap("financial-reports")
+        waitFor(hasTestTag("report-YEAR"))
+        tap("report-YEAR")
+        waitFor(hasTestTag("report-list"))
+        val list = compose.onNodeWithTag("report-list")
+        list.performScrollToNode(hasTestTag("report-group-EXPENSE"))
+        tap("report-group-EXPENSE")
+        list.performScrollToNode(hasText("Tea test"))
+        compose.onNodeWithText("Tea test").assertIsDisplayed()
+        list.performScrollToNode(hasTestTag("report-group-EXPENSE"))
+        tap("report-group-EXPENSE")
+        compose.onNodeWithText("Tea test").assertDoesNotExist()
+    }
+
+    @Test fun analyticsOpensUnderlyingExpense() {
+        runBlocking {
+            accounts.save(cash)
+            transactions.create(LedgerEntry("snack", cash.id, TransactionKind.EXPENSE, Bdt(1234),
+                System.currentTimeMillis()), "Tea test")
+        }
+        compose.setContent {
+            FinoraTheme {
+                FinoraApp(accounts, categories, transactions,
+                    wealth = com.shawkikjoha.finora.data.repository.RoomWealthRepository(db))
+            }
+        }
+        waitFor(hasTestTag("finance-list"))
+        tap("nav-insights")
+        waitFor(hasTestTag("insight-Reports") or hasContentDescription("Show amounts"))
+        if (compose.onAllNodesWithContentDescription("Show amounts").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithContentDescription("Show amounts").performClick()
+        }
+        waitFor(hasTestTag("insight-Reports"))
+        compose.onNodeWithTag("insight-Reports").performScrollTo().performClick()
+        waitFor(hasTestTag("advanced-analytics"))
+        tap("advanced-analytics")
+        waitFor(hasTestTag("analytics-groups"))
+        compose.onNodeWithTag("analytics-groups").performScrollToNode(hasTestTag("analytics-group"))
+        tap("analytics-group")
+        waitFor(hasText("Tea test"))
+        compose.onAllNodesWithText("৳12.34").assertCountEquals(2)
+    }
+
+    @Test fun rolloverCapValidationAndMonthlySummary() {
+        val repo = com.shawkikjoha.finora.data.repository.RoomBudgetRepository(db)
+        val last = java.time.YearMonth.now().minusMonths(1)
+        runBlocking { repo.save(BudgetPlan(last, fixed = Bdt(200000))) }
+        compose.setContent { FinoraTheme { com.shawkikjoha.finora.ui.budgets.BudgetScreen(repo) {} } }
+        waitFor(hasTestTag("budget-new"))
+        tap("budget-new")
+        compose.onNodeWithTag("budget-limit").performTextReplacement("20000")
+        compose.onNodeWithTag("rollover-BOTH").performScrollTo()
+        tap("rollover-BOTH")
+        compose.onNodeWithTag("rollover-cap").performTextReplacement("0")
+        compose.onNodeWithTag("budget-save").assertIsNotEnabled()
+        compose.onNodeWithTag("rollover-cap").performTextReplacement("১৫০০")
+        tap("budget-save")
+        waitFor(hasTestTag("budget-carry"))
+        compose.onNodeWithTag("budget-carry").assertTextEquals("৳1,500.00")
+        compose.onNodeWithTag("budget-pace").performScrollTo().assertIsDisplayed()
+        assertEquals(Bdt(150000), runBlocking { repo.plans().first().first().rollover.cap })
+    }
+
+    @Test fun categoryLimitRequiresValidAllocationAndThresholds() {
+        val repo = com.shawkikjoha.finora.data.repository.RoomBudgetRepository(db)
+        runBlocking { categories.save(Category("snacks", "Snacks test", CategoryKind.EXPENSE)) }
+        compose.setContent { FinoraTheme { com.shawkikjoha.finora.ui.budgets.BudgetScreen(repo) {} } }
+        waitFor(hasTestTag("budget-new"))
+        tap("budget-new")
+        compose.onNodeWithTag("budget-limit").performTextReplacement("500")
+        compose.onNodeWithTag("limit-add").performScrollTo()
+        tap("limit-add")
+        compose.onNodeWithTag("limit-options").performScrollToNode(hasTestTag("limit-option-snacks"))
+        tap("limit-option-snacks")
+        compose.onNodeWithTag("limit-value").performTextReplacement("501")
+        compose.onNodeWithTag("limit-apply").assertIsNotEnabled()
+        compose.onNodeWithTag("limit-value").performTextReplacement("৪৫০")
+        compose.onNodeWithTag("limit-caution").performTextReplacement("92")
+        compose.onNodeWithTag("limit-apply").assertIsNotEnabled()
+        compose.onNodeWithTag("limit-caution").performTextReplacement("65")
+        tap("limit-apply")
+        waitFor(hasTestTag("limit-edit-snacks"))
+        tap("budget-save")
+        waitFor(hasTestTag("category-spending-snacks"))
+        assertEquals(CategoryLimit(45000, 65, 90), runBlocking { repo.plans().first().single().limits["snacks"] })
+    }
+
+    @Test fun budgetDraftCopyAndEditOnlyWriteOnSave() {
+        val repo = com.shawkikjoha.finora.data.repository.RoomBudgetRepository(db)
+        compose.setContent { FinoraTheme { com.shawkikjoha.finora.ui.budgets.BudgetScreen(repo) {} } }
+        waitFor(hasTestTag("budget-new"))
+        tap("budget-new")
+        compose.onNodeWithTag("budget-limit").performTextReplacement("২০০০০")
+        compose.onNodeWithTag("budget-income").performTextReplacement("30000")
+        compose.onNodeWithTag("budget-day").performTextReplacement("32")
+        compose.onNodeWithTag("budget-save").assertIsNotEnabled()
+        compose.onNodeWithTag("budget-day").performTextReplacement("1")
+        tap("budget-save")
+        waitFor(hasTestTag("budget-summary"))
+        val first = runBlocking { repo.plans().first().single() }
+        assertEquals(Bdt(2000000), first.fixed)
+        assertEquals(Bdt(3000000), first.plannedIncome)
+        tap("budget-next")
+        waitFor(hasTestTag("budget-copy"))
+        tap("budget-copy")
+        compose.onNodeWithTag("budget-limit").assert(hasText("20000.00"))
+        assertEquals(listOf(first), runBlocking { repo.plans().first() })
+        tap("budget-save")
+        waitFor(hasTestTag("budget-summary"))
+        tap("budget-edit")
+        compose.onNodeWithTag("budget-limit").performTextReplacement("500")
+        tap("budget-save")
+        waitFor(hasTestTag("budget-summary"))
+        assertEquals(listOf(first.copy(month = first.month.plusMonths(1), fixed = Bdt(50000)), first),
+            runBlocking { repo.plans().first() })
+    }
+
     @get:Rule val compose = createComposeRule()
     private val db = Room.inMemoryDatabaseBuilder(
         InstrumentationRegistry.getInstrumentation().targetContext, FinoraDatabase::class.java,
@@ -245,7 +417,21 @@ class FinanceScreenTest {
         tap("cancel-delete-tx")
         assertEquals(listOf(move), saved())
         tap("delete-tx")
-        tap("confirm-delete-tx")
+        val confirm = compose.onNodeWithTag("confirm-delete-tx")
+        confirm.performTouchInput { click() }
+        assertEquals(listOf(move), saved())
+        compose.mainClock.autoAdvance = false
+        try {
+            confirm.performTouchInput { down(center) }
+            compose.mainClock.advanceTimeBy(450)
+            confirm.performTouchInput { up() }
+            compose.mainClock.advanceTimeBy(700)
+            assertEquals(listOf(move), saved())
+            confirm.performTouchInput { down(center) }
+            compose.mainClock.advanceTimeBy(1100)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
         waitFor(hasText("Undo"))
         assertTrue(saved().isEmpty())
         compose.onNodeWithText("Undo").performSemanticsAction(SemanticsActions.OnClick)
@@ -312,7 +498,8 @@ class FinanceScreenTest {
         render()
         tap("nav-activity")
         waitFor(hasTestTag("activity-search"))
-        waitFor(hasText("Matches · 2"))
+        waitFor(hasTestTag("tx-move"))
+        compose.onNodeWithTag("activity-matches").assertDoesNotExist()
     }
 
     @Test fun activitySearchSurvivesNavigationAndEditingRefreshesMatches() {
@@ -331,12 +518,14 @@ class FinanceScreenTest {
         compose.onNodeWithTag("tx-note").performScrollTo().performTextReplacement("Coffee")
         tap("save-tx")
         waitFor(hasText("No matching transactions"))
+        waitFor(hasText("Matches · 0"))
         tap("reset-activity")
-        waitFor(hasText("Matches · 2"))
+        waitFor(hasTestTag("tx-move"))
+        compose.onNodeWithTag("activity-matches").assertDoesNotExist()
         assertEquals("Coffee", saved().single { it.entry.id == "fee" }.description)
     }
 
-    @Test fun activityFiltersValidateLimitsShowTransferTotalsAndClearIndividually() {
+    @Test fun activityFiltersValidateLimitsAndClearIndividually() {
         activityWithHistory()
         val original = saved()
         tap("activity-filters")
@@ -348,12 +537,15 @@ class FinanceScreenTest {
         androidx.test.espresso.Espresso.closeSoftKeyboard()
         tap("filter-account-save")
         tap("apply-filters")
-        waitFor(hasText("Matches · 1"))
-        compose.onNodeWithTag("activity-summary").assertTextContains("৳50.00").assertTextContains("৳0.00")
+        compose.waitUntil(10000) { compose.onAllNodesWithTag("tx-fee").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("tx-move").assertExists()
+        compose.onNodeWithTag("activity-summary").assertDoesNotExist()
+        compose.onNodeWithTag("activity-matches").assertDoesNotExist()
         tap("remove-kind")
         compose.onNodeWithTag("remove-kind").assertDoesNotExist()
         tap("clear-filters")
-        waitFor(hasText("Matches · 2"))
+        waitFor(hasTestTag("tx-fee"))
+        compose.onNodeWithTag("activity-matches").assertDoesNotExist()
         assertEquals(original, saved())
     }
 
@@ -361,18 +553,23 @@ class FinanceScreenTest {
         activityWithHistory()
         tap("activity-sort")
         tap("sort-LOWEST")
-        waitFor(hasText("Lowest amount first"))
+        compose.waitUntil(10000) {
+            val fee = compose.onAllNodesWithTag("tx-fee").fetchSemanticsNodes().firstOrNull()
+            val move = compose.onAllNodesWithTag("tx-move").fetchSemanticsNodes().firstOrNull()
+            fee != null && move != null && fee.boundsInRoot.top < move.boundsInRoot.top
+        }
         val fee = compose.onNodeWithTag("tx-fee").fetchSemanticsNode().boundsInRoot
         val move = compose.onNodeWithTag("tx-move").fetchSemanticsNode().boundsInRoot
         assertTrue(fee.top < move.top)
         tap("activity-filters")
         tap("filter-kind-INCOME")
         tap("cancel-filters")
-        compose.onNodeWithTag("activity-summary").assertTextContains("Matches · 2")
+        compose.onNodeWithTag("activity-summary").assertDoesNotExist()
         compose.onNodeWithTag("activity-search").performTextReplacement("RESERVE")
         waitFor(hasText("Matches · 1"))
         tap("clear-search")
-        waitFor(hasText("Matches · 2"))
+        waitFor(hasTestTag("tx-fee"))
+        compose.onNodeWithTag("activity-matches").assertDoesNotExist()
     }
 
     private fun openAccount(id: String) {
@@ -418,12 +615,13 @@ class FinanceScreenTest {
         compose.onNodeWithTag("detail-out").assertTextEquals("৳50.00")
         compose.onNodeWithTag("detail-expenses").assertTextEquals("৳10.50")
         viewHistory()
-        waitFor(hasText("Matches · 2"))
+        waitFor(hasTestTag("tx-move"))
+        compose.onNodeWithTag("activity-matches").assertDoesNotExist()
         tap("activity-filters")
         compose.onNodeWithTag("filter-account-save").assertDoesNotExist()
         tap("filter-kind-TRANSFER")
         tap("apply-filters")
-        waitFor(hasText("Matches · 1"))
+        waitFor(hasTestTag("tx-move"))
         compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("tx-move"))
         compose.onNodeWithTag("tx-move").assertTextContains("Transfer out").assertTextContains("−৳50.00")
             .assertTextContains("Balance after · ৳39.50")
@@ -449,14 +647,15 @@ class FinanceScreenTest {
         compose.onNodeWithTag("quick-TRANSFER").assertDoesNotExist()
         compose.onNodeWithTag("confirm-status").assertDoesNotExist()
         viewHistory()
-        waitFor(hasText("Matches · 1"))
+        waitFor(hasTestTag("tx-move"))
         compose.onNodeWithTag("tx-move").assertTextContains("Transfer in").assertTextContains("+৳50.00")
             .assertTextContains("Balance after · ৳50.00")
         compose.onNodeWithTag("add-tx").assertDoesNotExist()
         compose.onNodeWithTag("activity-search").performTextReplacement("Tea")
         waitFor(hasText("No matching transactions"))
+        waitFor(hasText("Matches · 0"))
         tap("reset-activity")
-        waitFor(hasText("Matches · 1"))
+        waitFor(hasTestTag("tx-move"))
         assertTrue(runBlocking { accounts.observe().first().rows.single { it.account.id == "save" }.account.archived })
     }
 

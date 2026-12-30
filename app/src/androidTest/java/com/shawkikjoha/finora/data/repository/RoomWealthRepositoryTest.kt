@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.data.local.entity.*
 import com.shawkikjoha.finora.domain.*
+import java.math.BigInteger
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.async
@@ -17,6 +18,144 @@ import org.junit.Before
 import org.junit.Test
 
 class RoomWealthRepositoryTest {
+    @Test fun healthBudgetStopsAtTheSelectedDay() = runBlocking {
+        val zone = java.time.ZoneId.systemDefault()
+        val day = LocalDate.of(2024, 3, 8)
+        val repo = RoomBudgetRepository(db)
+        repo.save(BudgetPlan(java.time.YearMonth.from(day), fixed = Bdt(50000)))
+        for (i in 0L..1L) {
+            val at = day.plusDays(i).atStartOfDay(zone).toInstant().toEpochMilli()
+            db.transactions().insert(TransactionEntity("cost-$i", "cash", TransactionKind.EXPENSE, 5000, at, at))
+        }
+        val historical = repo.timelineThrough(zone, day.plusDays(1), day).first().values.single()
+        val full = repo.timeline(zone, day.plusDays(1)).first().values.single()
+        assertEquals(5000.toBigInteger(), historical.analytics.totals.expenses)
+        assertEquals(10000.toBigInteger(), full.analytics.totals.expenses)
+    }
+
+    @Test fun analyticsReconcilesTransfersReservationsAndCorrections() = runBlocking {
+        val day = LocalDate.of(2024, 3, 8)
+        val at = day.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        db.transactions().insert(TransactionEntity("prior", "cash", TransactionKind.EXPENSE, 2000, at - 1, at))
+        db.transactions().insert(TransactionEntity("salary", "cash", TransactionKind.INCOME, 30000, at, at))
+        val expense = TransactionEntity("food", "cash", TransactionKind.EXPENSE, 5000, at, at)
+        db.transactions().insert(expense)
+        db.transactions().insert(TransactionEntity("reserve", "cash", TransactionKind.TRANSFER, 6000, at, at,
+            destinationAccountId = "s"))
+        db.wealth().addEvent(WealthEventEntity("alloc", WealthKind.ALLOCATION, at))
+        db.wealth().allocate(AllocationEntity("alloc", "g", "s", 1500))
+        val selection = AnalysisRange.TODAY.compare(day, java.time.DayOfWeek.MONDAY, true)
+        val report = wealth.analytics(selection)
+        assertEquals(2000.toBigInteger(), report.previous.spending.total)
+        val book = report.selected.statements
+        assertEquals(BigInteger.ZERO, book.all.difference)
+        assertEquals(3, book.all.lines.size)
+        assertEquals(6000.toBigInteger(), book.individual.getValue("s").transfers)
+        assertEquals((-6000).toBigInteger(), book.individual.getValue("cash").transfers)
+        assertEquals(25000.toBigInteger(), report.selected.net)
+        assertEquals(report.selected.net, report.selected.change)
+        assertEquals("83.3%", report.selected.savingsRate)
+        assertEquals(6000.toBigInteger(), report.selected.netSaved)
+        assertEquals(1500.toBigInteger(), report.selected.goals.single().after)
+        db.transactions().update(expense.copy(amountMinor = 4000))
+        assertEquals(26000.toBigInteger(), wealth.observeAnalytics(selection).first().selected.change)
+    }
+
+    @Test fun upgradeNinePreservesLimitsAndRecalculatesRolloverAfterCorrections() = runBlocking {
+        openPriorSchema(9) { raw ->
+            raw.execSQL("INSERT INTO budgets VALUES ('2024-01',19723,1,5000,NULL,NULL,0,0)")
+            raw.execSQL("INSERT INTO categories (id,name,kind,isArchived) VALUES ('food','Food','EXPENSE',0)")
+            raw.execSQL("INSERT INTO category_limits VALUES ('2024-01','food',2000,70,90)")
+            raw.execSQL("INSERT INTO accounts (id,name,type,openedOnEpochDay,openingBalanceMinor,currencyCode,isArchived) VALUES ('a','Cash','CASH',1,9000,'BDT',0)")
+        }
+        val repo = RoomBudgetRepository(db)
+        val jan = repo.plans().first().single()
+        assertEquals(RolloverRule(), jan.rollover)
+        assertEquals(CategoryLimit(2000), jan.limits["food"])
+        val feb = jan.copy(month = jan.month.plusMonths(1), rollover = RolloverRule(Rollover.BOTH, Bdt(2500)))
+        repo.saveMonth(feb, null, true, feb.period.start)
+        repo.advance(feb.period.endExclusive)
+        val zone = java.time.ZoneId.of("Asia/Dhaka")
+        val stream = repo.timeline(zone, feb.period.endExclusive)
+        val time = feb.period.start.atStartOfDay(zone).toInstant().toEpochMilli()
+        val item = TransactionEntity("exp", "a", TransactionKind.EXPENSE, 3000, time - 1, time)
+        db.transactions().insert(item)
+        assertEquals(7000.toBigInteger(), stream.first().getValue(feb.month).limit)
+        db.transactions().update(item.copy(amountMinor = 6000))
+        assertEquals(4000.toBigInteger(), stream.first().getValue(feb.month).limit)
+        db.transactions().update(item.copy(occurredAtMillis = time))
+        val corrected = stream.first().getValue(feb.month)
+        assertEquals(2500.toBigInteger(), corrected.carry)
+        assertEquals(4500.toBigInteger(), corrected.remaining)
+        db.transactions().deleteById("exp")
+        assertEquals(7500.toBigInteger(), stream.first().getValue(feb.month).limit)
+        assertEquals(feb.rollover, stream.first().getValue(feb.month.plusMonths(1)).plan.rollover)
+        repo.delete(jan)
+        assertEquals(BigInteger.ZERO, stream.first().getValue(feb.month).carry)
+        assertTrue(ledger.observeAll().first().isEmpty())
+        assertEquals(9000L, db.accounts().all().single().openingBalanceMinor)
+    }
+
+    @Test fun upgradeEightPreservesMonthlyPlanAndCategoryAllocationsAreIndependent() = runBlocking {
+        openPriorSchema(8) { raw ->
+            raw.execSQL("INSERT INTO budgets VALUES ('2024-01',19723,1,5000,NULL,NULL,0,0)")
+        }
+        val repo = RoomBudgetRepository(db)
+        val jan = java.time.YearMonth.of(2024, 1)
+        val plan = BudgetPlan(jan, fixed = Bdt(5000))
+        assertEquals(plan, repo.plans().first().single())
+        val categories = RoomCategoryRepository(db)
+        val food = Category("custom-food", "নাশতা", CategoryKind.EXPENSE)
+        categories.save(food)
+        val other = repo.expenseCategories().first().first { it.id != food.id }
+        val original = plan.copy(limits = mapOf(food.id to CategoryLimit(2000, 50, 80)))
+        repo.saveMonth(original, plan, true, jan.atDay(1))
+        repo.advance(jan.plusMonths(1).atDay(1))
+        val changed = original.copy(limits = mapOf(food.id to CategoryLimit(1500), other.id to CategoryLimit(500)))
+        repo.saveMonth(changed, original, false, jan.atDay(1))
+        val feb = original.copy(month = jan.plusMonths(1))
+        assertTrue(feb in repo.plans().first())
+        categories.setArchived(food, true)
+        repo.advance(jan.plusMonths(2).atDay(1))
+        assertTrue(plan.copy(month = jan.plusMonths(2)) in repo.plans().first())
+        assertTrue(changed in repo.plans().first())
+        repo.delete(changed)
+        assertTrue(feb in repo.plans().first())
+        db.openHelper.readableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+    }
+
+    @Test fun monthlyRecurrenceProtectsHistoryAndSkipsPausedCycles() = runBlocking {
+        val repo = RoomBudgetRepository(db)
+        val january = java.time.YearMonth.of(2024, 1)
+        val original = BudgetPlan(january, 31, Bdt(1000))
+        val today = january.atEndOfMonth()
+        repo.saveMonth(original, null, true, today)
+        repo.advance(LocalDate.of(2024, 2, 28))
+        assertEquals(2, repo.plans().first().size)
+        val feb = original.copy(month = january.plusMonths(1))
+        val leap = feb.month.atEndOfMonth()
+        repo.advance(leap)
+        assertTrue(feb in repo.plans().first())
+        repo.saveMonth(feb.copy(archived = true), feb, false, leap)
+        repo.advance(leap)
+        assertTrue(feb.copy(archived = true) in repo.plans().first())
+        repo.saveMonth(feb, feb.copy(archived = true), false, leap)
+        repo.delete(feb)
+        repo.advance(leap)
+        assertFalse(feb in repo.plans().first())
+        val template = repo.plans().first().single { it.template }
+        repo.setPaused(template, true, leap)
+        val april = LocalDate.of(2024, 4, 30)
+        repo.advance(april)
+        repo.setPaused(template.copy(archived = true), false, april)
+        repo.advance(LocalDate.of(2024, 5, 31))
+        val saved = repo.plans().first().filterNot { it.template }
+        assertEquals(listOf(original.copy(month = january.plusMonths(4)), original), saved)
+        repo.delete(repo.plans().first().single { it.template })
+        assertEquals(saved, repo.plans().first())
+        assertTrue(ledger.observeAll().first().isEmpty())
+    }
+
     @Test fun dashboardReconcilesMilestoneExampleAndRespectsEffectiveDates() = runBlocking {
         val dao = db.wealth()
         val day = LocalDate.now().minusDays(3)
@@ -293,6 +432,44 @@ class RoomWealthRepositoryTest {
         db = FinoraDatabase.open(context, name)
     }
 
+    @Test fun upgradeSevenAndObserveBudgetCorrections() = runBlocking {
+        openPriorSchema(7) { raw ->
+            raw.execSQL("INSERT INTO accounts (id,name,type,openedOnEpochDay,openingBalanceMinor,currencyCode,isArchived) VALUES ('a','Cash','CASH',1,5000,'BDT',1)")
+            raw.execSQL("INSERT INTO goals (id,name,targetMinor,archived) VALUES ('g','লক্ষ্য',10000,0)")
+        }
+        val repo = RoomBudgetRepository(db)
+        assertTrue(repo.plans().first().isEmpty())
+        assertEquals(10, db.openHelper.readableDatabase.version)
+        assertEquals("লক্ষ্য", RoomGoalRepository(db).observe().first().single().goal.name)
+        val month = java.time.YearMonth.of(2026, 12)
+        val zone = java.time.ZoneId.of("Asia/Dhaka")
+        val template = BudgetPlan(month, fixed = Bdt(1000), template = true)
+        repo.save(template)
+        assertNull(repo.materialize(month.minusMonths(1)))
+        val plan = template.copy(template = false)
+        assertEquals(listOf(plan, plan), List(2) { async { repo.materialize(month) } }.awaitAll())
+        repo.save(template.copy(fixed = Bdt(2000)))
+        assertEquals(plan, repo.materialize(month))
+        assertEquals(2, repo.plans().first().size)
+        val start = plan.period.start.atStartOfDay(zone).toInstant().toEpochMilli()
+        val end = plan.period.endExclusive.atStartOfDay(zone).toInstant().toEpochMilli()
+        val expense = TransactionEntity("e", "a", TransactionKind.EXPENSE, 501, start, start)
+        val dao = db.transactions()
+        dao.insert(expense.copy(id = "before", occurredAtMillis = start - 1))
+        dao.insert(expense.copy(id = "after", occurredAtMillis = end))
+        val stream = repo.progress(month, zone)
+        kotlinx.coroutines.withTimeout(15000L) {
+            val observed = async { stream.first { it?.remaining == 499.toBigInteger() } }
+            dao.insert(expense)
+            assertEquals(plan, observed.await()?.plan)
+            dao.update(expense.copy(amountMinor = 1001))
+            assertEquals((-1).toBigInteger(), stream.first()?.remaining)
+            dao.deleteById("e")
+            assertEquals(1000.toBigInteger(), stream.first()?.remaining)
+        }
+        assertEquals(Bdt(5000), db.accounts().all().single().let { Bdt(it.openingBalanceMinor) })
+    }
+
     @Test fun upgradePopulatedSchemaFivePreservesMetalsAndSeparatesNewInvestments() = runBlocking {
         openPriorSchema(5) { raw ->
             raw.execSQL("INSERT INTO holdings VALUES ('gold','Ring','METAL','GRAM')")
@@ -324,7 +501,7 @@ class RoomWealthRepositoryTest {
         assertEquals(Goal("g", "লক্ষ্য", Bdt(10000)), record.goal)
         assertEquals(Bdt(2501), record.saved)
         assertEquals(Bdt(5000), ledger.observeOverview().first().accounts.summary.savings)
-        assertEquals(7, db.openHelper.readableDatabase.version)
+        assertEquals(10, db.openHelper.readableDatabase.version)
     }
 
     @Test fun upgradePopulatedSchemaSixKeepsOriginalDebtAndLegacyPayment() = runBlocking {

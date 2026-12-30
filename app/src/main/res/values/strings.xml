@@ -18,7 +18,9 @@
     <string name="empty_accounts_detail">Add your cash, bank account or mobile wallet with its current balance.</string>
     <string name="empty_insights">No insights yet</string>
     <string name="empty_insights_detail">Check Home for cash flow and Activity for your transaction history.</string>
-    <string name="more_heading">Finora features</string>
+    <string name="more_heading">Your money</string>
+    <string name="more_assets">Assets</string>
+    <string name="monthly_budgets">Monthly budgets</string>
     <string name="savings_assets">Savings and assets</string>
     <string name="savings_assets_detail">Go to Accounts → Manage savings to see free funds, track your monthly target and project savings.</string>
     <string name="privacy">Privacy</string>

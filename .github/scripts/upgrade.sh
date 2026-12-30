@@ -39,7 +39,7 @@ verify_upgrade() {
 }
 
 api="$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')"
-for baseline in 2 3; do
+for baseline in 2 3 4; do
     echo "Debug upgrade from v0.$baseline.0"
     masked=true
     seed

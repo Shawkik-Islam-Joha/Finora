@@ -4,13 +4,21 @@ Finora starts with one Android application module and a small Compose UI layer. 
 
 M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. M2.3 connects the Accounts tab to `AccountsViewModel` and a Room-backed `AccountRepository`. M2.4 connects More → Categories to a Room-backed `CategoryRepository`. M2.5 adds a Room-backed `TransactionRepository` for ledger operations. Preferences DataStore holds dashboard settings.
 
+## Budgets, reports and Quick Add
+
+Room schemas 8–10 add budgets, category limits and rollover settings. The receiving cycle controls carry. The timeline calculates adjacent cycles in date order from posted income and expenses. It uses integer poisha and wide intermediates. Corrections recalculate later balances. A repeating plan creates independent budget snapshots without posting ledger entries.
+
+RoomWealthRepository captures both comparison windows and portfolio inputs in one read transaction. FinancialPeriod and StatementBook rebuild accounts, opening balances and signed principal movements outside that transaction. Transfers net to zero across accounts. Health estimates include their inputs and reject missing denominators. A zero-spending confirmation applies only to the displayed view. Chart data uses at most 31 date buckets. Privacy masking stops Home planning and Insights collection.
+
+Quick Add stores named templates in the dashboard Preferences DataStore under quick-add-v1. Record creates a fresh ID and timestamp and uses the normal transactional validation, including reservations and principal protections. Undo targets that exact posted version. Editing or deleting a template never changes prior entries. Destructive confirmations use a one-second frame clock independent of animation scale. Partial holds do not survive dismissal or recreation.
+
 ## Wealth architecture
 
-M4 adds [financial contracts and migration rules](M4-ARCHITECTURE.md). The current [Room schema 7](../app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/7.json) retains the original ledger and adds 21 wealth tables. The debt, investment, metal, goal and wealth repositories share the same database transactions for reservations and ledger transfers.
+M4 adds [financial contracts and migration rules](M4-ARCHITECTURE.md). The M4 [Room schema 7](../app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/7.json) retains the original ledger and adds 21 wealth tables. The debt, investment, metal, goal and wealth repositories share the same database transactions for reservations and ledger transfers.
 
 ### Upgrade and reconciliation
 
-Version code 4 keeps the package and uses the complete Room migration chain from 1 through 7. All seven snapshots stay checked in. The [upgrade probes](M4-QA.md) compare stored ledger fields and historical preferences on disposable emulators. Existing accounts remain independent of new contracts. Recorded cash belongs to the ledger, including archived balances. Reservations and deposit principal describe balances already present there.
+Version code 5 keeps the package and uses the complete Room migration chain from 1 through 10. All ten snapshots stay checked in. The [upgrade probes](M5-QA.md) compare stored ledger fields and historical preferences on disposable emulators. Existing accounts remain independent of new contracts. Recorded cash belongs to the ledger, including archived balances. Reservations and deposit principal describe balances already present there.
 
 Insights adds outstanding receivables and attributable holding values to total funds, then subtracts outstanding principal owed. Missing valuations suppress total assets and net worth. Future interest, forecasts and unposted installments never enter current wealth. One read transaction captures the ledger and dated portfolio inputs. Historical replay then applies each eligible posting once and evaluates valuations at each cutoff on a background dispatcher. See [profiling notes](M4-PERFORMANCE.md).
 

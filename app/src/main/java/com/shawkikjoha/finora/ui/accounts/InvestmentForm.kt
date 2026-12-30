@@ -159,7 +159,7 @@ internal fun InvestmentForm(
             }
         },
         confirmButton = {
-            Button(enabled = !busy && problem == null, modifier = Modifier.testTag("save-investment"), onClick = {
+            com.shawkikjoha.finora.ui.components.FormConfirmation(mode == REVERSE, enabled = !busy && problem == null, modifier = Modifier.testTag("save-investment"), onClick = {
                 submit {
                     when (mode) {
                         EDIT -> repo.edit(old!!, name, unit)

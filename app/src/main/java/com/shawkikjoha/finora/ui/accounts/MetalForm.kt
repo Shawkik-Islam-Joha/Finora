@@ -151,7 +151,7 @@ internal fun MetalForm(
             }
         },
         confirmButton = {
-            Button(enabled = !busy && problem == null, onClick = {
+            com.shawkikjoha.finora.ui.components.FormConfirmation(reverse || mode == "Remove price", enabled = !busy && problem == null, onClick = {
                 submit {
                     when (mode) {
                         "Add holding" -> repo.acquire(id, lot!!, date, action, account.takeIf { cash })

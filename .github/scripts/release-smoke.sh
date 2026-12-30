@@ -16,7 +16,7 @@ fi
 package=com.shawkikjoha.finora
 expected="${1:-}"
 metadata="$("$(dirname "$tools")/aapt" dump badging "$apk")"
-grep -Fq "package: name='$package' versionCode='4' versionName='0.4.0'" <<< "$metadata"
+grep -Fq "package: name='$package' versionCode='5' versionName='0.5.0'" <<< "$metadata"
 # Run only on the disposable API 35 emulator. Restore its network for other CI steps.
 offline="$(adb -e shell settings get global airplane_mode_on | tr -d '\r')"
 if [[ "$offline" == 0 ]]; then
@@ -24,7 +24,7 @@ if [[ "$offline" == 0 ]]; then
     adb -e shell cmd connectivity airplane-mode enable
 fi
 [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
-echo "Verified v0.4.0 metadata and airplane mode"
+echo "Verified v0.5.0 metadata and airplane mode"
 if [[ -z "$expected" ]]; then
     adb -e logcat -d -s FinoraProfile:I
     find app/build/outputs -name "finora-profile-*.txt" -exec cat {} +
@@ -59,3 +59,17 @@ for mode in no yes; do
     if [[ -n "$expected" ]]; then echo "Optimized upgrade balance verified: $expected"; fi
     echo "Release smoke passed (night mode: $mode)"
 done
+
+# Recreate the activity inside the same process after the clean-install smoke run.
+# -W reports first display, not the time at which all dashboard data is ready.
+if [[ -z "$expected" ]]; then
+    before="$(adb -e shell pidof "$package" | tr -d '\r')"
+    echo "FinoraProfile optimized activity recreation"
+    adb -e shell am start -W -f 0x10008000 -n "$package/.MainActivity"
+    after="$(adb -e shell pidof "$package" | tr -d '\r')"
+    [[ -n "$before" && "$before" == "$after" ]]
+    adb -e shell uiautomator dump "$screen"
+    adb -e exec-out cat "$screen" > "$RUNNER_TEMP/warm.xml"
+    grep -Fq 'Your finances' "$RUNNER_TEMP/warm.xml"
+    echo "Same-process Home verified"
+fi

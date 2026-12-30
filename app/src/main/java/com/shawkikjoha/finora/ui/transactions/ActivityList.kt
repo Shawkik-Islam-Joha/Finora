@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -26,8 +25,6 @@ import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.accounts.AccountHistory
 import com.shawkikjoha.finora.ui.components.*
-import com.shawkikjoha.finora.ui.theme.LocalFinanceColors
-import com.shawkikjoha.finora.ui.theme.onSurfaceOf
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -73,7 +70,7 @@ internal fun ActivityList(
         }
         if (saved != null && saved in data.history) {
             val index = results.rows.indexOf(saved)
-            if (index >= 0) list.requestScrollToItem(index + 1 + if (setup) 1 else 0)
+            if (index >= 0) list.requestScrollToItem(index + if (setup) 1 else 0)
             model.acknowledged()
         }
     }
@@ -84,6 +81,11 @@ internal fun ActivityList(
     }, snackbar) { endSpace ->
         Column(Modifier.fillMaxSize()) {
             ActivityToolbar(query, controls)
+            if (query.search.isNotBlank() && results.query == query) {
+                Text(stringResource(R.string.activity_summary, results.rows.size),
+                    Modifier.padding(start = 32.dp, bottom = 4.dp).testTag("activity-matches"),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (query.filters.active) {
                 ActiveFilters(query.filters, accounts, categories, controls::filter, controls::clearFilters)
             }
@@ -104,7 +106,6 @@ internal fun ActivityList(
                         } else EmptyPanel(R.drawable.ic_activity, R.string.empty_activity, R.string.empty_activity_detail)
                     }
                 } else {
-                    item { ActivitySummary(results) }
                     itemsIndexed(results.rows, key = { _, row -> row.entry.id }, contentType = { i, _ -> i in results.days }) { index, row ->
                         Column {
                             results.days[index]?.let { (day, totals) ->
@@ -180,37 +181,6 @@ private fun ActivitySort.label() = when (this) {
     ActivitySort.OLDEST -> R.string.activity_oldest
     ActivitySort.HIGHEST -> R.string.activity_highest
     ActivitySort.LOWEST -> R.string.activity_lowest
-}
-
-@Composable
-private fun ActivitySummary(results: ActivityResults) {
-    var expanded by rememberSaveable(results.query.filtered) { mutableStateOf(results.query.filtered) }
-    val totals = results.totals
-    val colors = LocalFinanceColors.current
-    val surface = MaterialTheme.colorScheme.surfaceContainerLow
-    Surface(onClick = { expanded = !expanded }, color = surface, shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("activity-summary")) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.activity_summary, results.rows.size), Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(results.query.sort.label()), Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelMedium)
-                Icon(painterResource(R.drawable.ic_activity_expand),
-                    stringResource(if (expanded) R.string.activity_hide else R.string.activity_show),
-                    Modifier.rotate(if (expanded) 180f else 0f))
-            }
-            if (expanded) {
-                HorizontalDivider()
-                AmountLine(stringResource(R.string.income), totals.income.format(), colors.income.onSurfaceOf(surface))
-                AmountLine(stringResource(R.string.expenses), totals.expenses.format(), colors.expense.onSurfaceOf(surface))
-                AmountLine(stringResource(R.string.activity_net), totals.net.format(), LocalContentColor.current,
-                    emphasized = true)
-                AmountLine(stringResource(R.string.activity_transfers), Bdt.formatPoisha(totals.transfers),
-                    colors.transfer.onSurfaceOf(surface))
-            }
-        }
-    }
 }
 
 internal fun LocalDate.displayDate(): String = format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))

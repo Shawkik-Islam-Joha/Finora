@@ -2,24 +2,19 @@
 
 An offline-first personal finance manager for Android, built with Kotlin, Jetpack Compose and Material You.
 
-**v0.4.0 · Savings goals, DPS and net worth**
+**[v0.5.0 · Budgets, reports and Quick Add](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.5.0)**
 
-Start with **Accounts → Financial goals** to set a savings target. Reserve money you already have or fund it with a transfer. Under **DPS and fixed deposits**, track installments, principal, interest and maturities. A scheduled payment changes your balance only when you record it.
+1. Start in **Accounts** with an opening balance. Use **Home** to enter income, expenses and transfers in Bangla or Latin digits.
+2. Open **More → Monthly budgets** to set a fixed or income-based limit, category warnings, a cycle start day and rollover. A repeating budget never posts a transaction.
+3. Save frequent entries in **More → Quick Add**. Check the amount and accounts, then tap **Record** once. Undo is available briefly.
+4. Search and filter **Activity**. To delete an entry, tap Delete and hold the confirmation button for one second. Release early to cancel.
+5. In **Insights**, choose a week, month or custom range, explore charts and review financial health. Open **Reports** for annual statements, comparisons and transaction breakdowns. Reports stay in the app.
+6. Customize **Home** to add planning cards. Hiding amounts covers Home and Insights. Other screens still show records.
+7. Open **More** for Savings, DPS & FDR, Goals, categories, debt, investments and precious metals.
 
-1. Add accounts and opening balances in **Accounts**. Tap an account for its running balance and history.
-2. Use **Home** to record income, expenses and transfers. Enter Bangla or Latin digits and check projected balances before saving.
-3. Find entries in **Activity** by note, account, category or amount. Open one to edit, duplicate or delete it. Undo is available briefly after deletion.
-4. Choose a reporting period, reorder Home sections or hide dashboard amounts. The visibility setting covers Home and Insights. Other screens still show records.
-5. Open **More** to manage categories, precious metals, other assets, investments, money lent, borrowing and loan repayments.
-6. Use **Insights** to check current and historical net worth. Add missing prices to complete the estimate. Enable the five optional wealth cards in Home customization.
+**Upgrading from v0.2.0–v0.4.0?** Keep the same package and signing key and update in place. Room migrates the database to schema 10. This is a source release for Android 8.0 and newer. No production-signed APK is included.
 
-**Upgrading from v0.2.0 or v0.3.0?** Update in place with the same signing key. Room migrates the ledger to schema 7. Existing savings and deposit accounts retain their balances. Add contract details yourself and link prior payments where applicable to avoid duplicating transfers. There is no supported downgrade.
-
-**Use sample data only.** Finora stores records locally. Automatic backup is disabled, and manual backup and restore are still pending. Uninstalling the app or clearing its storage can permanently erase records.
-
-## Planned capabilities
-- Spending insights, budgets and recurring transactions
-- User-controlled backups and import/export
+**Use sample data only.** Records stay on this device. Automatic backup is disabled. Manual backup, restore and downgrade are unavailable. Clearing storage or uninstalling can permanently erase records.
 
 ## Develop
 Open the repository in Android Studio, sync Gradle, and run the `app` configuration on an emulator or device (Android 8.0+). Use the checked-in Gradle wrapper and the SDK/JDK specified by the project.
@@ -30,7 +25,7 @@ Linux and macOS use `bash gradlew assembleDebug testDebugUnitTest`
 
 With a disposable emulator running, use `./gradlew :app:connectedDebugAndroidTest` to check database integrity and navigation. In PowerShell use `.\gradlew.bat :app:connectedDebugAndroidTest`.
 
-See the [0.4.0 upgrade and device checklist](docs/M4-QA.md), [ROADMAP](docs/ROADMAP.md) and [ARCHITECTURE](docs/ARCHITECTURE.md).
+See the [0.5.0 upgrade and device checklist](docs/M5-QA.md), [ROADMAP](docs/ROADMAP.md) and [ARCHITECTURE](docs/ARCHITECTURE.md).
 
 Never commit personal financial data, backup files or signing keys. Use synthetic test fixtures only.
 

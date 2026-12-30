@@ -8,10 +8,14 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
-internal enum class HomeSection { QUICK, FLOW, SPENDING, CHART, ACCOUNTS, RECENT, SAVING, GOALS, DEPOSITS, DEBT, WEALTH }
+internal enum class HomeSection { QUICK, FLOW, SPENDING, CHART, ACCOUNTS, RECENT, SAVING, GOALS, DEPOSITS, DEBT, WEALTH,
+    BUDGET, ALLOWANCE, WARNINGS, FORECAST, COMPARISON, HEALTH, INSIGHTS, RATE }
 
-internal val optionalSections = setOf(HomeSection.SAVING, HomeSection.GOALS, HomeSection.DEPOSITS,
+internal val wealthSections = setOf(HomeSection.SAVING, HomeSection.GOALS, HomeSection.DEPOSITS,
     HomeSection.DEBT, HomeSection.WEALTH)
+internal val planSections = setOf(HomeSection.BUDGET, HomeSection.ALLOWANCE, HomeSection.WARNINGS, HomeSection.FORECAST)
+internal val analysisSections = setOf(HomeSection.HEALTH, HomeSection.INSIGHTS, HomeSection.RATE, HomeSection.COMPARISON)
+internal val optionalSections = wealthSections + planSections + analysisSections
 internal enum class Period { MONTH, LAST_MONTH, YEAR, ALL, CUSTOM }
 
 internal data class Selection(val period: Period = Period.MONTH, val month: YearMonth? = null) {

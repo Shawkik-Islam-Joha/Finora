@@ -21,6 +21,14 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 internal fun HomeSection.label() = when (this) {
+    HomeSection.BUDGET -> R.string.home_card_budget
+    HomeSection.ALLOWANCE -> R.string.home_card_allowance
+    HomeSection.WARNINGS -> R.string.home_card_warnings
+    HomeSection.FORECAST -> R.string.home_card_forecast
+    HomeSection.COMPARISON -> R.string.home_card_comparison
+    HomeSection.HEALTH -> R.string.home_card_health
+    HomeSection.INSIGHTS -> R.string.home_card_insights
+    HomeSection.RATE -> R.string.home_card_rate
     HomeSection.SAVING -> R.string.card_saving
     HomeSection.GOALS -> R.string.card_goals
     HomeSection.DEPOSITS -> R.string.card_deposits

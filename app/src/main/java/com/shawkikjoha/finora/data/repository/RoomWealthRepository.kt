@@ -19,6 +19,16 @@ class RoomWealthRepository(
     private val clock: Clock? = null,
 ) : WealthRepository {
     private val dao = db.wealth()
+    internal val insightBudgets by lazy { RoomBudgetRepository(db) }
+
+    internal fun charts(start: LocalDate, end: LocalDate, zone: java.time.ZoneId): Flow<InsightSeries> {
+        fun millis(day: LocalDate) = day.atStartOfDay(zone).toInstant().toEpochMilli()
+        return combine(db.budgets().cashFlow(millis(start), millis(end.plusDays(1))),
+            db.categories().observe(includeArchived = true)) { rows, categories ->
+            InsightSeries.build(end, zone, rows, categories.associate { it.id to it.name }, start)
+        }.flowOn(Dispatchers.Default)
+    }
+
 
     internal suspend fun reservations(): List<Reservation> {
         val rows = dao.reservationRows()
@@ -48,16 +58,121 @@ class RoomWealthRepository(
             dao.metals(), dao.metalPrices(cutoff), dao.investments(cutoff, day), day,
             dao.loans().filter { it.startDay <= day }, dao.postedRepayments(cutoff))
 
-    internal fun observeDashboard(date: LocalDate?, history: Boolean) =
+    private fun changes() =
         db.invalidationTracker.createFlow(
             "accounts", "transactions", "categories", "wealth_events", "wealth_links", "holdings",
             "asset_movements", "valuations", "investment_entries", "metal_details", "metal_prices",
             "loans", "repayments", "loan_terms", "loan_dues", "loan_receipts", "counterparties",
             "deposit_terms", "deposit_actions", "deposit_plans", "deposit_payments",
             "deposit_installments", "goals", "goal_allocations"
-        ).conflate().map { dashboard(date, history) }.flowOn(Dispatchers.Default)
+        ).conflate()
 
-    internal suspend fun dashboard(date: LocalDate? = null, history: Boolean = true): WealthDashboardData =
+    internal fun observeDashboard(date: LocalDate?, history: Boolean, start: LocalDate? = null) =
+        changes().map { dashboard(date, history, start) }.flowOn(Dispatchers.Default)
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    internal fun observeAnalytics(comparison: Comparison) = changes().mapLatest {
+        analytics(comparison)
+    }.flowOn(Dispatchers.Default)
+
+    internal suspend fun analytics(comparison: Comparison): FinancialReport = withContext(Dispatchers.Default) {
+        val local = clock ?: Clock.systemDefaultZone()
+        val instant = local.instant()
+        val today = instant.atZone(local.zone).toLocalDate()
+        val periods = listOf(comparison.previous, comparison.selected)
+        val days = periods.flatMap { listOf(it.start.minusDays(1), it.endExclusive.minusDays(1)) }.distinct().sorted()
+        require(days.last() <= today)
+        val cutoffs = days.map {
+            if (it == today) instant.toEpochMilli()
+            else it.plusDays(1).atStartOfDay(local.zone).toInstant().toEpochMilli() - 1
+        }
+
+        // Capture both ranges together. Aggregation and portfolio replay run outside Room.
+        val build = db.withTransaction {
+            val accounts = db.ledger().accounts()
+            val categories = db.ledger().categories()
+            val names = db.accounts().all().associate { it.id to it.name }
+            val labels = db.categories().all().associate { it.id to it.name }
+            val raw = db.transactions().analyticsEntries()
+            val snapshots = days.mapIndexed { i, day -> portfolio(cutoffs[i], day.toEpochDay()) }
+            val goals = dao.goals()
+            val changes = dao.contributions().groupBy { it.goalId }
+            val dps = db.deposits().plans().filter { it.type == DepositType.DPS }.mapTo(hashSetOf()) { it.id }
+            val actions = db.deposits().actions().filter {
+                it.planId in dps && !it.reversed && (it.action == "PAY" || it.action == "LINK")
+            }
+            val loans = dao.loans().associateBy { it.id }
+            val receipts = db.debts().receipts().associateBy { it.eventId }
+            val payments = dao.postedRepayments(instant.toEpochMilli())
+            val dates = db.debts().events().associate { it.id to it.occurredAtMillis }
+            fun calculate(): FinancialReport {
+                val posted = raw.map { it.toModel() }
+                val history = LedgerSnapshot(accounts, categories, posted.map { it.entry }).history(days, cutoffs)
+                val balances = days.zip(history).toMap()
+                val points = days.indices.associate { i -> days[i] to snapshots[i].summarize(history[i], local.zone) }
+                val savings = accounts.filter { !it.archived && it.type in setOf(AccountType.SAVINGS, AccountType.DEPOSIT) }
+                    .mapTo(hashSetOf()) { it.id }
+                fun analyze(period: ReportPeriod): FinancialPeriod {
+                    val lines = mutableListOf<FundsLine>()
+                    val incoming = mutableListOf<AnalysisEntry>()
+                    val outgoing = mutableListOf<AnalysisEntry>()
+                    var netSaved = BigInteger.ZERO
+                    for (row in posted) {
+                        val e = row.entry
+                        val day = e.occurredAtMillis.localDay(local.zone)
+                        if (!period.containsDate(day) || e.occurredAtMillis > instant.toEpochMilli()) continue
+                        val item = AnalysisEntry(row, day, names.getValue(e.accountId),
+                            labels[e.categoryId] ?: "Uncategorized")
+                        lines.add(FundsLine(item, e.destinationAccountId?.let(names::getValue)))
+                        val destination = e.destinationAccountId in savings
+                        if ((e.accountId in savings) != destination) netSaved += e.savingsChange(destination)
+                        val bucket = when (e.kind) {
+                            TransactionKind.INCOME -> incoming
+                            TransactionKind.EXPENSE -> outgoing
+                            else -> continue
+                        }
+                        bucket.add(item)
+                    }
+                    val progress = goals.mapNotNull { goal ->
+                        var before = BigInteger.ZERO
+                        var after = BigInteger.ZERO
+                        for (change in changes[goal.id].orEmpty()) {
+                            val day = change.occurredAtMillis.localDay(local.zone)
+                            if (day < period.start) before += change.deltaMinor.toBigInteger()
+                            if (day < period.endExclusive) after += change.deltaMinor.toBigInteger()
+                        }
+                        if (before.signum() == 0 && after.signum() == 0) null
+                        else GoalTrend(goal.name, before, after, Bdt(goal.targetMinor))
+                    }
+                    fun paid(direction: LoanDirection, costs: Boolean = false) = payments.sumOf { payment ->
+                        val receipt = receipts[payment.eventId]
+                        val day = receipt?.let { LocalDate.ofEpochDay(it.day) }
+                            ?: dates[payment.eventId]?.localDay(local.zone)
+                        if (day != null && period.containsDate(day) && receipt?.writeOff != true &&
+                            loans[payment.loanId]?.direction == direction) {
+                            payment.principalMinor.toBigInteger() + if (costs)
+                                payment.interestMinor.toBigInteger() + payment.feeMinor.toBigInteger()
+                            else BigInteger.ZERO
+                        }
+                        else BigInteger.ZERO
+                    }
+                    return FinancialPeriod(period, FlowAnalysis(incoming, period), FlowAnalysis(outgoing, period),
+                        points.getValue(period.start.minusDays(1)), points.getValue(period.endExclusive.minusDays(1)),
+                        netSaved, actions.filter { period.containsDate(LocalDate.ofEpochDay(it.day)) }
+                            .sumOf { it.amount.toBigInteger() },
+                        paid(LoanDirection.BORROWED), paid(LoanDirection.LENT), progress,
+                        StatementBook(accounts, names, period, balances.getValue(period.start.minusDays(1)),
+                            balances.getValue(period.endExclusive.minusDays(1)), lines),
+                        paid(LoanDirection.BORROWED, costs = true))
+                }
+                return FinancialReport(analyze(comparison.selected), analyze(comparison.previous))
+            }
+            ::calculate
+        }
+        build()
+    }
+
+    internal suspend fun dashboard(date: LocalDate? = null, history: Boolean = true, rangeStart: LocalDate? = null): WealthDashboardData =
         withContext(Dispatchers.Default) {
             val local = clock ?: Clock.systemDefaultZone()
             val instant = local.instant()
@@ -65,7 +180,8 @@ class RoomWealthRepository(
             val end = date ?: today
             require(end <= today)
             val current = end == today
-            val days = if (history) (5L downTo 1L).map {
+            val days = if (history && rangeStart != null) insightDates(rangeStart, end, 7)
+            else if (history) (5L downTo 1L).map {
                 YearMonth.from(end).minusMonths(it).atEndOfMonth()
             } + end else listOf(end)
 

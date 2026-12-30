@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 · Budgets, reports and Quick Add
+
+- Create fixed or income-based monthly budgets with adjustable start dates, category limits, alerts, rollover, daily allowances and projections.
+- Select dates and explore interactive charts. Compare periods, reconcile opening and closing funds and expand transactions in in-app reports.
+- Review local financial health indicators, formulas and recording gaps. Enable eight optional planning cards on Home.
+- Use the More grid to reach Savings, DPS & FDR, Goals and reusable Quick Add templates. Record manually with one tap and undo accidental entries.
+- Find the match count under active searches in Activity. Hold the animated confirmation button to delete records. Discard remains a tap.
+- Upgrade Room to schema 10 and retain existing ledger, wealth and Home data. See the [upgrade and QA guide](docs/M5-QA.md).
+
 ## 0.4.0 · Savings goals, DPS and net worth
 
 - Create savings goals, reserve funds, move allocations between goals and track monthly progress.

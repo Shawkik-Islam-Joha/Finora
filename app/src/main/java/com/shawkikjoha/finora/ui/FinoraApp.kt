@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.shawkikjoha.finora.ui.components.DiscardDialog
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -31,7 +32,8 @@ import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.CategoryRepository
 import com.shawkikjoha.finora.domain.TransactionRepository
-import com.shawkikjoha.finora.ui.accounts.AccountsRoute
+import com.shawkikjoha.finora.ui.accounts.*
+import com.shawkikjoha.finora.ui.budgets.BudgetScreen
 import com.shawkikjoha.finora.ui.home.homeStore
 import com.shawkikjoha.finora.ui.categories.CategoriesRoute
 import com.shawkikjoha.finora.ui.components.EmptyPanel
@@ -71,6 +73,7 @@ private fun FinoraContent(
     var selectedName by rememberSaveable { mutableStateOf(Destination.HOME.name) }
     var showCategories by rememberSaveable { mutableStateOf(false) }
     var previewId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editPreview by rememberSaveable { mutableStateOf(false) }
     val selected = Destination.valueOf(selectedName)
     val activityList = rememberLazyListState()
     BackHandler(enabled = selected != Destination.HOME) {
@@ -80,6 +83,8 @@ private fun FinoraContent(
     val short = LocalConfiguration.current.screenHeightDp < 480
     val navigation = TabNavigation(selected) {
         showCategories = false
+        previewId = null
+        editPreview = false
         selectedName = it.name
     }
     CompositionLocalProvider(LocalTabs provides navigation) {
@@ -134,7 +139,8 @@ private fun FinoraContent(
             }
             if (selected == Destination.ACCOUNTS) {
                 AccountsRoute(accounts, transactions, Modifier.fillMaxSize().padding(insets),
-                    previewId = previewId, consumed = { previewId = null })
+                    previewId = previewId, editPreview = editPreview,
+                    consumed = { previewId = null; editPreview = false })
                 return@Scaffold
             }
             Column(
@@ -145,10 +151,10 @@ private fun FinoraContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                when (selected) {
-                    Destination.HOME, Destination.ACTIVITY, Destination.ACCOUNTS -> Unit
-                    Destination.INSIGHTS -> Unit
-                    Destination.MORE -> MoreScreen(transactions) { showCategories = true }
+                MoreScreen(transactions, preferences, onCategories = { showCategories = true }) { id ->
+                    previewId = id
+                    editPreview = true
+                    selectedName = Destination.ACCOUNTS.name
                 }
             }
         }
@@ -224,84 +230,79 @@ internal fun FeaturePage(
 
 }
 
+private enum class MoreItem(val title: Int, val icon: Int, val tag: String) {
+    QUICK(R.string.quick_add, R.drawable.ic_category_bolt, "quick-add"),
+    CATEGORIES(R.string.categories, R.drawable.ic_category_tag, "categories"),
+    BUDGETS(R.string.monthly_budgets, R.drawable.ic_account_calendar, "budgets"),
+    SAVINGS(R.string.sv_savings, R.drawable.ic_account_savings, "manage-savings"),
+    DEPOSITS(R.string.short_deposits, R.drawable.ic_account_deposit, "deposits"),
+    GOALS(R.string.short_goals, R.drawable.ic_category_flag, "goals"),
+    DEBTS(R.string.debts_title, R.drawable.ic_account_wallet, "debts"),
+    INVESTMENTS(R.string.assets_title, R.drawable.ic_insights, "investments"),
+    METALS(R.string.metals_title, R.drawable.ic_accounts, "metals"),
+}
+
 @Composable
-private fun MoreScreen(transactions: TransactionRepository, onCategories: () -> Unit) {
-    Text(stringResource(R.string.more_heading), style = MaterialTheme.typography.headlineSmall)
-    Card(onClick = onCategories, modifier = Modifier.fillMaxWidth()) {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.categories)) },
-            supportingContent = { Text(stringResource(R.string.categories_detail)) },
-            leadingContent = { Icon(painterResource(R.drawable.ic_category_tag), null) },
-            trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        )
-    }
-    var metals by rememberSaveable { mutableStateOf(false) }
-    Card(onClick = { metals = true }, modifier = Modifier.fillMaxWidth().testTag("metals")) {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.metals_title)) },
-            supportingContent = { Text(stringResource(R.string.metals_detail)) },
-            leadingContent = { Icon(painterResource(R.drawable.ic_accounts), null) },
-            trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        )
-    }
-    if (metals) {
-        val app = LocalContext.current.applicationContext as com.shawkikjoha.finora.FinoraApplication
-        com.shawkikjoha.finora.ui.accounts.MetalScreen(app.metals, transactions) { metals = false }
-    }
-    var investments by rememberSaveable { mutableStateOf(false) }
-    Card(onClick = { investments = true }, modifier = Modifier.fillMaxWidth().testTag("investments")) {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.assets_title)) },
-            supportingContent = { Text(stringResource(R.string.assets_detail)) },
-            leadingContent = { Icon(painterResource(R.drawable.ic_insights), null) },
-            trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        )
-    }
-    if (investments) {
-        val app = LocalContext.current.applicationContext as com.shawkikjoha.finora.FinoraApplication
-        com.shawkikjoha.finora.ui.accounts.InvestmentScreen(app.investments, transactions) { investments = false }
-    }
-    var debts by rememberSaveable { mutableStateOf(false) }
-    Card(onClick = { debts = true }, modifier = Modifier.fillMaxWidth().testTag("debts")) {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.debts_title)) },
-            supportingContent = { Text(stringResource(R.string.debts_detail)) },
-            leadingContent = { Icon(painterResource(R.drawable.ic_account_wallet), null) },
-            trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        )
-    }
-    if (debts) {
-        val app = LocalContext.current.applicationContext as com.shawkikjoha.finora.FinoraApplication
-        com.shawkikjoha.finora.ui.accounts.DebtScreen(app.debts, transactions) { debts = false }
-    }
-    var goals by rememberSaveable { mutableStateOf(false) }
-    var deposits by rememberSaveable { mutableStateOf(false) }
-    val app = LocalContext.current.applicationContext as FinoraApplication
-    Card(Modifier.fillMaxWidth()) {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.savings_assets)) },
-            supportingContent = { Text(stringResource(R.string.savings_assets_detail)) },
-        )
-        for ((title, open) in listOf(
-            R.string.financial_goals to { goals = true },
-            R.string.deposits_title to { deposits = true },
-        )) {
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-            Surface(onClick = open) {
-                ListItem(
-                    headlineContent = { Text(stringResource(title)) },
-                    trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
-                )
+private fun MoreSection(title: Int, items: List<MoreItem>, open: (MoreItem) -> Unit) {
+    Text(stringResource(title), Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth < 320.dp || LocalDensity.current.fontScale > 1.2f) 1 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items.chunked(columns).forEach { group ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    group.forEach { item ->
+                        OutlinedCard(
+                            onClick = { open(item) },
+                            modifier = Modifier.weight(1f).fillMaxHeight().testTag(item.tag),
+                            shape = MaterialTheme.shapes.large,
+                        ) {
+                            Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Icon(painterResource(item.icon), null, Modifier.size(24.dp),
+                                    tint = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(item.title), Modifier.weight(1f),
+                                    style = MaterialTheme.typography.titleSmall)
+                            }
+                        }
+                    }
+                    if (group.size < columns) Spacer(Modifier.weight(1f))
+                }
             }
         }
     }
-    if (goals) com.shawkikjoha.finora.ui.accounts.GoalScreen(app.goals, app.wealth, transactions) { goals = false }
-    if (deposits) com.shawkikjoha.finora.ui.accounts.DepositScreen(app.deposits, transactions) { deposits = false }
+}
+
+@Composable
+private fun MoreScreen(
+    transactions: TransactionRepository,
+    preferences: DataStore<Preferences>,
+    onCategories: () -> Unit,
+    editSavings: (String) -> Unit,
+) {
+    var page by rememberSaveable { mutableStateOf<MoreItem?>(null) }
+    val app = LocalContext.current.applicationContext as FinoraApplication
+    val close = { page = null }
+    MoreSection(R.string.more_heading, listOf(
+        MoreItem.CATEGORIES, MoreItem.BUDGETS, MoreItem.QUICK, MoreItem.SAVINGS, MoreItem.DEPOSITS,
+        MoreItem.GOALS, MoreItem.DEBTS,
+    )) { if (it == MoreItem.CATEGORIES) onCategories() else page = it }
+    MoreSection(R.string.more_assets, listOf(MoreItem.INVESTMENTS, MoreItem.METALS)) { page = it }
     EmptyPanel(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)
     Text(stringResource(R.string.foundation_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+    when (page) {
+        MoreItem.QUICK -> com.shawkikjoha.finora.ui.transactions.QuickAddScreen(transactions, preferences, close)
+        MoreItem.BUDGETS -> BudgetScreen(app.budgets) { close() }
+        MoreItem.SAVINGS -> SavingsScreen(transactions, close, { editSavings(it.id) })
+        MoreItem.DEPOSITS -> DepositScreen(app.deposits, transactions) { close() }
+        MoreItem.GOALS -> GoalScreen(app.goals, app.wealth, transactions) { close() }
+        MoreItem.DEBTS -> DebtScreen(app.debts, transactions) { close() }
+        MoreItem.INVESTMENTS -> InvestmentScreen(app.investments, transactions) { close() }
+        MoreItem.METALS -> MetalScreen(app.metals, transactions) { close() }
+        MoreItem.CATEGORIES, null -> Unit
+    }
 }

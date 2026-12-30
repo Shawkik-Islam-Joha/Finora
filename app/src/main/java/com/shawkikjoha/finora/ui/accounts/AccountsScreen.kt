@@ -6,10 +6,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -21,7 +17,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.AccountBalance
-import com.shawkikjoha.finora.domain.isSavings
 import com.shawkikjoha.finora.domain.AccountOverview
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.AccountType
@@ -37,20 +32,18 @@ internal fun AccountsRoute(
     transactions: TransactionRepository,
     modifier: Modifier = Modifier,
     previewId: String? = null,
+    editPreview: Boolean = false,
     consumed: () -> Unit = {},
 ) {
     val model = viewModel<AccountsViewModel> { AccountsViewModel(repository) }
-    var savings by rememberSaveable { mutableStateOf(false) }
-    var goals by rememberSaveable { mutableStateOf(false) }
-    var deposits by rememberSaveable { mutableStateOf(false) }
     val state by model.state.collectAsStateWithLifecycle()
     val data = state.overview
     val snackbar = rememberSaveFeedback(model.feedback)
-    LaunchedEffect(previewId, data) {
+    LaunchedEffect(previewId, editPreview, data) {
         if (previewId != null && data != null) {
             data.rows.firstOrNull { it.account.id == previewId }?.let {
                 model.showArchived(it.account.archived)
-                model.open(it.account)
+                if (editPreview) model.edit(it.account) else model.open(it.account)
             }
             consumed()
         }
@@ -76,12 +69,6 @@ internal fun AccountsRoute(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         item { Overview(data) }
-                        item {
-                            PlanningShortcuts(
-                                data.rows.any { !it.account.archived && it.account.isSavings() },
-                                { savings = true }, { deposits = true }, { goals = true }
-                            )
-                        }
                         item {
                             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilterChip(
@@ -130,15 +117,6 @@ internal fun AccountsRoute(
         }
     }
 
-    if (deposits) {
-        val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.shawkikjoha.finora.FinoraApplication
-        DepositScreen(app.deposits, transactions) { deposits = false }
-    }
-    if (goals) {
-        val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.shawkikjoha.finora.FinoraApplication
-        GoalScreen(app.goals, app.wealth, transactions) { goals = false }
-    }
-    if (savings) SavingsScreen(transactions, { savings = false }, { savings = false; model.edit(it) })
     state.detailsId?.let { id ->
         AccountDetails(id, transactions, model)
     }
@@ -169,48 +147,6 @@ internal fun AccountsRoute(
                 }
             },
         )
-    }
-}
-
-@Composable
-private fun PlanningShortcuts(hasSavings: Boolean, savings: () -> Unit, deposits: () -> Unit, goals: () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val stacked = maxWidth < 320.dp || LocalDensity.current.fontScale > 1.25f
-        val shortcuts: @Composable (Modifier) -> Unit = { tile ->
-            if (hasSavings) PlanningTile(tile, stacked, "manage-savings", R.drawable.ic_account_savings,
-                R.string.manage_savings, R.string.sv_savings, savings)
-            PlanningTile(tile, stacked, "deposits", R.drawable.ic_account_deposit,
-                R.string.deposits_title, R.string.short_deposits, deposits)
-            PlanningTile(tile, stacked, "goals", R.drawable.ic_category_flag,
-                R.string.financial_goals, R.string.short_goals, goals)
-        }
-        if (stacked) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            shortcuts(Modifier.fillMaxWidth())
-        } else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            shortcuts(Modifier.weight(1f).fillMaxHeight())
-        }
-    }
-}
-
-@Composable
-private fun PlanningTile(modifier: Modifier, stacked: Boolean, tag: String, icon: Int,
-                         title: Int, short: Int, open: () -> Unit) {
-    val name = stringResource(title)
-    Surface(onClick = open, modifier = modifier.testTag(tag).semantics { contentDescription = name },
-        shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        val symbol: @Composable () -> Unit = {
-            Icon(painterResource(icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
-        }
-        if (stacked) Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            symbol()
-            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-            Icon(painterResource(R.drawable.ic_category_next), null)
-        } else Column(Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            symbol()
-            Text(stringResource(short), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
-        }
     }
 }
 
