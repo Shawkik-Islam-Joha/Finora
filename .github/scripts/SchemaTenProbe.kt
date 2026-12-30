@@ -3,11 +3,14 @@ package com.shawkikjoha.finora
 import androidx.datastore.preferences.core.*
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.entity.GoalEntity
+import com.shawkikjoha.finora.data.repository.RoomDebtRepository
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.accounts.*
 import com.shawkikjoha.finora.ui.home.*
 import com.shawkikjoha.finora.ui.transactions.QuickTemplate
 import com.shawkikjoha.finora.ui.transactions.TransactionDraft
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -45,7 +48,9 @@ class SchemaTenProbe {
         app.transactions.create(LedgerEntry("negative", "other", TransactionKind.EXPENSE, Bdt(250), at))
         app.database.wealth().addGoal(GoalEntity("g", "ভ্রমণ", 10000))
         app.wealth.allocate(SavingsAllocation("reserve", "g", "s", Bdt(4000)))
-        app.debts.open(DebtTerms("loan", "Test", LoanDirection.BORROWED, Bdt(10000), Bdt(10000), date, null, "cash", true))
+        // Funded loans must open on the repository clock’s current date.
+        val debts = RoomDebtRepository(app.database, Clock.fixed(Instant.ofEpochMilli(at), zone))
+        debts.open(DebtTerms("loan", "Test", LoanDirection.BORROWED, Bdt(10000), Bdt(10000), date, null, "cash", true))
         app.investments.save(info, InvestmentEntry("units", date, InvestmentAction.OPENING, 2.toBigDecimal(), Bdt(2000)))
         app.budgets.save(plan)
         app.budgets.save(BudgetPlan(june.plusMonths(1), fixed = Bdt(5000), rollover = RolloverRule(Rollover.BOTH)))
