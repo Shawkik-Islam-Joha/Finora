@@ -252,11 +252,18 @@ class HomeDashboardTest {
     @Test fun quickAddPersistsAndChangesOnlyTheRequestedEntry() = runBlocking {
         accounts.save(cash)
         val item = QuickTemplate("Tea", TransactionDraft(source = cash.id, amount = "12.50", description = "Breakfast"))
+        // A database or DataStore observer can emit before the main-thread write
+        // finishes. Match the UI, which disables the next operation while busy.
+        suspend fun QuickAddModel.awaitWrite() = withContext(Dispatchers.Main) {
+            withTimeout(10000) { while (busy) delay(10) }
+            assertNull(error)
+        }
         val first = QuickAddModel(transactions, store)
         // Keep a collector attached while the editor is open, as the screen does.
         val active = launch { first.state.collect { } }
         withTimeout(10000) { first.state.first { it.data != null } }
         withContext(Dispatchers.Main) { first.save(item) }
+        first.awaitWrite()
         withTimeout(10000) { first.state.first { it.templates.isNotEmpty() } }
         assertTrue(transactions.observeAll().first().isEmpty())
         active.cancelAndJoin()
@@ -269,6 +276,7 @@ class HomeDashboardTest {
             val restored = withTimeout(10000) { model.state.first { it.templates.isNotEmpty() }.templates.single() }
             assertEquals(item.encode(), restored.encode())
             withContext(Dispatchers.Main) { model.post(restored); model.post(restored) }
+            model.awaitWrite()
             val posted = withTimeout(10000) { transactions.observeAll().first { it.isNotEmpty() }.single() }
             assertEquals("Breakfast", posted.description)
             val report = wealth.analytics(AnalysisRange.TODAY.compare(today, java.time.DayOfWeek.MONDAY, true))
@@ -276,11 +284,13 @@ class HomeDashboardTest {
             assertEquals(8750.toBigInteger(), report.selected.statements.all.closing)
             val edited = restored.copy(name = "Coffee", draft = restored.draft.copy(amount = "17"))
             withContext(Dispatchers.Main) { model.save(edited) }
+            model.awaitWrite()
             withTimeout(10000) { model.state.first { it.templates.firstOrNull()?.name == "Coffee" } }
             accounts.setArchived(cash, true)
             val archived = withTimeout(10000) { model.state.first { it.data?.accounts?.rows?.single()?.account?.archived == true } }
             assertFalse(edited.valid(requireNotNull(archived.data)))
             withContext(Dispatchers.Main) { model.save(edited, delete = true) }
+            model.awaitWrite()
             withTimeout(10000) { model.state.first { it.templates.isEmpty() } }
             assertEquals(listOf(posted), transactions.observeAll().first())
         } finally {
