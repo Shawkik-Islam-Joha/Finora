@@ -79,7 +79,7 @@ Keep the bottom tabs. Within Insights offer Overview, Spending, Income, Budgets,
 
 **Implemented in Insights.** Overview pairs six months of income and expenses with balance history. Spending and Income rank categories for the selected month through the chosen day. Select a slice or a ranked row to filter the cumulative curve and daily calendar. Stacked expenses use the four largest categories across all six months and group the rest together. Months with no posted entries show zero recorded flow. The latest month may be partial.
 
-Budgets displays the full saved cycle containing the selected date, with rollover and category limits. Usage rings stop at 100% while the numeric label and overage show the actual result. Wealth retains allocation, goals, gains, maturities and debt details. Reports opens the existing comparative analytics. PDF reports belong to M5.7.
+Budgets displays the full saved cycle containing the selected date, with rollover and category limits. Usage rings stop at 100% while the numeric label and overage show the actual result. Wealth retains allocation, goals, gains, maturities and debt details. Reports opens the existing comparative analytics. Reports remain available in-app.
 
 Expand cards for larger plots and exact values. Chart selection motion originally defaulted to off; M5.6.1 replaces the standalone switch. The shared visibility control removes financial content from Insights when masked. Missing net worth samples break the line. Money stays in integer poisha until drawing. No network or schema change.
 
@@ -107,7 +107,7 @@ Tap the period button on Overview, Spending, Income or Wealth to select a calend
 
 ## M5.7 · Financial reports — Critical
 
-Provide monthly, annual, income/expense, cash flow, category, account, budget, savings/goals, debt/lending, investment/asset, net worth and custom-range reports. Include filters, expandable breakdowns, comparisons, linked entries and reconciled opening/closing balances. Use print-friendly layouts and user-initiated PDF generation. Show principal movements separately when reconciling funds.
+Provide monthly, annual, income/expense, cash flow, category, account, budget, savings/goals, debt/lending, investment/asset, net worth and custom-range reports. Include filters, expandable breakdowns, comparisons, linked entries and reconciled opening/closing balances. Keep reports in-app. Show principal movements separately when reconciling funds.
 
 ## M5.8 · Financial health and smart insights — High
 
@@ -123,6 +123,10 @@ Offer optional Home cards for budget overview, daily allowance, warnings, foreca
 - Profile 10,000+ entries, cold/warm startup, query counts, memory, lazy lists, charts and restoration during layout.
 - Verify in-place upgrades from v0.4.0 and older schemas, persistence offline, both themes, Samsung M14 and API 26/30/35 CI including optimized builds.
 - Update README, changelog, architecture and release notes. Merge after green checks, verify main, tag and publish v0.5.0, then prune merged branches.
+
+## Scope exclusions
+
+PDF generation, printing and PDF export of transactions, statements and Insights are out of scope for all milestones. CSV portability and manual backup/restore remain planned.
 
 ## Later milestones
 

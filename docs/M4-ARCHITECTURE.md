@@ -1,6 +1,6 @@
 # Milestone 4 financial contracts
 
-[Milestone plan](MILESTONE-4.md) · [Existing ledger](ARCHITECTURE.md)
+[Milestone plan](https://github.com/Shawkik-Islam-Joha/Finora/blob/v0.4.0/docs/MILESTONE-4.md) · [Existing ledger](ARCHITECTURE.md)
 
 ## Storage and migration
 
