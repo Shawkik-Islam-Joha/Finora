@@ -19,7 +19,7 @@ probe() {
 seed() {
     adb -e install --no-incremental -t .baseline${baseline}/app/build/outputs/apk/debug/app-debug.apk
     adb -e install --no-incremental -t .baseline${baseline}/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-    probe seed
+    if [[ "$baseline" == 5 ]]; then probe seed SchemaTenProbe; else probe seed; fi
     if [[ "$baseline" == 3 ]]; then probe configure PreferencesProbe; fi
     adb -e shell am force-stop "$package"
 }
@@ -32,14 +32,14 @@ cleanup() {
 # only the binary with the matching debug build to inspect the persisted rows.
 verify_upgrade() {
     adb -e install --no-incremental -t -r app/build/outputs/apk/debug/app-debug.apk
-    probe upgrade
+    if [[ "$baseline" == 5 ]]; then probe upgrade SchemaTenProbe; else probe upgrade; fi
     adb -e shell am force-stop "$package"
-    probe reopen
+    if [[ "$baseline" == 5 ]]; then probe reopen SchemaTenProbe; else probe reopen; fi
     if [[ "$baseline" == 3 ]]; then probe preserved PreferencesProbe; fi
 }
 
 api="$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')"
-for baseline in 2 3 4; do
+for baseline in 2 3 4 5; do
     echo "Debug upgrade from v0.$baseline.0"
     masked=true
     seed
@@ -49,7 +49,9 @@ for baseline in 2 3 4; do
         echo "Optimized upgrade from v0.$baseline.0"
         masked=false
         seed
-        bash .github/scripts/release-smoke.sh '৳48,099.50'
+        expected='৳48,099.50'
+    if [[ "$baseline" == 5 ]]; then expected='৳1,135.01'; fi
+    bash .github/scripts/release-smoke.sh "$expected"
         adb -e shell am force-stop "$package"
         verify_upgrade
         cleanup

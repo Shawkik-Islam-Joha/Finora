@@ -64,11 +64,21 @@ jobs:
           ref: 667174c7dbecc5b674f431940d8633c5cdd2331a
           path: .baseline4
           persist-credentials: false
+      - name: Check out v0.5.0
+        uses: actions/checkout@v5
+        with:
+          ref: 97752538688186d6ea97f0eb5574870e82432442
+          path: .baseline5
+          persist-credentials: false
       - name: Build prior apps and upgrade probes
         run: |
-          for dir in .baseline2 .baseline3 .baseline4; do
+          for dir in .baseline2 .baseline3 .baseline4 .baseline5; do
             cmp "$dir"/app/schemas/*/1.json app/schemas/*/1.json
             target="$dir/app/src/androidTest/java/com/shawkikjoha/finora"
+            if [[ "$dir" == .baseline5 ]]; then
+              cmp "$dir"/app/schemas/*/10.json app/schemas/*/10.json
+              cp .github/scripts/SchemaTenProbe.kt "$target/"
+            fi
             cp .github/scripts/UpgradeProbe.kt "$target/"
             if [[ "$dir" == .baseline3 ]]; then cp .github/scripts/PreferencesProbe.kt "$target/"; fi
             (cd "$dir" && bash gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest)
