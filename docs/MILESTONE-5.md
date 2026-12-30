@@ -116,7 +116,12 @@ Open **Insights → Reports → Financial reports**. Choose Monthly, Annual or C
 
 ## M5.8 · Financial health and smart insights — High
 
-Explain local, rule-based observations about spending changes, budget pace, projected overspending, savings, debt reduction and recording gaps. Include savings rate, expense-to-income ratio, adherence, repayment burden, emergency coverage, wealth growth, spending consistency and goal progress. Show inputs, formula and period. Distinguish missing entries from confirmed zero spending. Suppress unsupported conclusions.
+Open **Insights → Overview → Financial health & smart insights**. The screen follows the selected week, month or custom dates, compares the preceding equal number of days and respects privacy masking. Observations use local ledger records. Each indicator explains its calculation or why it is unavailable.
+
+- Show recorded spending changes, income less expenses, expense and savings ratios, days without entries and changes in outstanding debt. With no expenses, require explicit zero-spending confirmation for this view. Refreshing the data or leaving the screen clears confirmation. Never write a synthetic transaction.
+- Repayment burden uses posted borrower principal, interest and fees divided by positive income. Exclude collections and write-offs. Compare opening and closing net worth only with complete, non-stale valuations and a positive baseline. Show recorded goal balances against current targets.
+- Estimate emergency days from available non-savings funds and recorded spending over at least seven days with three spending days. Measure consistency by relative mean absolute deviation across spending days only.
+- Compare spending through the selected end date with the active cycle’s adjusted limit and elapsed share. Project only during the current unfinished cycle after seven days and at least three observed spending days in the selection and cycle. Show projected excess as a conditional estimate.
 
 ## M5.9 · Home integration and interface refinement — High
 

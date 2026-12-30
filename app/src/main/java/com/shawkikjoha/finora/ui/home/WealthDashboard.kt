@@ -219,6 +219,7 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
     val prefs = ui.settings
     val repo = LocalWealth.current
     var tab by rememberSaveable { mutableStateOf(InsightTab.Overview) }
+    var health by rememberSaveable { mutableStateOf(false) }
     var reports by rememberSaveable { mutableStateOf(false) }
     var analytics by rememberSaveable { mutableStateOf(false) }
     var budgets by rememberSaveable { mutableStateOf(false) }
@@ -253,6 +254,10 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
         })
     val date = end.takeIf { it < today }
     val visible = prefs?.masked == false
+    if (visible && health) {
+        HealthScreen(ReportPeriod(start, end.plusDays(1)), today, zone) { health = false }
+        return
+    }
     if (visible && reports) {
         FinancialReports(today, zone) { reports = false }
         return
@@ -354,6 +359,11 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
                     if (tab == InsightTab.Budgets) budgetDay = null
                     else { anchor = null; if (mode == AnalysisRange.CUSTOM) mode = AnalysisRange.MONTH }
                 }) { Text(if (tab == InsightTab.Budgets) "Today" else "Current") }
+            }
+        }
+        if (tab == InsightTab.Overview) item {
+            FilledTonalButton({ health = true }, Modifier.fillMaxWidth().testTag("health-open")) {
+                Text("Financial health & smart insights")
             }
         }
         if (tab == InsightTab.Budgets) {

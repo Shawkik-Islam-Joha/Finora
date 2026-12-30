@@ -124,13 +124,17 @@ class RoomBudgetRepository(private val db: FinoraDatabase) : BudgetRepository {
             .map { PeriodAnalytics.aggregate(it) }.distinctUntilChanged().flowOn(Dispatchers.Default)
     }
 
+    override fun timeline(zone: ZoneId, today: LocalDate) = timelineThrough(zone, today, null)
+
+    // Historical health checks must never include postings after the selected day.
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun timeline(zone: ZoneId, today: LocalDate): Flow<Map<YearMonth, BudgetProgress>> =
-        plans().map { list -> list.filterNot { it.template }.sortedBy { it.month } }
+    internal fun timelineThrough(zone: ZoneId, today: LocalDate, through: LocalDate?): Flow<Map<YearMonth, BudgetProgress>> =
+        plans().map { list -> list.filterNot { it.template || (through != null && it.period.start > through) }.sortedBy { it.month } }
             .distinctUntilChanged().flatMapLatest { cycles ->
                 if (cycles.isEmpty()) return@flatMapLatest flowOf(emptyMap<YearMonth, BudgetProgress>())
                 fun millis(date: LocalDate) = date.atStartOfDay(zone).toInstant().toEpochMilli()
-                dao.cashFlow(millis(cycles.first().period.start), millis(cycles.last().period.endExclusive))
+                val end = cycles.last().period.endExclusive
+                dao.cashFlow(millis(cycles.first().period.start), millis(through?.plusDays(1)?.let { minOf(it, end) } ?: end))
                     .map { rows -> budgetTimeline(cycles, rows, zone, today) }
             }.distinctUntilChanged().flowOn(Dispatchers.Default)
 

@@ -18,6 +18,21 @@ import org.junit.Before
 import org.junit.Test
 
 class RoomWealthRepositoryTest {
+    @Test fun healthBudgetStopsAtTheSelectedDay() = runBlocking {
+        val zone = java.time.ZoneId.systemDefault()
+        val day = LocalDate.of(2024, 3, 8)
+        val repo = RoomBudgetRepository(db)
+        repo.save(BudgetPlan(java.time.YearMonth.from(day), fixed = Bdt(50000)))
+        for (i in 0L..1L) {
+            val at = day.plusDays(i).atStartOfDay(zone).toInstant().toEpochMilli()
+            db.transactions().insert(TransactionEntity("cost-$i", "cash", TransactionKind.EXPENSE, 5000, at, at))
+        }
+        val historical = repo.timelineThrough(zone, day.plusDays(1), day).first().values.single()
+        val full = repo.timeline(zone, day.plusDays(1)).first().values.single()
+        assertEquals(5000.toBigInteger(), historical.analytics.totals.expenses)
+        assertEquals(10000.toBigInteger(), full.analytics.totals.expenses)
+    }
+
     @Test fun analyticsReconcilesTransfersReservationsAndCorrections() = runBlocking {
         val day = LocalDate.of(2024, 3, 8)
         val at = day.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()

@@ -2,6 +2,7 @@
 
 ## 0.5.0 · In development
 
+- M5.8: Add local financial health indicators and smart insights with formulas, recording gaps and optional zero-spending confirmation.
 - M5.7: Add in-app monthly, annual and custom reports with account filters, comparisons, expandable entries, budget cycles and reconciled funds.
 - M5.6.1: Refine Insights with Material 3 scrollable tabs, shared date controls and tonal, expandable cards; open comparative analytics from Reports.
 - Use BDT gridlines, rounded bars, signed area/line charts, direct touch and accessible point selection, selectable category and allocation donuts, and readable dates.

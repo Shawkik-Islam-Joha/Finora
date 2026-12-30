@@ -144,12 +144,16 @@ class RoomWealthRepository(
                         if (before.signum() == 0 && after.signum() == 0) null
                         else GoalTrend(goal.name, before, after, Bdt(goal.targetMinor))
                     }
-                    fun paid(direction: LoanDirection) = payments.sumOf { payment ->
+                    fun paid(direction: LoanDirection, costs: Boolean = false) = payments.sumOf { payment ->
                         val receipt = receipts[payment.eventId]
                         val day = receipt?.let { LocalDate.ofEpochDay(it.day) }
                             ?: dates[payment.eventId]?.localDay(local.zone)
                         if (day != null && period.containsDate(day) && receipt?.writeOff != true &&
-                            loans[payment.loanId]?.direction == direction) payment.principalMinor.toBigInteger()
+                            loans[payment.loanId]?.direction == direction) {
+                            payment.principalMinor.toBigInteger() + if (costs)
+                                payment.interestMinor.toBigInteger() + payment.feeMinor.toBigInteger()
+                            else BigInteger.ZERO
+                        }
                         else BigInteger.ZERO
                     }
                     return FinancialPeriod(period, FlowAnalysis(incoming, period), FlowAnalysis(outgoing, period),
@@ -158,7 +162,8 @@ class RoomWealthRepository(
                             .sumOf { it.amount.toBigInteger() },
                         paid(LoanDirection.BORROWED), paid(LoanDirection.LENT), progress,
                         StatementBook(accounts, names, period, balances.getValue(period.start.minusDays(1)),
-                            balances.getValue(period.endExclusive.minusDays(1)), lines))
+                            balances.getValue(period.endExclusive.minusDays(1)), lines),
+                        paid(LoanDirection.BORROWED, costs = true))
                 }
                 return FinancialReport(analyze(comparison.selected), analyze(comparison.previous))
             }

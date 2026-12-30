@@ -122,6 +122,34 @@ class HomeDashboardTest {
         waitFor(hasTestTag("home-total") and hasText("৳117.50"))
     }
 
+    @Test fun healthRequiresExplicitZeroAndResetsAfterLedgerChange() {
+        runBlocking {
+            accounts.save(cash)
+            transactions.create(LedgerEntry("pay", cash.id, TransactionKind.INCOME, Bdt(10000),
+                System.currentTimeMillis()))
+        }
+        compose.setContent { FinoraTheme { FinoraApp(accounts, categories, transactions, store, wealth) } }
+        waitFor(hasTestTag("home-total"))
+        tap("nav-insights")
+        waitFor(hasTestTag("health-open"))
+        tap("health-open")
+        waitFor(hasTestTag("health-confirm"))
+        tap("health-confirm")
+        val list = compose.onNodeWithTag("health-list")
+        val rate = "health-Savings rate"
+        list.performScrollToNode(hasTestTag(rate))
+        compose.onNodeWithTag(rate).assertTextEquals("100.0%")
+        runBlocking {
+            transactions.create(LedgerEntry("meal", cash.id, TransactionKind.EXPENSE, Bdt(2500),
+                System.currentTimeMillis()))
+        }
+        compose.waitUntil(10000) { compose.onAllNodesWithText("100.0%").fetchSemanticsNodes().isEmpty() }
+        list.performScrollToNode(hasTestTag(rate))
+        compose.onNodeWithTag(rate).assertTextEquals("75.0%")
+        tap("health-close")
+        waitFor(hasTestTag("health-open"))
+    }
+
     @Test fun optionalWealthAndInsightsShareBalancesAndPrivacy() {
         runBlocking {
             HomePreferences.save(store, HomeSettings(
@@ -141,6 +169,7 @@ class HomeDashboardTest {
         waitFor(hasTestTag("home-total") and hasText("••••"))
         tap("nav-insights")
         waitFor(hasText("Amounts are hidden on Home and Insights."))
+        compose.onNodeWithTag("health-open").assertDoesNotExist()
         compose.onNodeWithTag("wealth-net").assertDoesNotExist()
         tap("nav-home")
         waitFor(hasTestTag("home-total") and hasText("••••"))
