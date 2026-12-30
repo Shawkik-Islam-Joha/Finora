@@ -10,7 +10,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import java.io.Writer
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.ZoneId
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -96,10 +95,11 @@ private fun csvCell(raw: String): String {
 }
 
 // One posting per row. Preserve missing references as empty fields, including uncategorized expenses.
-internal fun Writer.transactionCsv(db: SupportSQLiteDatabase, zone: ZoneId, job: Job): Long {
+internal fun Writer.transactionCsv(db: SupportSQLiteDatabase, filter: CsvFilter, job: Job): Long {
     write("id,timestamp,kind,amount_bdt,account_id,account,category_id,category,destination_id,destination,note,linked,role\r\n")
     var count = 0L
-    db.query("""
+    val zone = filter.zone
+    db.query(filter.query("""
         SELECT t.id,t.occurredAtMillis,t.kind,t.amountMinor,t.accountId,a.name,t.categoryId,c.name,
                t.destinationAccountId,d.name,t.description,l.role
         FROM transactions t
@@ -107,8 +107,7 @@ internal fun Writer.transactionCsv(db: SupportSQLiteDatabase, zone: ZoneId, job:
         LEFT JOIN categories c ON c.id=t.categoryId
         LEFT JOIN accounts d ON d.id=t.destinationAccountId
         LEFT JOIN wealth_links l ON l.transactionId=t.id
-        ORDER BY t.occurredAtMillis,t.id
-    """).use { row ->
+    """, " ORDER BY t.occurredAtMillis,t.id")).use { row ->
         while (row.moveToNext()) {
             job.ensureActive()
             fun field(i: Int) = if (row.isNull(i)) "" else row.getString(i)

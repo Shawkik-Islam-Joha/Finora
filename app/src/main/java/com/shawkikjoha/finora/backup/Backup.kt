@@ -88,6 +88,17 @@ internal class NewDocument(private val resolver: ContentResolver, private val ur
     override fun write() = checkNotNull(resolver.openOutputStream(uri, "w"))
 }
 
+// Both export formats use ACTION_CREATE_DOCUMENT. Refuse a populated URI and
+// verify that the provider returns the complete file before reporting success.
+internal fun BackupDestination.copyVerified(source: InputStream, length: Long, job: Job) {
+    job.ensureActive()
+    read().use { check(it.read() == -1) }
+    job.ensureActive()
+    val copied = write().use { output -> source.measure(job, length, output) }
+    check(copied.bytes == length)
+    read().use { check(it.measure(job, copied.bytes) == copied) }
+}
+
 internal suspend fun createBackup(
     database: FinoraDatabase,
     preferences: suspend () -> Map<String, Preferences>,
@@ -123,7 +134,7 @@ internal suspend fun createBackup(
                         }
                     }
                     archive.entry("transactions.csv") {
-                        check(it.transactionCsv(db, zone, job) == rows.getValue("transactions"))
+                        check(it.transactionCsv(db, CsvFilter(zone = zone), job) == rows.getValue("transactions"))
                     }
                     archive.manifest(created, zone, rows, stores)
                 }
@@ -133,14 +144,7 @@ internal suspend fun createBackup(
         // Use the same envelope limits and authentication as restore, and also compare
         // the manifest itself against the bytes we wrote before copying to the provider.
         readArchive(file, password, job, expected) { _, _ -> Unit }
-        job.ensureActive()
-        // ACTION_CREATE_DOCUMENT normally returns a fresh file. Refuse a populated URI.
-        destination.read().use { check(it.read() == -1) }
-        val copied = destination.write().use { output ->
-            file.inputStream().use { it.measure(job, file.length(), output) }
-        }
-        check(copied.bytes == file.length())
-        destination.read().use { check(it.measure(job, copied.bytes) == copied) }
+        file.inputStream().use { destination.copyVerified(it, file.length(), job) }
     } finally {
         file.delete()
     }

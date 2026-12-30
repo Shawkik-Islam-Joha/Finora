@@ -95,6 +95,18 @@ class FinoraNavigationTest {
         compose.onNodeWithText("Your finances").assertIsDisplayed()
     }
 
+    @Test fun csvExportOpensFromMoreAndKeepsFiltersOnRotation() {
+        compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("export-csv").performScrollTo().performClick()
+        compose.onNodeWithText("Custom").performScrollTo().performClick()
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithText("Through  ", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("csv-account").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("csv-save").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Close").performScrollTo().performClick()
+        compose.onNodeWithTag("export-csv").assertIsDisplayed()
+    }
+
     @Test fun restoreCanBeCancelledBeforeFileSelection() {
         compose.onNodeWithTag("nav-more").performClick()
         compose.onNodeWithTag("restore").performScrollTo().performClick()
