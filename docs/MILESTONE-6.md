@@ -15,10 +15,12 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 ## M6.2 · Encrypted manual backup
 
-- [ ] Add **More → Your data → Backup** with a user-selected destination, passphrase confirmation and a clear warning that a lost passphrase cannot be recovered.
-- [ ] Write the five [ZIP v1 entries](M6-DATA.md#encrypted-zip-backup-v1) from one consistent Room and preferences snapshot. Encrypt every entry, including the manifest and full transaction CSV. Use a maintained library for authenticated encryption with password-based key derivation and fresh randomness. Keep the backup independent of the device and app PIN.
-- [ ] Exclude secrets, biometric keys and transient state. Keep Android automatic backup disabled. Never log records, file contents or credentials.
-- [ ] Reopen and verify the archive before reporting success. Test an independent AES ZIP reader with and without the passphrase. Reconcile CSV IDs and totals against JSON, including transfers, linked postings, Bangla, multiline notes, formula safety and empty data. Test cancellation, interrupted writes, unavailable destinations and low storage without damaging an earlier good backup.
+[Android CI on fac1fdb](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52814176373) passed 110 JVM tests and 128 connected tests each on API 26, 30 and 35. The API 26 fixture passed independent 7-Zip extraction, wrong-password rejection, digest and CSV checks. Destination failures and low storage used simulated streams. Exercise the real Samsung picker, low storage and cancellation during M6.10.
+
+- [x] Add **More → Your data → Backup** with a user-selected destination, passphrase confirmation and a clear warning that a lost passphrase cannot be recovered.
+- [x] Write the five [ZIP v1 entries](M6-DATA.md#encrypted-zip-backup-v1) from one consistent Room and preferences snapshot. Encrypt every entry, including the manifest and full transaction CSV. Use a maintained library for authenticated encryption with password-based key derivation and fresh randomness. Keep the backup independent of the device and app PIN.
+- [x] Exclude secrets, biometric keys and transient state. Keep Android automatic backup disabled. Never log records, file contents or credentials.
+- [x] Reopen and verify the archive before reporting success. Test an independent AES ZIP reader with and without the passphrase. Reconcile CSV IDs and totals against JSON, including transfers, linked postings, Bangla, multiline notes, formula safety and empty data. Test cancellation, interrupted writes, unavailable destinations and low storage without damaging an earlier good backup.
 
 ## M6.3 · Safe restore and recovery
 

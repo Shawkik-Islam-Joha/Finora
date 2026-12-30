@@ -1,6 +1,6 @@
 # M6.1 · Portable data and in-place upgrades
 
-[Milestone 6](MILESTONE-6.md) starts from [v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/tree/97752538688186d6ea97f0eb5574870e82432442), version code 5. The candidate is 0.9.0-dev, code 6, with the same package and Room schema 10. Backup and CSV policies below are design contracts for M6.2–M6.6. This build does not yet create or restore files.
+[Milestone 6](MILESTONE-6.md) starts from [v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/tree/97752538688186d6ea97f0eb5574870e82432442), version code 5. The candidate is 0.9.0-dev, code 6, with the same package and Room schema 10. M6.2 creates encrypted ZIP backups. Restore and standalone CSV exchange remain planned for M6.3 and M6.5–M6.6.
 
 ## Room inventory
 
@@ -69,6 +69,16 @@ Create one passphrase-protected `.zip` from a single snapshot, independent of sc
 Use UTF-8 JSON. Read and write integer fields losslessly without floating-point conversion. Restore data exclusively from the three JSON data files after validating the manifest. The CSV is required for the reader and checked for integrity. Never import it during restore or use it to recover missing JSON. Standalone filtered CSV export and explicit CSV import are separate actions.
 
 Stream entries without extracting arbitrary paths or leaving plaintext copies in shared storage. Enforce entry count, per-entry and total expanded size limits while reading. Reject missing, duplicate, extra, nested or unsafe names, links, mixed encryption, authentication failures and mismatched lengths, digests or counts. Verify the completed archive by reopening it before reporting success. Explain that extracting a file with a compatible ZIP reader leaves a readable copy outside Finora.
+
+### Writer and compatibility notes
+
+In **More → Your data → Backup**, enter the same passphrase twice and choose a new file. The minimum is 12 characters after trimming for the length check. Spaces are significant in the actual passphrase. Keep a separate copy of it. Finora has no recovery key. Use a reader with AES ZIP support such as 7-Zip. Only the contents are encrypted. File names, sizes and ZIP timestamps may be visible.
+
+The [writer](../app/src/main/java/com/shawkikjoha/finora/backup/Backup.kt) uses Zip4j 2.11.6. Room serializes writers during the snapshot. Home, Quick Add and savings edits share a gate while both immutable preferences are read. The archive is streamed to private cache, reopened and authenticated against per-entry fingerprints, then copied to an empty document. Finora compares the saved bytes with that verified copy before reporting success. A provider must support reading the new file. A cancelled or failed write can leave a partial new document. Discard it and keep the previous verified ZIP.
+
+- Manifest fields are `archiveVersion`, `payloadVersion`, `roomVersion`, `createdAt` (UTC instant), `zone`, `rows`, `preferences` and `files`. Each file record contains `bytes` and lowercase hexadecimal `sha256`.
+- Each database JSON object maps table names to arrays of rows using schema column names and SQLite storage types. Boolean database columns remain integers. Settings map store names to key/value objects. Sets become arrays, and each Quick Add template stays a JSON string in its set.
+- The CSV header is `id,timestamp,kind,amount_bdt,account_id,account,category_id,category,destination_id,destination,note,linked,role`. Data cells are quoted with doubled embedded quotes and CRLF row endings. Potential spreadsheet formulas get a leading apostrophe in CSV only. Use JSON for exact original text.
 
 ## Format and validation contract
 
