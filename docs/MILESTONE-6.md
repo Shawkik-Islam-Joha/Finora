@@ -9,20 +9,20 @@ Keep Finora usable offline on Android 8.0 and later. Start with recoverable data
 See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Android CI on 380d666](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52807757205) passed on API 26, 30 and 35, including optimized offline upgrade checks on API 35.
 
 - [x] Map every Room schema 10 table and Preferences DataStore key to its backup, restore and CSV policy. Include linked postings, archived rows, budgets, recurring plans, goal reservations, valuations, Quick Add templates and Home settings.
-- [x] Define stable IDs, format versions, integer poisha, date and time-zone rules, supported versions and handling of unknown fields. Separate portable user data from device credentials, pending jobs and temporary UI state.
+- [x] Specify the [encrypted ZIP layout](M6-DATA.md#encrypted-zip-backup-v1), JSON restore sources, readable transaction CSV, stable IDs, format versions, integer poisha, date and time-zone rules, supported versions and handling of unknown fields. Separate portable user data from device credentials, pending jobs and temporary UI state.
 - [x] Create a synthetic v0.5.0 fixture and independent expected balances, budget carry, holdings, debt, net worth and preferences. Include Bangla text, transfers, negative balances and missing prices.
 - [x] Establish upgrade tests from schema 10 and retain earlier migration coverage. No destructive fallback. New locks and notifications default to off.
 
 ## M6.2 · Encrypted manual backup
 
 - [ ] Add **More → Your data → Backup** with a user-selected destination, passphrase confirmation and a clear warning that a lost passphrase cannot be recovered.
-- [ ] Capture a consistent snapshot across Room and preferences. Use a maintained library for authenticated encryption with password-based key derivation and fresh randomness. Keep the backup independent of the device and app PIN.
+- [ ] Write the five [ZIP v1 entries](M6-DATA.md#encrypted-zip-backup-v1) from one consistent Room and preferences snapshot. Encrypt every entry, including the manifest and full transaction CSV. Use a maintained library for authenticated encryption with password-based key derivation and fresh randomness. Keep the backup independent of the device and app PIN.
 - [ ] Exclude secrets, biometric keys and transient state. Keep Android automatic backup disabled. Never log records, file contents or credentials.
-- [ ] Verify the written backup before reporting success. Test cancellation, interrupted writes, unavailable destinations and low storage without damaging an earlier good backup.
+- [ ] Reopen and verify the archive before reporting success. Test an independent AES ZIP reader with and without the passphrase. Reconcile CSV IDs and totals against JSON, including transfers, linked postings, Bangla, multiline notes, formula safety and empty data. Test cancellation, interrupted writes, unavailable destinations and low storage without damaging an earlier good backup.
 
 ## M6.3 · Safe restore and recovery
 
-- [ ] Decrypt and validate in isolation before touching live data. Reject wrong passphrases, altered or truncated files, unsupported versions, broken links and invalid amounts.
+- [ ] Authenticate the manifest and every ZIP entry in isolation before touching live data. Enforce size limits and the exact entry list. Test duplicates, unsafe paths, missing or substituted files and plaintext entries. Restore from JSON only, never from the bundled CSV. Reject wrong passphrases, altered or truncated files, unsupported versions, broken links and invalid amounts.
 - [ ] Preview backup date, counts and totals. Explain replacement of local data, offer a safety backup and require a deliberate hold to replace. Cancel must leave everything unchanged.
 - [ ] Coordinate database and preferences replacement with rollback and recovery after process death. Keep device lock settings local. Refresh open screens and rebuild eligible reminders without duplicate posts.
 - [ ] Restore on a clean installation and over existing data. Reopen offline and compare the M6.1 fixture field by field, including links, reports, templates and balances. Test failure at each replacement stage.
@@ -37,7 +37,7 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 ## M6.5 · CSV export
 
 - [ ] Add **More → Your data → Export CSV** with date and account filters, row count and a destination picker. Explain that CSV is readable and cannot restore the full app.
-- [ ] Document UTF-8 headers, stable IDs, timestamps, BDT decimals, account and category fields, notes and transfer destinations. Represent each transfer once. Identify linked principal separately.
+- [ ] Reuse the M6.2 CSV writer for filtered exports. Document UTF-8 headers, stable IDs, timestamps, BDT decimals, account and category fields, notes and transfer destinations. Represent each transfer once. Identify linked principal separately.
 - [ ] Test Bangla, quotes, commas, multiline fields, spreadsheet formula safety, empty results and large exports. Reconcile exported totals with the selected ledger period.
 
 ## M6.6 · CSV import
@@ -74,4 +74,4 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 ## Scope boundaries
 
-No PDF generation, printing or PDF export of transactions, statements or Insights. No cloud account, automatic remote sync or scheduled financial posting. CSV is for transaction portability. Encrypted backup and restore cover the full portable dataset.
+No PDF generation, printing or PDF export of transactions, statements or Insights. No cloud account, automatic remote sync or scheduled financial posting. CSV is for transaction portability. The encrypted ZIP contains the full portable dataset in JSON and a readable transaction CSV. Only JSON supplies restore records.

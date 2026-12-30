@@ -54,6 +54,22 @@ Include these values in encrypted backups only. Exclude all preferences from CSV
 | savings | digits:$id | String | Empty or four digits, retain leading zeros |
 | savings | rate:$id | String | Empty or validated decimal text, preserve precision |
 
+## Encrypted ZIP backup v1
+
+Create one passphrase-protected `.zip` from a single snapshot, independent of screen filters. Use a maintained library with interoperable authenticated AES-256 ZIP encryption for every entry, including the manifest and CSV. Reject legacy ZipCrypto and unencrypted entries. Use fresh randomness per entry. Keep names fixed and comments empty because ZIP metadata can be visible without the passphrase. Never put names, balances or other user data in archive metadata.
+
+| Required root entry | Contents |
+|---|---|
+| `manifest.json` | Archive and payload versions, Room version, creation instant, source zone, row counts by table and preference counts by store. Bind the other four entries by name, uncompressed byte length and SHA-256 digest of each exact plaintext file inside this authenticated manifest. |
+| `settings.json` | Both portable preference stores above, preserving types, dynamic keys, Quick Add and Home settings. |
+| `transactions.json` | Every transactions row exactly once with all original fields, IDs, links by reference and timestamps. |
+| `data.json` | The other 25 Room tables keyed by table name, including accounts, categories, wealth links, schedules, budgets and history. Include empty arrays. |
+| `transactions.csv` | Human-readable UTF-8 view of all transactions, including linked postings. Use the CSV v1 columns below, one row per transaction ID, one row per transfer, proper quoting and spreadsheet formula protection. Include headers for an empty ledger. |
+
+Use UTF-8 JSON. Read and write integer fields losslessly without floating-point conversion. Restore data exclusively from the three JSON data files after validating the manifest. The CSV is required for the reader and checked for integrity. Never import it during restore or use it to recover missing JSON. Standalone filtered CSV export and explicit CSV import are separate actions.
+
+Stream entries without extracting arbitrary paths or leaving plaintext copies in shared storage. Enforce entry count, per-entry and total expanded size limits while reading. Reject missing, duplicate, extra, nested or unsafe names, links, mixed encryption, authentication failures and mismatched lengths, digests or counts. Verify the completed archive by reopening it before reporting success. Explain that extracting a file with a compatible ZIP reader leaves a readable copy outside Finora.
+
 ## Format and validation contract
 
 - Use a separately versioned encrypted container and logical payload, initially version 1 each. Authenticate the version metadata, source schema, creation instant, source zone and record counts. Only schema 10 is planned for payload v1 initially. Older app databases upgrade in place using Room first. Never infer compatibility from the app version alone.
