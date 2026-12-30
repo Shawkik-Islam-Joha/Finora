@@ -236,6 +236,20 @@ private fun MoreScreen(transactions: TransactionRepository, onCategories: () -> 
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
         )
     }
+    var budgets by rememberSaveable { mutableStateOf(false) }
+    Card(onClick = { budgets = true }, modifier = Modifier.fillMaxWidth().testTag("budgets")) {
+        ListItem(
+            headlineContent = { Text("Monthly budgets") },
+            supportingContent = { Text("Plan spending and track what’s left") },
+            leadingContent = { Icon(painterResource(R.drawable.ic_account_calendar), null) },
+            trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        )
+    }
+    if (budgets) {
+        val app = LocalContext.current.applicationContext as FinoraApplication
+        com.shawkikjoha.finora.ui.budgets.BudgetScreen(app.budgets) { budgets = false }
+    }
     var metals by rememberSaveable { mutableStateOf(false) }
     Card(onClick = { metals = true }, modifier = Modifier.fillMaxWidth().testTag("metals")) {
         ListItem(

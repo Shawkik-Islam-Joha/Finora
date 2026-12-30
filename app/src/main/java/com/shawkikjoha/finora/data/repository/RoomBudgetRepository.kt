@@ -25,13 +25,56 @@ class RoomBudgetRepository(private val db: FinoraDatabase) : BudgetRepository {
 
     override suspend fun save(plan: BudgetPlan) = db.withTransaction { write(plan) }
 
-    private suspend fun write(plan: BudgetPlan) {
-        if (!plan.template) {
-            val before = dao.find(plan.month.minusMonths(1).toString())?.plan()
-            val after = dao.find(plan.month.plusMonths(1).toString())?.plan()
-            require(before == null || before.period.endExclusive <= plan.period.start) { "Overlaps previous cycle" }
-            require(after == null || plan.period.endExclusive <= after.period.start) { "Overlaps next cycle" }
+    private fun nextCycle(day: LocalDate, anchor: Int) =
+        YearMonth.from(ReportPeriod.containing(day, anchor).endExclusive)
+
+    override suspend fun saveMonth(plan: BudgetPlan, expected: BudgetPlan?, repeat: Boolean, today: LocalDate) =
+        db.withTransaction {
+            require(!plan.template)
+            check(dao.find(plan.month.toString())?.plan() == expected)
+            write(plan)
+            if (repeat) {
+                val next = maxOf(plan.month.plusMonths(1), nextCycle(today, plan.cycleDay))
+                write(plan.copy(month = next, template = true, archived = false))
+            }
         }
+
+    override suspend fun delete(plan: BudgetPlan) = db.withTransaction {
+        val key = if (plan.template) TEMPLATE else plan.month.toString()
+        check(dao.find(key)?.plan() == plan)
+        check(dao.delete(key) == 1)
+    }
+
+    override suspend fun setPaused(template: BudgetPlan, paused: Boolean, today: LocalDate) = db.withTransaction {
+        check(template.template && dao.find(TEMPLATE)?.plan() == template)
+        val next = if (paused) template.month else maxOf(template.month, nextCycle(today, template.cycleDay))
+        write(template.copy(month = next, archived = paused))
+    }
+
+    // A template's month is its next unprocessed cycle. Advancing it atomically
+    // prevents deleted history from reappearing on the next app launch.
+    override suspend fun advance(today: LocalDate) = db.withTransaction {
+        val source = dao.find(TEMPLATE)?.plan() ?: return@withTransaction
+        if (source.archived || source.period.start > today) return@withTransaction
+        var month = source.month
+        val next = nextCycle(today, source.cycleDay)
+        while (month < next) {
+            val plan = source.copy(month = month, template = false)
+            if (dao.find(month.toString()) == null && fits(plan)) write(plan)
+            month = month.plusMonths(1)
+        }
+        write(source.copy(month = next))
+    }
+
+    private suspend fun fits(plan: BudgetPlan): Boolean {
+        val before = dao.find(plan.month.minusMonths(1).toString())?.plan()
+        val after = dao.find(plan.month.plusMonths(1).toString())?.plan()
+        return (before == null || before.period.endExclusive <= plan.period.start) &&
+            (after == null || plan.period.endExclusive <= after.period.start)
+    }
+
+    private suspend fun write(plan: BudgetPlan) {
+        require(plan.template || fits(plan)) { "Overlapping budget cycles" }
         dao.save(BudgetEntity(
             if (plan.template) TEMPLATE else plan.month.toString(),
             plan.month.atDay(1).toEpochDay(), plan.cycleDay, plan.fixed?.poisha, plan.incomeBasisPoints,

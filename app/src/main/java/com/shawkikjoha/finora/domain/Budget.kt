@@ -102,11 +102,19 @@ data class PeriodAnalytics(
 data class BudgetProgress(val plan: BudgetPlan, val analytics: PeriodAnalytics) {
     val limit get() = plan.limit(analytics.totals.income)
     val remaining get() = limit - analytics.totals.expenses
+    val plannedSavings get() = plan.plannedIncome?.poisha?.toBigInteger()?.let { it - plan.limit(it) }
+    val usage get() = if (limit.signum() == 0) null else
+        analytics.totals.expenses.toBigDecimal().movePointRight(2)
+            .divide(limit.toBigDecimal(), 1, java.math.RoundingMode.HALF_UP)
 }
 
 interface BudgetRepository {
     fun plans(): Flow<List<BudgetPlan>>
     suspend fun save(plan: BudgetPlan)
+    suspend fun saveMonth(plan: BudgetPlan, expected: BudgetPlan?, repeat: Boolean, today: LocalDate)
+    suspend fun delete(plan: BudgetPlan)
+    suspend fun setPaused(template: BudgetPlan, paused: Boolean, today: LocalDate)
+    suspend fun advance(today: LocalDate)
     suspend fun materialize(month: YearMonth): BudgetPlan?
     fun analytics(period: ReportPeriod, zone: ZoneId): Flow<PeriodAnalytics>
     fun progress(month: YearMonth, zone: ZoneId): Flow<BudgetProgress?>

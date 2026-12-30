@@ -7,6 +7,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BudgetTest {
+    @Test fun plannedSavingsAndActualSpendingAreIndependent() {
+        val report = PeriodAnalytics.aggregate(listOf(
+            CashFlowRow(TransactionKind.INCOME, 3000000, null, "bank"),
+            CashFlowRow(TransactionKind.EXPENSE, 850000, null, "bank"),
+        ))
+        val plan = BudgetPlan(month, fixed = Bdt(2000000), plannedIncome = Bdt(3000000))
+        val fixed = BudgetProgress(plan, report)
+        assertEquals("42.5", fixed.usage?.toPlainString())
+        assertEquals(1150000.toBigInteger(), fixed.remaining)
+        assertEquals(1000000.toBigInteger(), fixed.plannedSavings)
+        val share = plan.copy(fixed = null, incomeBasisPoints = 5000, plannedIncome = Bdt(4000000))
+        val actual = BudgetProgress(share, report)
+        assertEquals(1500000.toBigInteger(), actual.limit)
+        assertEquals(2000000.toBigInteger(), actual.plannedSavings)
+        assertNull(BudgetProgress(share, PeriodAnalytics.aggregate(emptyList())).usage)
+    }
+
     private val month = YearMonth.of(2024, 2)
 
     @Test fun endOfMonthAnchorRecoversAndNeverDoubleCounts() {

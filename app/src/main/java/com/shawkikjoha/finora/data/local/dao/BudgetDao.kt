@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface BudgetDao {
+    @Query("DELETE FROM budgets WHERE id = :id")
+    suspend fun delete(id: String): Int
+
     @Upsert
     suspend fun save(row: BudgetEntity)
 

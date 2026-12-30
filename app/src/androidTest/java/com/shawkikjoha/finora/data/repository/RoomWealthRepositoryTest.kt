@@ -17,6 +17,38 @@ import org.junit.Before
 import org.junit.Test
 
 class RoomWealthRepositoryTest {
+    @Test fun monthlyRecurrenceProtectsHistoryAndSkipsPausedCycles() = runBlocking {
+        val repo = RoomBudgetRepository(db)
+        val january = java.time.YearMonth.of(2024, 1)
+        val original = BudgetPlan(january, 31, Bdt(1000))
+        val today = january.atEndOfMonth()
+        repo.saveMonth(original, null, true, today)
+        repo.advance(LocalDate.of(2024, 2, 28))
+        assertEquals(2, repo.plans().first().size)
+        val feb = original.copy(month = january.plusMonths(1))
+        val leap = feb.month.atEndOfMonth()
+        repo.advance(leap)
+        assertTrue(feb in repo.plans().first())
+        repo.saveMonth(feb.copy(archived = true), feb, false, leap)
+        repo.advance(leap)
+        assertTrue(feb.copy(archived = true) in repo.plans().first())
+        repo.saveMonth(feb, feb.copy(archived = true), false, leap)
+        repo.delete(feb)
+        repo.advance(leap)
+        assertFalse(feb in repo.plans().first())
+        val template = repo.plans().first().single { it.template }
+        repo.setPaused(template, true, leap)
+        val april = LocalDate.of(2024, 4, 30)
+        repo.advance(april)
+        repo.setPaused(template.copy(archived = true), false, april)
+        repo.advance(LocalDate.of(2024, 5, 31))
+        val saved = repo.plans().first().filterNot { it.template }
+        assertEquals(listOf(original.copy(month = january.plusMonths(4)), original), saved)
+        repo.delete(repo.plans().first().single { it.template })
+        assertEquals(saved, repo.plans().first())
+        assertTrue(ledger.observeAll().first().isEmpty())
+    }
+
     @Test fun dashboardReconcilesMilestoneExampleAndRespectsEffectiveDates() = runBlocking {
         val dao = db.wealth()
         val day = LocalDate.now().minusDays(3)

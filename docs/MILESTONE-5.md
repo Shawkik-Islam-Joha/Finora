@@ -6,7 +6,7 @@ Finora will help users plan spending, understand trends and review financial sta
 
 ## M5.1 · Budget and analytics architecture — Critical
 
-**In development.** Add the Room migration, repository, monthly snapshots, recurring templates, calendar ranges, reactive ledger aggregation and comparisons. Verify with populated legacy data, boundary cases and regression tests. No budget screen in this segment.
+**Implemented in PR #5.** Add the Room migration, repository, monthly snapshots, recurring templates, calendar ranges, reactive ledger aggregation and comparisons. Verify with populated legacy data, boundary cases and regression tests. No budget screen in this segment.
 
 ### Accounting and storage contract
 
@@ -20,6 +20,14 @@ Finora will help users plan spending, understand trends and review financial sta
 ## M5.2 · Monthly budget management — Critical
 
 Create, edit, copy, archive, restore and delete monthly plans with confirmation. Support fixed and percentage limits, planned versus actual income, flexible start dates, repeating plans, pause/resume and browsing previous cycles. Show planned savings, spent, available and usage. A ৳20,000 limit with ৳8,500 spent leaves ৳11,500 (42.5% used).
+
+### Implementation and verification
+
+Open **More → Monthly budgets**. Choose the start month with the arrows or jump to a saved month in history. Copying the previous month opens an editable draft. Archive keeps a month readable. Delete removes the plan only. Show amounts on Home or Insights before editing when privacy masking is on.
+
+A single repeating plan stores the next start month. Finora checks for due cycles while open and catches up on launch. Existing or overlapping months take priority. Resume starts with the next eligible cycle and skips paused months. Stopping removes the template only. Saving without the repeat switch leaves the schedule alone.
+
+Check a fixed ৳20,000 budget with planned income of ৳30,000 and recorded expenses of ৳8,500. Expect ৳10,000 planned savings, ৳11,500 remaining and 42.5% used. Change to 50% with actual income of ৳20,000. Expect a ৳10,000 limit, ৳1,500 remaining and ৳15,000 planned savings. Without actual income the percentage limit is zero and usage is undefined.
 
 ## M5.3 · Category budgets and spending limits — Critical
 

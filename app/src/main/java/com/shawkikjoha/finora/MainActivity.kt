@@ -1,6 +1,13 @@
 package com.shawkikjoha.finora
 
 import android.os.Bundle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import android.os.Build
 import android.view.WindowManager.LayoutParams
 import androidx.activity.ComponentActivity
@@ -21,6 +28,25 @@ class MainActivity : ComponentActivity() {
             }
         }
         val app = application as FinoraApplication
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                var processed: LocalDate? = null
+                while (true) {
+                    val day = LocalDate.now()
+                    if (day != processed) {
+                        try {
+                            app.budgets.advance(day)
+                            processed = day
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            // Retry on the next tick. The budget screen also offers manual retry.
+                        }
+                    }
+                    delay(60_000L)
+                }
+            }
+        }
         setContent {
             FinoraTheme {
                 FinoraApp(app.accounts, app.categories, app.transactions)

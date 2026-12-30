@@ -21,6 +21,36 @@ import org.junit.Rule
 import org.junit.Test
 
 class FinanceScreenTest {
+    @Test fun budgetDraftCopyAndEditOnlyWriteOnSave() {
+        val repo = com.shawkikjoha.finora.data.repository.RoomBudgetRepository(db)
+        compose.setContent { FinoraTheme { com.shawkikjoha.finora.ui.budgets.BudgetScreen(repo) {} } }
+        waitFor(hasTestTag("budget-new"))
+        tap("budget-new")
+        compose.onNodeWithTag("budget-limit").performTextReplacement("২০০০০")
+        compose.onNodeWithTag("budget-income").performTextReplacement("30000")
+        compose.onNodeWithTag("budget-day").performTextReplacement("32")
+        compose.onNodeWithTag("budget-save").assertIsNotEnabled()
+        compose.onNodeWithTag("budget-day").performTextReplacement("1")
+        tap("budget-save")
+        waitFor(hasTestTag("budget-summary"))
+        val first = runBlocking { repo.plans().first().single() }
+        assertEquals(Bdt(2000000), first.fixed)
+        assertEquals(Bdt(3000000), first.plannedIncome)
+        tap("budget-next")
+        waitFor(hasTestTag("budget-copy"))
+        tap("budget-copy")
+        compose.onNodeWithTag("budget-limit").assert(hasText("20000.00"))
+        assertEquals(listOf(first), runBlocking { repo.plans().first() })
+        tap("budget-save")
+        waitFor(hasTestTag("budget-summary"))
+        tap("budget-edit")
+        compose.onNodeWithTag("budget-limit").performTextReplacement("500")
+        tap("budget-save")
+        waitFor(hasTestTag("budget-summary"))
+        assertEquals(listOf(first.copy(month = first.month.plusMonths(1), fixed = Bdt(50000)), first),
+            runBlocking { repo.plans().first() })
+    }
+
     @get:Rule val compose = createComposeRule()
     private val db = Room.inMemoryDatabaseBuilder(
         InstrumentationRegistry.getInstrumentation().targetContext, FinoraDatabase::class.java,
