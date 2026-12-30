@@ -1,0 +1,75 @@
+# Milestone 6 · Privacy, data portability and reminders
+
+**Target v0.9.0** · [Baseline v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.5.0) · [Roadmap](ROADMAP.md)
+
+Keep Finora usable offline on Android 8.0 and later. Start with recoverable data before enabling app lock or bulk imports. Check an item only after implementation and verification. Record the relevant test, build or device result in the milestone PR. All implementation work starts unchecked.
+
+## M6.1 · Data inventory and upgrade plan
+
+- [ ] Map every Room schema 10 table and Preferences DataStore key to its backup, restore and CSV policy. Include linked postings, archived rows, budgets, recurring plans, goal reservations, valuations, Quick Add templates and Home settings.
+- [ ] Define stable IDs, format versions, integer poisha, date and time-zone rules, supported versions and handling of unknown fields. Separate portable user data from device credentials, pending jobs and temporary UI state.
+- [ ] Create a synthetic v0.5.0 fixture and independent expected balances, budget carry, holdings, debt, net worth and preferences. Include Bangla text, transfers, negative balances and missing prices.
+- [ ] Establish upgrade tests from schema 10 and retain earlier migration coverage. No destructive fallback. New locks and notifications default to off.
+
+## M6.2 · Encrypted manual backup
+
+- [ ] Add **More → Your data → Backup** with a user-selected destination, passphrase confirmation and a clear warning that a lost passphrase cannot be recovered.
+- [ ] Capture a consistent snapshot across Room and preferences. Use a maintained library for authenticated encryption with password-based key derivation and fresh randomness. Keep the backup independent of the device and app PIN.
+- [ ] Exclude secrets, biometric keys and transient state. Keep Android automatic backup disabled. Never log records, file contents or credentials.
+- [ ] Verify the written backup before reporting success. Test cancellation, interrupted writes, unavailable destinations and low storage without damaging an earlier good backup.
+
+## M6.3 · Safe restore and recovery
+
+- [ ] Decrypt and validate in isolation before touching live data. Reject wrong passphrases, altered or truncated files, unsupported versions, broken links and invalid amounts.
+- [ ] Preview backup date, counts and totals. Explain replacement of local data, offer a safety backup and require a deliberate hold to replace. Cancel must leave everything unchanged.
+- [ ] Coordinate database and preferences replacement with rollback and recovery after process death. Keep device lock settings local. Refresh open screens and rebuild eligible reminders without duplicate posts.
+- [ ] Restore on a clean installation and over existing data. Reopen offline and compare the M6.1 fixture field by field, including links, reports, templates and balances. Test failure at each replacement stage.
+
+## M6.4 · PIN and biometric app lock
+
+- [ ] Add optional PIN setup, confirmation, change, disable and inactivity timeout. Require authentication to change protection. Document forgotten-PIN recovery before enrollment.
+- [ ] Use platform-backed credential protection, retry throttling and optional Android biometric authentication with PIN fallback. Never store a plaintext PIN.
+- [ ] Protect cold launch, background return, Recents previews, notification entry points and data operations. Preserve Home and Insights masking independently.
+- [ ] Test process death, rotation, timeout boundaries, failed attempts, biometric cancellation, enrollment changes and devices without biometric hardware. Confirm no financial content flashes before unlock.
+
+## M6.5 · CSV export
+
+- [ ] Add **More → Your data → Export CSV** with date and account filters, row count and a destination picker. Explain that CSV is readable and cannot restore the full app.
+- [ ] Document UTF-8 headers, stable IDs, timestamps, BDT decimals, account and category fields, notes and transfer destinations. Represent each transfer once. Identify linked principal separately.
+- [ ] Test Bangla, quotes, commas, multiline fields, spreadsheet formula safety, empty results and large exports. Reconcile exported totals with the selected ledger period.
+
+## M6.6 · CSV import
+
+- [ ] Support Finora’s documented transaction columns. Preview mappings, dates, accounts, categories and transfer pairs before saving. Flag unsupported linked records instead of converting them to ordinary income or expenses.
+- [ ] Reuse ledger validation. Report row numbers for malformed fields, overflow, missing or archived references, invalid transfers and conflicts. Detect repeated imports without silently dropping legitimate matching purchases.
+- [ ] Show the projected balance change and accepted, skipped and rejected counts. Require confirmation and apply accepted rows atomically. Cancel or failure must leave the ledger unchanged.
+- [ ] Round-trip supported entries through M6.5. Repeat the same import, simulate interruption and verify balances, budgets, reports and record counts after reopening.
+
+## M6.7 · Local reminder rules
+
+- [ ] Add **More → Reminders** for creating, editing, pausing, resuming and removing reminders. Support one-time and repeating dates, local time and a next-occurrence preview.
+- [ ] Cover standalone payment reminders, DPS installments, deposit maturities, debt due dates and goal deadlines. Define behavior for completed, archived, edited and deleted source records.
+- [ ] Test month-end clamping, leap days, daylight-saving changes, travel and missed occurrences. A reminder never creates a transaction or executes Quick Add.
+
+## M6.8 · Android notifications and navigation
+
+- [ ] Schedule locally using Android-supported background work. Explain timing limits, request notification permission only on opt-in where required and handle denied permission or disabled channels.
+- [ ] Use private notification text by default. Support snooze and dismiss. Route taps through app lock to the correct record with a safe fallback for missing records.
+- [ ] Reconcile schedules after restart, reboot, time changes, edits and restore. Deduplicate deliveries and cancel obsolete work. Verify offline behavior and battery restrictions on emulators and a Samsung M14.
+
+## M6.9 · App icon and Android launcher integration
+
+- [ ] Design an original Finora mark, review small-size legibility and contrast, and retain editable artwork.
+- [ ] Replace placeholder launcher resources with adaptive foreground and background layers, a monochrome layer for Android 13+ themed icons and suitable density and round-icon resources.
+- [ ] Verify manifest references, preview common launcher masks and prepare a 512×512 Play Store asset if needed. Keep final adaptive clipping, light/dark, themed and high-DPI release verification in M7.
+
+## M6.10 · Integration, device QA and v0.9.0 release
+
+- [ ] Check More navigation, accessible labels, TalkBack, large text, light/dark themes, keyboard handling and hold-to-delete. Keep Discard single-tap.
+- [ ] Exercise upgrade → backup → restore → import → report reconciliation with 10,000+ synthetic entries. Measure elapsed time, memory and responsiveness. Verify no duplicate transactions or reminders.
+- [ ] Run JVM, lint, schema, migration and device tests on API 26, 30 and 35, including an optimized offline build. Record physical Samsung M14 results separately and disclose unverified cases.
+- [ ] Update version metadata, README, architecture, changelog, recovery instructions and QA evidence. Verify PR checks, merge, verify main, tag the tested commit, publish v0.9.0 and prune merged milestone branches.
+
+## Scope boundaries
+
+No PDF generation, printing or PDF export of transactions, statements or Insights. No cloud account, automatic remote sync or scheduled financial posting. CSV is for transaction portability. Encrypted backup and restore cover the full portable dataset.

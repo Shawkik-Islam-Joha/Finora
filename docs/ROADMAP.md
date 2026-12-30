@@ -7,12 +7,12 @@
 | M3 | [Smart dashboard, transaction management, history, search, projections and accessibility](M3-QA.md) | 0.3.0 |
 | M4 | Savings, goals, deposits, assets, debt and net worth · [Upgrade and release checks](M4-QA.md) | 0.4.0 |
 | M5 | [Budgets, analytics, in-app reports, More redesign and one-tap Quick Add](MILESTONE-5.md) | 0.5.0 |
-| M6 | Reminders, privacy lock, user-controlled backup/restore and import/export; app icon design and Android adaptive launcher icon integration (foreground/background layers, monochrome icon for Android 13+ themed icons, and 512×512 Play Store asset if needed) | 0.9.0 |
+| M6 | [Milestone checklist](MILESTONE-6.md) · Reminders, privacy lock, user-controlled backup/restore and import/export; app icon design and Android adaptive launcher icon integration (foreground/background layers, monochrome icon for Android 13+ themed icons, and 512×512 Play Store asset if needed) | 0.9.0 |
 | M7 | Quality assurance, accessibility, migration and release validation, including launcher icon rendering verification (adaptive clipping across launcher masks, light/dark and themed icons, and high-DPI displays) | 1.0.0 |
 
 ## Current focus
 
-M5 delivers budgets, reports and Quick Add. See the [v0.5.0 upgrade and QA guide](M5-QA.md). M6 is next, including backup and restore, privacy controls and the launcher icon.
+M1–M5 are released. [Milestone 6](MILESTONE-6.md) is in planning for v0.9.0. Start with M6.1, the data inventory and upgrade plan. See the [v0.5.0 upgrade and QA guide](M5-QA.md) for the baseline.
 
 ## Scope exclusions
 
