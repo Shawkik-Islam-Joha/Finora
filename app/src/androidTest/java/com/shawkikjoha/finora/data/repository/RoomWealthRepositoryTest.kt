@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.data.local.entity.*
 import com.shawkikjoha.finora.domain.*
+import java.math.BigInteger
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.async
