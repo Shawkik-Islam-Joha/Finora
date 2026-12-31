@@ -45,7 +45,7 @@ class WindowTest {
             Espresso.pressBack()
             await("settings")
             val decor = ui.activity.window.decorView
-            val cutout = ui.runOnIdle { requireNotNull(decor.rootWindowInsets.displayCutout) }
+            val cutout = ui.runOnIdle { requireNotNull(androidx.core.view.ViewCompat.getRootWindowInsets(decor)?.displayCutout) }
             assertTrue(cutout.safeInsetLeft + cutout.safeInsetRight > 0)
             for (tab in listOf("home", "activity", "accounts", "insights", "more")) {
                 val node = ui.onNodeWithTag("nav-$tab").assertIsDisplayed()
