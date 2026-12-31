@@ -132,6 +132,20 @@ if [[ "$api" -ge 33 ]]; then
 fi
 if [[ "$api" == 35 ]]; then
     notification_phase prepareReboot
+    # Instrumentation can leave the package stopped, suppressing boot broadcasts.
+    adb -e shell am start -W -n "$package/.MainActivity"
+    adb -e shell input keyevent KEYCODE_HOME
+    wait_for_tick() {
+        for attempt in {1..120}; do
+            if adb -e shell dumpsys alarm | grep -F -A5 "$package" | grep -F 'tick' >/dev/null; then return 0; fi
+            sleep 1
+        done
+        adb -e shell dumpsys package "$package" | grep 'stopped=' || true
+        adb -e shell dumpsys alarm | grep -F "$package" || true
+        return 1
+    }
+    wait_for_tick
+    echo "Finora alarm registered before reboot"
     before="$(adb -e shell settings get global boot_count | tr -d '\r')"
     adb -e reboot
     timeout 180 adb -e wait-for-device
@@ -144,14 +158,7 @@ if [[ "$api" == 35 ]]; then
     [[ "$after" -gt "$before" ]]
     adb -e shell wm dismiss-keyguard
     # Check the receiver rearmed Android before reopening the app.
-    for attempt in {1..60}; do
-        if adb -e shell dumpsys alarm | grep -F -A5 "$package" | grep -F 'tick' >/dev/null; then break; fi
-        if [[ "$attempt" == 60 ]]; then
-            adb -e shell dumpsys alarm | grep -F "$package"
-            exit 1
-        fi
-        sleep 1
-    done
+    wait_for_tick
     notification_phase afterReboot
     echo "Emulator reboot verified before locked cold start"
 fi
