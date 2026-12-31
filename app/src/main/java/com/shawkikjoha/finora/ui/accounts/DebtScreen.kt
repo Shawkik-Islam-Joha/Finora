@@ -39,8 +39,6 @@ private fun List<Debt>.gross(direction: LoanDirection) = displayPoisha(
 @Composable
 internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepository, initialId: String? = null, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
-    val records by remember(repo) { repo.observe().catch { failed = true } }.collectAsStateWithLifecycle(null)
-    val ledger by remember(transactions) { transactions.observeOverview().catch { failed = true } }.collectAsStateWithLifecycle(null)
     var selected by rememberSaveable { mutableStateOf<String?>(initialId) }
     var direction by rememberSaveable { mutableStateOf(LENT) }
     var archived by rememberSaveable { mutableStateOf(false) }
@@ -60,10 +58,16 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                     Text(stringResource(R.string.debts_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     TextButton(back) { Text(if (selected == null) "Close" else "Back") }
                 }
-                val all = records
-                val data = ledger
+                val all = remember(repo) { repo.observe().catch { failed = true } }
+                    .collectAsStateWithLifecycle(null).value
+                // The debt list uses only loan records. Load account balances on demand.
+                val needsLedger = selected != null || mode != null
+                val data = if (all != null && needsLedger) {
+                    remember(transactions) { transactions.observeOverview().catch { failed = true } }
+                        .collectAsStateWithLifecycle(null).value
+                } else null
                 if (failed) Text("Couldn’t load debts. Close and reopen to retry.")
-                else if (all == null || data == null) CircularProgressIndicator()
+                else if (all == null || (needsLedger && data == null)) CircularProgressIndicator()
                 else {
                     val row = all.find { it.terms.id == selected }
                     if (saved) Text("Changes saved", color = MaterialTheme.colorScheme.primary)
@@ -104,6 +108,7 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                                     }
                                 }
                             } else {
+                                val accounts = requireNotNull(data).accounts.rows
                                 val t = row.terms
                                 item { Card { DebtHeader(row, true) } }
                                 item { DebtActions(row, ::open) }
@@ -115,7 +120,7 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                                         else -> "Repayment"
                                     }, style = MaterialTheme.typography.titleSmall)
                                     Text("Principal ${p.principal.displayAmount()} · interest ${p.interest.displayAmount()} · fee ${p.fee.displayAmount()}")
-                                    data.accounts.rows.find { it.account.id == p.account }?.let {
+                                    accounts.find { it.account.id == p.account }?.let {
                                         Text("${it.account.name} · ${p.cash(t.direction).displayAmount()}")
                                     }
                                     if (p.note.isNotBlank()) Text(p.note)
@@ -123,7 +128,7 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                                 }
                                 item {
                                     Text("${t.issue} · " + if (t.funded) "Funds moved ${t.cash.displayAmount()}" else "Existing balance · no cash posted")
-                                    data.accounts.rows.find { it.account.id == t.account }?.let { Text("Linked account · ${it.account.name}") }
+                                    accounts.find { it.account.id == t.account }?.let { Text("Linked account · ${it.account.name}") }
                                 }
                                 if (t.schedule.isNotEmpty()) {
                                     item { Text("Projected schedule · no automatic payments", style = MaterialTheme.typography.titleMedium) }
@@ -142,7 +147,7 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                     mode?.let { action ->
                         if (row != null || action == DebtMode.NEW) key(action, selected) {
                             val original = remember { row }
-                            DebtForm(action, direction, original, data, repo, busy, error, { open(null) }) { operation ->
+                            DebtForm(action, direction, original, requireNotNull(data), repo, busy, error, { open(null) }) { operation ->
                                 if (!busy) {
                                     busy = true
                                     scope.launch {

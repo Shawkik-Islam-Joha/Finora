@@ -1,6 +1,7 @@
 package com.shawkikjoha.finora
 
 import android.view.WindowManager
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
@@ -160,7 +161,7 @@ class LockTest {
             automation.waitForIdle(1000, 10000)
             val owner = requireNotNull(automation.rootInActiveWindow).packageName.toString()
             assertNotEquals(app.packageName, owner)
-            println("Overview host $owner")
+            assertTrue("Unexpected overview host $owner", owner.contains("launcher") || owner == "com.android.systemui")
             assertFalse("Protected content visible in Recents", markerVisible())
         }
     }
@@ -176,11 +177,12 @@ class LockTest {
         isolated()
         unlockWith("291854")
         openProtection()
-        ui.onNodeWithText("Turn off").performScrollTo().performClick()
-        ui.onNodeWithTag("save-lock").assertIsNotEnabled()
+        ui.onNodeWithText("Turn off").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        ui.onNodeWithText("Turn off").assertIsSelected()
+        ui.onNodeWithTag("save-lock").assertTextEquals("Turn off app lock").assertIsNotEnabled()
         type("current-pin", "291854")
-        tap("save-lock")
-        ui.waitUntil(20000) { ui.onAllNodesWithTag("save-lock").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithTag("save-lock").performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        ui.waitUntil(20000) { !ui.activity.protection.enabled }
         assertNull(LockStore(app).policy())
         ui.runOnIdle { assertFalse(ui.activity.protection.enabled) }
     }
