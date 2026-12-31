@@ -150,3 +150,66 @@ jobs:
           if not connected or ("${{ matrix.api }}" == "30" and not unit):
               raise SystemExit("Missing test results")
           PY
+
+  installs:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 30, 35]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+      - name: Check out tagged v0.9.0
+        uses: actions/checkout@v5
+        with:
+          ref: e4b91766e93dea1a6c75d9901f72f71fc3fa8bf3
+          path: .tagged9
+          persist-credentials: false
+      - name: Check out merged PR 7
+        uses: actions/checkout@v5
+        with:
+          ref: dfb2276a19f35a217ac3957ca6488a8813264aa6
+          path: .post7
+          persist-credentials: false
+      - name: Build independent install fixtures and higher-code candidate
+        run: |
+          # Simulate the next code on this runner only until the release bump.
+          sed -i 's/^        versionCode = 6$/        versionCode = 7/' app/build.gradle.kts
+          for dir in .tagged9 .post7 .; do
+            cmp "$dir"/app/schemas/*/10.json app/schemas/*/10.json
+            target="$dir/app/src/androidTest/java/com/shawkikjoha/finora"
+            cp .github/scripts/{SchemaTenProbe,InstallProbe}.kt "$target/"
+            tasks=(:app:assembleDebug :app:assembleDebugAndroidTest)
+            if [[ "$dir" == . ]]; then
+              cp .github/scripts/InstallUiProbe.kt "$target/"
+              if [[ "${{ matrix.api }}" == 35 ]]; then tasks+=(:app:assembleRelease); fi
+            fi
+            (cd "$dir" && bash gradlew --no-daemon "${tasks[@]}")
+          done
+      - name: Enable hardware acceleration for this runner
+        run: |
+          if [ ! -w /dev/kvm ]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+      - name: Run instrumentation tests on API ${{ matrix.api }}
+        id: connected
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.api == 26 && 'x86' || 'x86_64' }}
+          disable-animations: true
+          target: google_apis
+          script: bash .github/scripts/install-check.sh

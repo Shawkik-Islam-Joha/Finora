@@ -21,7 +21,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
-// Compiled only against the pinned v0.5.0 checkout. Same test APK survives app replacement.
+// Shared synthetic ledger for all schema 10 install probes.
 class SchemaTenProbe {
     private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as FinoraApplication
     private val date = LocalDate.of(2025, 6, 15)
@@ -32,11 +32,16 @@ class SchemaTenProbe {
     private val profile = SavingsProfile("Test Bank", "সঞ্চয়", "0123", "4.25")
     private val quick = stringSetPreferencesKey("quick-add-v1")
     private val tea = QuickTemplate("চা", TransactionDraft(id = "tea", amount = "12.50", source = "cash", description = "চা"))
-    private val settings = HomeSettings(recent = 10, default = Selection(Period.CUSTOM, june),
+    internal val settings = HomeSettings(recent = 10, default = Selection(Period.CUSTOM, june),
         masked = InstrumentationRegistry.getArguments().getString("masked") == "true")
     private val plan = BudgetPlan(june, fixed = Bdt(5000), limits = mapOf("food" to CategoryLimit(2000)))
 
     @Test fun seed() = runBlocking {
+        seedRecords()
+        verify(5, false)
+    }
+
+    internal suspend fun seedRecords() {
         assertTrue(app.accounts.observe().first().rows.isEmpty())
         app.accounts.save(Account("cash", "Cash", AccountType.CASH, date, Bdt(100000)))
         app.accounts.save(Account("s", "সঞ্চয়", AccountType.SAVINGS, date, Bdt(20000)))
@@ -61,7 +66,6 @@ class SchemaTenProbe {
         HomePreferences.save(app.homeStore, settings)
         app.homeStore.edit { it[quick] = setOf(tea.encode()) }
         app.savingsStore.edit { it[monthlyTarget] = 12345L; profile.save(it, "s") }
-        verify(5, false)
     }
 
     @Test fun seedVolume() = runBlocking {
@@ -85,7 +89,7 @@ class SchemaTenProbe {
     @Test fun reopen() = runBlocking { verify(6, true) }
 
     @Suppress("DEPRECATION")
-    private suspend fun verify(code: Int, priced: Boolean) {
+    internal suspend fun verify(code: Int, priced: Boolean, expectedHome: HomeSettings = settings) {
         assertEquals(code, app.packageManager.getPackageInfo(app.packageName, 0).versionCode)
         val sql = app.database.openHelper.readableDatabase
         assertEquals(10, sql.version)
@@ -114,7 +118,7 @@ class SchemaTenProbe {
         assertEquals(if (priced) Bdt(131501) else null, summary.netWorth)
         assertEquals(!priced, "units" in summary.missingPrices)
         val home = app.homeStore.data.first()
-        assertEquals(settings, HomePreferences.decode(home))
+        assertEquals(expectedHome, HomePreferences.decode(home))
         assertEquals(setOf(tea.encode()), home[quick])
         val savings = app.savingsStore.data.first()
         assertEquals(profile, savings.profile("s"))

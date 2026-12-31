@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$GITHUB_ACTIONS" == true && "$(adb -e shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+package=com.shawkikjoha.finora
+packages="$(adb -e shell pm list packages | tr -d '\r')"
+if grep -Ex 'package:com[.]shawkikjoha[.]finora([.]test)?' <<< "$packages"; then exit 1; fi
+api="$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')"
+code="$(awk '/versionCode =/{print $3}' app/build.gradle.kts)"
+((code > 6))
+if ((api >= 30)); then
+    adb -e shell cmd connectivity airplane-mode enable
+else
+    adb -e shell settings put global airplane_mode_on 1
+fi
+adb -e shell svc wifi disable
+adb -e shell svc data disable
+[[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
+
+install_pair() {
+    adb -e install --no-incremental -t -r "$1/app/build/outputs/apk/debug/app-debug.apk"
+    adb -e install --no-incremental -t -r "$1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+}
+probe() {
+    local result
+    result="$(adb -e shell am instrument -w -e origin "$origin" -e candidateCode "$code" \
+        -e class "$package.${2:-InstallUiProbe}#$1" "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
+    printf '%s\n' "$result"
+    grep -Fxq 'OK (1 test)' <<< "$result"
+    adb -e shell am force-stop "$package"
+    echo "API $api $origin passed $1"
+}
+cleanup() {
+    adb -e uninstall "$package.test"
+    adb -e uninstall "$package"
+}
+
+origin=clean
+install_pair .
+probe offlineSetup
+if ((api >= 33)); then adb -e shell pm grant "$package" android.permission.POST_NOTIFICATIONS; fi
+probe optIn
+probe restart
+cleanup
+
+for origin in tagged9 post7; do
+    for variant in debug optimized; do
+        if [[ "$variant" == optimized && "$api" != 35 ]]; then continue; fi
+        echo "Upgrading $origin to $variant code $code"
+        install_pair ".$origin"
+        probe seed InstallProbe
+        if [[ "$variant" == optimized ]]; then
+            expected='৳1,135.01'
+            if [[ "$origin" == post7 ]]; then expected=locked; fi
+            bash .github/scripts/release-smoke.sh "$expected" "$code"
+        fi
+        # Android enforces the same signer for -r. Only replace binaries for inspection.
+        install_pair .
+        probe upgraded
+        probe upgraded
+        cleanup
+    done
+done
