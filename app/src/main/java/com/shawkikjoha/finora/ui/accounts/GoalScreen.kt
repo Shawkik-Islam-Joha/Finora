@@ -30,8 +30,6 @@ internal enum class GoalAction { NEW, EDIT, ADD, RELEASE, WITHDRAW, MOVE, ARCHIV
 @Composable
 internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transactions: TransactionRepository, initialId: String? = null, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
-    val records by remember(goals) { goals.observe().catch { failed = true } }.collectAsStateWithLifecycle(null)
-    val ledger by remember(transactions) { transactions.observeOverview().catch { failed = true } }.collectAsStateWithLifecycle(null)
     var archived by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<String?>(initialId) }
     var form by rememberSaveable { mutableStateOf<GoalAction?>(null) }
@@ -46,10 +44,17 @@ internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transac
                     Text(stringResource(R.string.financial_goals), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     TextButton({ back() }) { Text(stringResource(if (selected == null) R.string.sv_close else R.string.goal_back)) }
                 }
-                val all = records
-                val data = ledger
+                val all = remember(goals) { goals.observe().catch { failed = true } }
+                    .collectAsStateWithLifecycle(null).value
+                // Listing goals needs only the goal records. Avoid reading the entire
+                // transaction history until a detail page or form needs balances.
+                val needsLedger = selected != null || form != null
+                val data = if (all != null && needsLedger) {
+                    remember(transactions) { transactions.observeOverview().catch { failed = true } }
+                        .collectAsStateWithLifecycle(null).value
+                } else null
                 if (failed) Text(stringResource(R.string.sv_load_error))
-                else if (all == null || data == null) CircularProgressIndicator()
+                else if (all == null || (needsLedger && data == null)) CircularProgressIndicator()
                 else {
                     val row = selected?.let { id -> all.find { it.goal.id == id } }
                     val zone = ZoneId.systemDefault()
@@ -69,10 +74,10 @@ internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transac
                                 Card(onClick = { selected = record.goal.id }) { GoalHeader(record) }
                             }
                         }
-                    } else GoalDetails(row, data, today, zone, launch)
+                    } else GoalDetails(row, requireNotNull(data), today, zone, launch)
                     form?.let { action ->
                         if (action == GoalAction.NEW || row != null) key(action, selected) {
-                            GoalForm(action, row, all, data, goals, wealth, busy, error,
+                            GoalForm(action, row, all, requireNotNull(data), goals, wealth, busy, error,
                                 { if (!busy) form = null }) { operation ->
                                 if (!busy) {
                                     busy = true

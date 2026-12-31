@@ -55,15 +55,17 @@ class SavingsScreenTest {
         runBlocking {
             RoomAccountRepository(db).save(Account("s", "Savings", AccountType.SAVINGS,
                 LocalDate.of(2020, 1, 1), Bdt(5000000)))
-            // Finish first-use category setup before the two screen observers start.
-            kotlinx.coroutines.withTimeout(15000) {
-                org.junit.Assert.assertEquals("s", transactions.observeOverview().first().accounts.rows.single().account.id)
-                org.junit.Assert.assertTrue(goals.observe().first().isEmpty())
+        }
+        var ledgerRequested = false
+        val tracked = object : TransactionRepository by transactions {
+            override fun observeOverview(): kotlinx.coroutines.flow.Flow<FinanceOverview> {
+                ledgerRequested = true
+                return transactions.observeOverview()
             }
         }
         val loadError = InstrumentationRegistry.getInstrumentation().targetContext
             .getString(com.shawkikjoha.finora.R.string.sv_load_error)
-        compose.setContent { FinoraTheme { GoalScreen(goals, wealth, transactions) {} } }
+        compose.setContent { FinoraTheme { GoalScreen(goals, wealth, tracked) {} } }
         fun awaitTag(tag: String) {
             try {
                 compose.waitUntil(15000) {
@@ -81,8 +83,10 @@ class SavingsScreenTest {
             compose.onNodeWithTag("goal-field-" + label).performScrollTo().performTextReplacement(value)
         }
         awaitTag("new-goal")
+        compose.runOnIdle { org.junit.Assert.assertFalse(ledgerRequested) }
         compose.onNodeWithTag("new-goal").performClick()
         awaitTag("save-goal")
+        compose.runOnIdle { org.junit.Assert.assertTrue(ledgerRequested) }
         fill(com.shawkikjoha.finora.R.string.goal_name, "Tuition")
         fill(com.shawkikjoha.finora.R.string.goal_target, "100000")
         fill(com.shawkikjoha.finora.R.string.goal_initial, "৩৫০০০")
