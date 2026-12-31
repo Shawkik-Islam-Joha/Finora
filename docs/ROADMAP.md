@@ -12,7 +12,7 @@
 
 ## Current focus
 
-[Milestone 7](MILESTONE-7.md) targets v1.0.0. Start with **M7.1 · Release criteria and test setup**. The [v0.9.0 source release](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) is the upgrade baseline. [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7) added the analytics, Settings, Appearance and BDT display refinements on main.
+[Milestone 7](MILESTONE-7.md) targets v1.0.0. [M7.1 release criteria and QA setup](M7-QA.md) cover source and a production-signed APK. The [v0.9.0 source release](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) is the upgrade baseline. [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7) added the analytics, Settings, Appearance and BDT display refinements on main.
 
 [Samsung M14 and live TalkBack checks](M6-QA.md#pending-physical-checks) remain open. M7 carries these forward alongside financial reconciliation, upgrade and recovery testing, performance checks and final launcher verification.
 

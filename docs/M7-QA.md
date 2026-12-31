@@ -1,0 +1,68 @@
+# Finora 1.0.0 · Release QA record
+
+[Checklist](MILESTONE-7.md) · [Roadmap](ROADMAP.md) · [Milestone PR](https://github.com/Shawkik-Islam-Joha/Finora/pull/8)
+
+## Release contract
+
+- **Distribution** — Publish source at the verified v1.0.0 tag and a production-signed, installable APK built from that commit. Record the APK SHA-256, signing certificate SHA-256, build tools and verification output with the release.
+- **Baseline** — [Published v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) and [post-#7 main](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6). Both use `com.shawkikjoha.finora`, version code 6, minimum API 26 (Android 8.0), target and compile API 37. Keep the package and increase the code above 6 for 1.0.0 in M7.9.
+- **Storage** — Room schema 10, BDT in integer poisha. [Encrypted ZIP](M6-DATA.md#encrypted-zip-backup-v1) archive and payload versions 1, with manifest, settings, transactions and other records in JSON plus readable transaction CSV. Restore from JSON. Check old and extended Appearance preferences. PIN, biometrics and local notification delivery state stay on device.
+- **Signing readiness is pending.** Before M7.3 identify the certificate of the intended installed baseline and confirm access to its matching private key or plan a new release identity. Keep the key and recovery copy outside Git, logs and shared files. Use protected signing credentials. The [CI smoke APK](../.github/scripts/release-smoke.sh) uses a disposable debug key and cannot be published.
+- **Installation** — Verify the exact candidate with `apksigner verify --verbose --print-certs` and compare the certificate fingerprint with the expected release identity. Check package and versions with `aapt dump badging`. Test a fresh offline install and same-key in-place update. A debug or independently signed install cannot update directly to a differently signed APK. Test encrypted backup and restore on a separate installation before any switch. Never clear the only copy of a ledger.
+- **Publication** — Verify the downloaded APK hash against the tested artifact, verify the source tag and confirm release notes describe signing compatibility. Source-only publication does not meet the agreed scope.
+
+## Release decision
+
+Block release on any unexplained poisha difference, data loss or corruption, duplicate posting, invalid restore activation, broken supported upgrade, privacy exposure, lock bypass, lost or duplicate eligible reminder, reproducible crash or ANR, or inaccessible critical action. A missing production signature, unverified artifact, failed required check or missing critical physical evidence also blocks sign-off. A retry alone does not resolve a reproducible defect.
+
+For each failure record the commit, environment, fixture, reproduction steps, expected and actual results, severity, owner and retest link. Keep failed attempts visible. Resolve blockers and rerun affected tests on the candidate. Document nonblocking limitations and their impact before M7.10.
+
+### Performance targets for testing
+
+These are proposed release thresholds based on [M6 measurements](M6-QA.md#large-ledger), not observed 1.0.0 results. For M7.9 use five runs per scenario under the same power, build and data conditions. Report median and worst separately by device and API. Investigate any miss and block on reproducible stalls or unresolved median regressions.
+
+| Scenario | Target | Measurement |
+| --- | --- | --- |
+| Optimized M14 startup, everyday ledger | Cold ≤ 2 s, warm ≤ 1 s | Median launch to usable balance after unlock, excluding human input |
+| Large ledger search and analytics | Search ≤ 1 s, first report ≤ 2 s | Median through results, record UI and repository timings separately |
+| Large portability workflow | Backup ≤ 3 s, restore ≤ 5 s, CSV export ≤ 2 s, import ≤ 6 s, repeat preview ≤ 2 s | Median per operation using private files. Sum parse, preview and commit for import. Time picker interaction separately |
+| Large workflow responsiveness | Longest 50 ms heartbeat interval ≤ 250 ms, sampled PSS ≤ 300 MiB | Flag any exceedance. Collect before and after each phase. Samples do not measure peak memory or frame rendering |
+| Activity scrolling on M14 | ≤ 10% janky frames, no frozen intervals ≥ 700 ms | Repeat the same list scroll and inspect frame timing on the optimized build |
+
+## Repeatable ledgers
+
+Use a disposable emulator or isolated test installation. All amounts below are BDT. Keep the expected numbers independent of the production calculation.
+
+| Fixture | Steps and expected result |
+| --- | --- |
+| [Empty](../app/src/androidTest/java/com/shawkikjoha/finora/data/repository/ReleaseBaselineTest.kt) | Open an isolated database twice. Zero accounts, entries, income, expenses and funds. |
+| [Everyday](../app/src/androidTest/java/com/shawkikjoha/finora/data/repository/ReleaseBaselineTest.kt) | Open Cash with 1,000 and Savings with 250. Add 500.25 income and 75.35 expense with note “চা, দুধ” to Cash. Transfer 200 to Savings. Expect three rows, Cash 1,224.90, Savings 450, total 1,674.90 before and after reopen. The automated clock uses 15 January 2026 in Asia/Dhaka. |
+| [Linked](../app/src/androidTest/java/com/shawkikjoha/finora/data/repository/ReleasePortfolioTest.kt) | Run the mixed portfolio with goal, deposit, gold, investments and both debt directions. After reopen expect funds 6,105.99, reserves 500, total assets 7,856, liabilities 15,000 and net worth −7,144. |
+| [Large](../app/src/androidTest/java/com/shawkikjoha/finora/ReleaseIntegrationTest.kt) | [Upgrade runner](../.github/scripts/upgrade.sh) seeds v0.5.0 with 10,005 rows and 11,385.01 total. Back up, export 10,000 additional expenses, restore, import and repeat preview. Verify 20,005 rows, all 10,000 repeated rows skipped, one reminder, 40 reserved and 8,885.01 funds after restart. |
+
+## Automated baseline
+
+Run [Android CI](../.github/workflows/android-ci.yml) on a clean checkout with disposable API 26, 30 and 35 emulators. The workflow checks Room schemas, preference inventory, upgrades from v0.2.0–v0.5.0, the isolated large workflow and the connected suite. API 26 adds independent archive and CSV checks, API 30 JVM tests and debug lint, API 35 optimized offline smoke, release lint and battery saver. Tagged v0.9.0 upgrades belong to M7.3.
+
+- [Planning commit 6d2f7b4](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52949463901) passed on all three APIs before the new fixtures.
+- [Main dfb2276](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52949150978) passed after two API 35 timeouts. The [debt test](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52949150978/job/163934129805) waited for Add lending. The [notification test](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52949150978/job/163939767048) waited for battery saver before delivery. Root causes remain unconfirmed. M7.1 checks the debt action by stable tag with a separate label assertion, surfaces load errors and checks emulator power state before starting delivery. Retain both scenarios in M7.9 stress testing.
+
+## Samsung M14 plan
+
+All physical rows are pending. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.
+
+| Milestone | Exercise | Pass condition |
+| --- | --- | --- |
+| M7.3 | Offline fresh install and same-key update, force-stop and reopen | Known totals, links and preferences survive with no reset |
+| M7.4 | Samsung picker for backup, safety copy, restore and CSV in both directions | Wrong password, cancellation and early release preserve totals. Confirmed replacement and safety recovery match the preview. Repeat import adds nothing |
+| M7.5 | Real fingerprint, cancellation, changed enrollment, PIN fallback, Recents and cold and warm transitions | No exposed records or bypass. PIN still works after enrollment change |
+| M7.6 | [M6 reminder procedure](M6-DATA.md#samsung-m14-verification) offline, including power saving, reboot, time changes, payment and restore | Record delays. Each eligible notification appears once, private until unlock. Obsolete work disappears |
+| M7.7 | Live TalkBack, keyboard, large text, both themes, Settings, filters, chart drill-down, reorder and hold controls | Critical actions reachable, labels understandable, no clipped controls or unintended deletion |
+| M7.8 | Home, drawer and Recents, light, dark and themed icons. Supplement unsupported masks and densities on other launchers | Legible high-DPI artwork without adaptive clipping |
+| M7.9 | Five runs per performance scenario above | Record measurements, investigate outliers and resolve blockers |
+
+### Evidence log
+
+| Check | Build and environment | Expected | Observed | Evidence or issue | Retest |
+| --- | --- | --- | --- | --- | --- |
+| M6 carryover | Samsung M14 | M7.4–M7.7 conditions above | Pending | [Open physical checks](M6-QA.md#pending-physical-checks) | Pending |

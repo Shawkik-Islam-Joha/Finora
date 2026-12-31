@@ -111,11 +111,19 @@ jobs:
 
           outputs = Path("app/build/outputs/androidTest-results/connected")
           reports = list(outputs.rglob("TEST-*.xml"))
+          required = {
+              "ReleaseBaselineTest.emptyLedger",
+              "ReleaseBaselineTest.everydayLedger",
+              "ReleasePortfolioTest.mixedPortfolioReconcilesAfterReopening",
+          }
           for path in reports:
               suite = ET.parse(path).getroot()
               cases = suite.findall(".//testcase")
               print(f"{len(cases)} connected test cases in {path.name}")
               for case in cases:
+                  if not any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
+                      name = case.get("classname", "").rsplit(".", 1)[-1] + "." + case.get("name", "")
+                      required.discard(name)
                   for failure in case.findall("failure") + case.findall("error"):
                       print(f"Failed test: {case.get('classname')}.{case.get('name')}")
                       details = failure.text or failure.get("message", "")
@@ -128,6 +136,9 @@ jobs:
           connected = count(reports)
           unit = count(Path("app/build/test-results").rglob("TEST-*.xml"))
           print(f"SUMMARY connected={connected} JVM={unit}")
+          if required:
+              raise SystemExit(f"Missing or unsuccessful baseline cases: {sorted(required)}")
+          print("Empty, everyday and linked ledger checks passed")
           if not connected or ("${{ matrix.api }}" == "30" and not unit):
               raise SystemExit("Missing test results")
           PY

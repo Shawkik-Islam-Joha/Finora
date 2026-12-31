@@ -43,10 +43,14 @@ class DebtScreenTest {
             RoomAccountRepository(db).save(Account("c", "Cash", AccountType.CASH, LocalDate.now()))
         }
         compose.setContent { FinoraTheme { DebtScreen(debts, ledger) {} } }
+        // The action is created only after both Room flows have emitted.
+        val failed = hasText("Couldn’t load debts", substring = true)
         compose.waitUntil(15000) {
-            compose.onAllNodesWithContentDescription("Add lending").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasTestTag("new-debt") or failed).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithContentDescription("Add lending").assertIsDisplayed().assertHasClickAction().performClick()
+        compose.onNode(failed).assertDoesNotExist()
+        compose.onNodeWithTag("new-debt").assertContentDescriptionEquals("Add lending")
+            .assertIsDisplayed().assertHasClickAction().performClick()
         field("Person or institution", "Sam")
         field("Original principal (৳)", "৫০০০")
         save()

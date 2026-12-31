@@ -126,15 +126,30 @@ if [[ "$api" -ge 33 ]]; then
     adb -e shell am force-stop "$package"
     adb -e shell pm grant "$package" android.permission.POST_NOTIFICATIONS
 fi
-if [[ "$api" == 35 && "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 0 ]]; then
-    trap 'adb -e shell cmd connectivity airplane-mode disable' EXIT
-    adb -e shell cmd connectivity airplane-mode enable
+if [[ "$api" == 35 ]]; then
+    offline="$(adb -e shell settings get global airplane_mode_on | tr -d '\r')"
+    restore_emulator_state() {
+        adb -e shell cmd power set-mode 0 || true
+        adb -e shell dumpsys battery reset || true
+        if [[ "$offline" == 0 ]]; then adb -e shell cmd connectivity airplane-mode disable; fi
+    }
+    trap restore_emulator_state EXIT
+    if [[ "$offline" == 0 ]]; then adb -e shell cmd connectivity airplane-mode enable; fi
     [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
     echo "Testing notifications in airplane mode"
-fi
-if [[ "$api" == 35 ]]; then
+    # PowerManager may still see a charging battery immediately after unplug.
+    # Retry only the setup, never notification posting or its assertions.
     adb -e shell dumpsys battery unplug
-    adb -e shell cmd power set-mode 1
+    for attempt in {1..10}; do
+        adb -e shell cmd power set-mode 1
+        if [[ "$(adb -e shell settings get global low_power | tr -d '\r')" == 1 ]]; then break; fi
+        if [[ "$attempt" == 10 ]]; then
+            adb -e shell dumpsys battery
+            echo "Battery saver unavailable on the test emulator" >&2
+            exit 1
+        fi
+        sleep 1
+    done
 fi
 for phase in deliver lockedNavigation; do
     result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.NotificationTest#$phase" \
