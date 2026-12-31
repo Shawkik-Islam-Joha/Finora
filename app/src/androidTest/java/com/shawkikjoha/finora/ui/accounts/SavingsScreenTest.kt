@@ -2,7 +2,6 @@ package com.shawkikjoha.finora.ui.accounts
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.data.local.entity.GoalEntity
@@ -18,10 +17,14 @@ import org.junit.Test
 
 class SavingsScreenTest {
     @get:Rule val compose = createComposeRule()
-    private val db = Room.inMemoryDatabaseBuilder(
-        InstrumentationRegistry.getInstrumentation().targetContext, FinoraDatabase::class.java).build()
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val name = "savings-test-${java.util.UUID.randomUUID()}.db"
+    private val db = FinoraDatabase.open(context, name)
 
-    @After fun close() = db.close()
+    @After fun close() {
+        db.close()
+        context.deleteDatabase(name)
+    }
 
     @Test fun separatesLockedAndReservedSavingsAndPreselectsDepositDestination() {
         val accounts = RoomAccountRepository(db)
@@ -62,9 +65,16 @@ class SavingsScreenTest {
             .getString(com.shawkikjoha.finora.R.string.sv_load_error)
         compose.setContent { FinoraTheme { GoalScreen(goals, wealth, transactions) {} } }
         fun awaitTag(tag: String) {
-            compose.waitUntil(15000) {
-                compose.onNodeWithText(loadError).assertDoesNotExist()
-                compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+            try {
+                compose.waitUntil(15000) {
+                    compose.onNodeWithText(loadError).assertDoesNotExist()
+                    compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+                }
+            } catch (timeout: ComposeTimeoutException) {
+                val roots = compose.onAllNodes(isRoot()).fetchSemanticsNodes()
+                throw AssertionError("Waiting for $tag. Roots " + roots.indices.joinToString {
+                    compose.onAllNodes(isRoot())[it].printToString()
+                }, timeout)
             }
         }
         fun fill(label: Int, value: String) {
