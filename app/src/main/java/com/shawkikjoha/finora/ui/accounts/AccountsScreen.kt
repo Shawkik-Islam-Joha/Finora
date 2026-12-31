@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.AccountBalance
+import com.shawkikjoha.finora.domain.AccountIssue
 import com.shawkikjoha.finora.domain.AccountOverview
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.AccountType
@@ -125,20 +126,21 @@ internal fun AccountsRoute(
         AccountEditor(it, state.issue, state.saving, model::change, model::dismiss, model::submit, model::close)
     }
     state.pendingDelete?.let { account ->
+        val issue = state.issue
         AlertDialog(
             onDismissRequest = model::dismiss,
             title = { Text(stringResource(R.string.account_delete)) },
             text = {
                 when {
                     state.checking -> CircularProgressIndicator()
-                    state.issue != null -> Text(stringResource(state.issue.message()))
+                    issue != null -> Text(stringResource(issue.message()))
                     else -> Text(stringResource(R.string.account_delete_message, account.name, account.opening.format()))
                 }
             },
             confirmButton = {
-                if (!state.checking && state.issue == null) {
+                if (!state.checking && issue == null) {
                     HoldToConfirm(Modifier.testTag("confirm-delete-account"), enabled = !state.saving) { model.submit() }
-                } else if (!account.archived && state.issue == com.shawkikjoha.finora.domain.AccountIssue.LINKED) {
+                } else if (!account.archived && issue == AccountIssue.LINKED) {
                     TextButton({ model.dismiss(); model.confirmArchive(account) }) { Text(stringResource(R.string.archive_account)) }
                 }
             },
