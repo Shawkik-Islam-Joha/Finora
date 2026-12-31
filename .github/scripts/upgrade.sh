@@ -209,6 +209,20 @@ lock_phase disabledColdStart
 notification_phase unlockedNavigation
 notification_phase paymentAndRestore
 if [[ "$api" == 35 ]]; then notification_phase channelRecovery; fi
+if [[ "$api" == 35 ]]; then
+    # Disposable emulator, still offline. Keep the normal suite at its original display settings.
+    (
+        cutout=com.android.internal.display.cutout.emulation.tall
+        trap 'adb -e shell cmd overlay disable --user 0 "$cutout"' EXIT
+        adb -e shell cmd overlay enable --user 0 "$cutout"
+        adb -e shell am force-stop "$package"
+        result="$(adb -e shell am instrument -w -e windowFixture yes -e class "$package.WindowTest#offlineRotationWithCutout" \
+            "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
+        printf '%s\n' "$result"
+        grep -Fxq 'OK (1 test)' <<< "$result"
+        echo "Offline navigation and cutout rotation passed"
+    )
+fi
 # Check synthetic sensitive strings without printing any matching log lines.
 adb -e logcat -d -v brief | python3 -c '
 import sys

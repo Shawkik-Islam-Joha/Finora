@@ -378,6 +378,18 @@ class HomeDashboardTest {
         assertEquals(settings, HomePreferences.decode(newStore().data.first()))
     }
 
+    @Test fun reorderWithoutDragging() {
+        render()
+        openCustomization()
+        val flow = compose.onNodeWithTag("section-FLOW").performScrollTo()
+        val actions = flow.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        compose.runOnIdle { check(actions.single { it.label.endsWith(" up") }.action()) }
+        compose.waitForIdle()
+        check(flow.fetchSemanticsNode().config[SemanticsActions.CustomActions].none { it.label.endsWith(" up") })
+        saveAndReturnHome()
+        assertEquals(HomeSection.FLOW, runBlocking { HomePreferences.decode(store.data.first()).order.first() })
+    }
+
     @Test fun customizeReordersAndHidesSectionsAndKeepsPostingAvailable() {
         render()
         openCustomization()

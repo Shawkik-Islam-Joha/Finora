@@ -20,6 +20,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -95,14 +99,14 @@ internal fun SettingsScreen(app: FinoraApplication, store: DataStore<Preferences
                     "app-lock", keywords = "privacy security PIN biometrics fingerprint") { page = SettingsPage.LOCK }
                 if (filter.isEmpty()) {
                     HorizontalDivider()
-                    Text("Your data", Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium,
+                    Text("Your data", Modifier.padding(16.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary)
                 }
                 entry(R.drawable.ic_backup, "Backup", "Save an encrypted ZIP", "backup", keywords = "data") { page = SettingsPage.BACKUP }
                 entry(R.drawable.ic_restore, "Restore", "Review and replace data from a backup", "restore") { page = SettingsPage.RESTORE }
                 entry(R.drawable.ic_csv, "Export CSV", "Save unencrypted transactions", "export-csv", keywords = "data") { page = SettingsPage.EXPORT }
                 entry(R.drawable.ic_import_csv, "Import CSV", "Preview transactions and check duplicates", "import-csv", keywords = "data") { page = SettingsPage.IMPORT }
-                if (!any) Text("No matching settings", Modifier.padding(16.dp))
+                if (!any) Text("No matching settings", Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
         state.draft?.let { HomeSettingsDialog(it, state, home) }
@@ -191,7 +195,7 @@ private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close:
     var rgb by rememberSaveable { mutableIntStateOf(saved.rgb) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
-    var discard by remember { mutableStateOf(false) }
+    var discard by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val draft = saved.copy(mode = mode, palette = palette, rgb = rgb, black = black)
     val back = { if (!busy) { if (draft != saved) discard = true else close() } }
@@ -199,12 +203,12 @@ private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close:
         FeaturePage(back, leave = close, dirty = draft != saved, busy = busy) {
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Appearance", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    Text("Appearance", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                     TextButton(back, enabled = !busy) { Text("Cancel") }
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Theme", style = MaterialTheme.typography.titleMedium)
+                    Text("Theme", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         DisplayMode.entries.forEachIndexed { index, entry ->
                             SegmentedButton(selected = entry == mode, onClick = { mode = entry },
@@ -214,11 +218,11 @@ private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close:
                             }
                         }
                     }
-                    Text("Color palette", style = MaterialTheme.typography.titleMedium)
+                    Text("Color palette", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     val strip = rememberScrollState()
                     val density = androidx.compose.ui.platform.LocalDensity.current
-                    LaunchedEffect(Unit) {
-                        strip.scrollTo(with(density) { (120.dp * saved.palette.ordinal).roundToPx() })
+                    LaunchedEffect(palette, density) {
+                        strip.scrollTo(with(density) { (120.dp * palette.ordinal).roundToPx() })
                     }
                     Row(Modifier.fillMaxWidth().horizontalScroll(strip).selectableGroup(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -255,10 +259,10 @@ private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close:
                             }
                         }
                     }
-                    Row(Modifier.fillMaxWidth().toggleable(black, enabled = !busy, role = Role.Switch) { black = it },
+                    Row(Modifier.fillMaxWidth().testTag("pure-black").toggleable(black, enabled = !busy, role = Role.Switch) { black = it },
                         verticalAlignment = Alignment.CenterVertically) {
                         Text("Pure black in dark mode", Modifier.weight(1f))
-                        Switch(black, null, Modifier.testTag("pure-black"), enabled = !busy)
+                        Switch(black, null, enabled = !busy)
                     }
                     if (palette == Palette.DYNAMIC) {
                         Text(if (Build.VERSION.SDK_INT >= 31) "Dynamic follows your wallpaper."
@@ -277,7 +281,7 @@ private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close:
                                 Text(label, Modifier.widthIn(min = 56.dp))
                                 Slider(channel.toFloat(), { value ->
                                     rgb = (rgb and (255 shl shift).inv()) or (value.roundToInt() shl shift)
-                                }, Modifier.weight(1f).testTag("rgb-$label").semantics { contentDescription = label },
+                                }, Modifier.weight(1f).testTag("rgb-$label").semantics { contentDescription = label; stateDescription = channel.toString() },
                                     enabled = !busy, valueRange = 0f..255f)
                                 Text(channel.toString(), Modifier.widthIn(min = 40.dp), textAlign = TextAlign.End)
                             }

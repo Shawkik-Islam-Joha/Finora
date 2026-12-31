@@ -34,6 +34,8 @@ class AppearanceTest {
         for ((label, value) in listOf("Red" to 12f, "Green" to 90f, "Blue" to 255f)) {
             ui.onNodeWithTag("rgb-$label").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(value) }
         }
+        ui.onNodeWithTag("rgb-Blue").assert(SemanticsMatcher.expectValue(
+            androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "255"))
         ui.onNodeWithTag("rgb-value").assertTextEquals("#0C5AFF")
         ui.onNodeWithTag("save-theme").performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithText("Dark · Custom RGB").fetchSemanticsNodes().isNotEmpty() }
@@ -47,6 +49,33 @@ class AppearanceTest {
         ui.onNodeWithText("Reset to defaults").performScrollTo().performClick()
         ui.onNodeWithTag("save-theme").performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithText("System · Dynamic").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun discardRestoredDraftKeepsSavedAppearance() {
+        val store = ui.activity.applicationContext.homeStore
+        val initial = runBlocking { store.data.first()[Appearance.key] }
+        fun tap(tag: String) {
+            ui.waitUntil(15000) { ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithTag(tag).performScrollTo().performClick()
+        }
+        ui.onNodeWithTag("nav-more").performClick()
+        tap("settings")
+        ui.waitUntil(15000) { ui.onAllNodesWithText("System · Dynamic").fetchSemanticsNodes().isNotEmpty() }
+        tap("theme-settings")
+        tap("mode-LIGHT")
+        ui.onNodeWithTag("mode-LIGHT").assertIsSelected()
+        tap("mode-DARK")
+        tap("palette-MONOCHROME")
+        tap("pure-black")
+        ui.activityRule.scenario.recreate()
+        ui.waitUntil(15000) { ui.onAllNodesWithTag("pure-black").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("pure-black").assertIsOn()
+        ui.onNodeWithTag("mode-DARK").assertIsSelected()
+        ui.onNodeWithTag("palette-MONOCHROME").assertIsSelected()
+        ui.onNodeWithText("Cancel").performClick()
+        ui.onNodeWithText("Discard").performClick()
+        ui.waitUntil(15000) { ui.onAllNodesWithTag("save-theme").fetchSemanticsNodes().isEmpty() }
+        assertEquals(initial, runBlocking { store.data.first()[Appearance.key] })
     }
 
     @Test fun settingsSearchAndCurrency() {

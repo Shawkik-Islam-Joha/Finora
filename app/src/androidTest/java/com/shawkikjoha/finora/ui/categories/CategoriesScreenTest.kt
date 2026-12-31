@@ -87,6 +87,9 @@ class CategoriesScreenTest {
         compose.onNodeWithTag("category-name").performTextReplacement(" salary ")
         compose.onNodeWithTag("confirm-category").performClick()
         waitFor(hasText("That name is already used", substring = true))
+        compose.onNodeWithText("That name is already used", substring = true).assert(
+            SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.LiveRegion,
+                androidx.compose.ui.semantics.LiveRegionMode.Polite))
         compose.onNodeWithTag("category-name").performTextReplacement("A bonus")
         compose.onNodeWithTag("confirm-category").performClick()
         waitFor(hasContentDescription("Archive A bonus"))

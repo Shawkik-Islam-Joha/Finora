@@ -12,6 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -41,21 +44,22 @@ internal fun SettingsRow(icon: Int, title: String, subtitle: String, tag: String
 internal fun PageTitle(title: String, close: () -> Unit, tag: String, extra: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(close, Modifier.testTag(tag)) { Icon(painterResource(R.drawable.ic_category_back), "Back") }
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         extra()
     }
 }
 
 @Composable
-internal fun AboutScreen(close: () -> Unit) {
-    val context = LocalContext.current
+internal fun AboutScreen(close: () -> Unit, launch: (Intent) -> Unit = LocalContext.current::startActivity) {
     val repo = "https://github.com/Shawkik-Islam-Joha/Finora"
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by rememberSaveable { mutableStateOf<String?>(null) }
     fun open(path: String) {
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(repo + path)))
+            launch(Intent(Intent.ACTION_VIEW, Uri.parse(repo + path)))
         } catch (_: ActivityNotFoundException) {
             message = "No browser is available. Open " + repo + path
+        } catch (_: SecurityException) {
+            message = "Android blocked this link. Open " + repo + path
         }
     }
     FeaturePage(close) {
