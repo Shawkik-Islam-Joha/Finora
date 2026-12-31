@@ -82,6 +82,9 @@ class RoomDepositTest {
             principal = Bdt(175000), previous = "plan")
         rejected { deposits.open(renewed.copy(principal = Bdt(175001))) }
         assertEquals(Bdt(175000), current().outstanding)
+        val partial = ledger.observeOverview().first()
+        assertEquals(Bdt(175000), partial.lockedPrincipal["deposit"])
+        assertEquals(Bdt(5404800), RoomWealthRepository(db).summary().netWorth)
         deposits.open(renewed)
         assertEquals(Bdt(175000), current().outstanding)
         deposits.post("next", DepositEvent("close", CLOSE, today, Bdt(175000)))
@@ -91,6 +94,8 @@ class RoomDepositTest {
         assertEquals(Bdt(200), summary.expenses)
         assertEquals(Bdt(5404800), summary.total)
         assertEquals(Bdt(400000), summary.savings)
+        assertEquals(Bdt(5004800), summary.available)
+        assertEquals(Bdt(5404800), RoomWealthRepository(db).summary().netWorth)
     }
 
     @Test fun failedCorrectionLeavesFundingAndSettlementIntact() = runBlocking {

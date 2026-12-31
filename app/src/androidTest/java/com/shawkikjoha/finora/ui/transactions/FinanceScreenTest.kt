@@ -12,6 +12,8 @@ import com.shawkikjoha.finora.data.repository.RoomTransactionRepository
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.FinoraApp
 import com.shawkikjoha.finora.ui.theme.FinoraTheme
+import com.shawkikjoha.finora.ui.theme.CurrencyStyle
+import com.shawkikjoha.finora.ui.theme.currencyStyle
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -82,6 +84,16 @@ class FinanceScreenTest {
         waitFor(hasTestTag("report-list"))
         val list = compose.onNodeWithTag("report-list")
         list.performScrollToNode(hasTestTag("report-group-EXPENSE"))
+        val expense = compose.onNodeWithTag("report-group-EXPENSE")
+        val original = currencyStyle
+        try {
+            compose.runOnIdle { currencyStyle = CurrencyStyle.SIGN }
+            expense.assert(hasText("৳12.34"))
+            compose.runOnIdle { currencyStyle = CurrencyStyle.CODE }
+            expense.assert(hasText("BDT 12.34"))
+        } finally {
+            compose.runOnIdle { currencyStyle = original }
+        }
         tap("report-group-EXPENSE")
         list.performScrollToNode(hasText("Tea test"))
         compose.onNodeWithText("Tea test").assertIsDisplayed()

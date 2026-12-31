@@ -115,6 +115,14 @@ jobs:
               "ReleaseBaselineTest.emptyLedger",
               "ReleaseBaselineTest.everydayLedger",
               "ReleasePortfolioTest.mixedPortfolioReconcilesAfterReopening",
+              "FinancialReconciliationTest.editDeleteAndUndoKeepBothLegsInBalance",
+              "FinancialReconciliationTest.leapDayAndRolloverAgreeAcrossViews",
+              "RoomDepositTest.interestPartialSettlementRenewalAndEarlyClosure",
+              "HomeDashboardTest.quickAddPersistsAndChangesOnlyTheRequestedEntry",
+              "HomeDashboardTest.quickAddRecordsAndUndoesFromMore",
+              "InsightChartsTest.displaySwitchKeepsSummaryInputAndChartAmounts",
+              "FinanceScreenTest.annualReportExpandsLedgerEntries",
+              "CsvExportTest.displayChoicePreservesLedgerAndCsv",
           }
           for path in reports:
               suite = ET.parse(path).getroot()
@@ -138,7 +146,7 @@ jobs:
           print(f"SUMMARY connected={connected} JVM={unit}")
           if required:
               raise SystemExit(f"Missing or unsuccessful baseline cases: {sorted(required)}")
-          print("Empty, everyday and linked ledger checks passed")
+          print("Baseline ledgers and financial reconciliation checks passed")
           if not connected or ("${{ matrix.api }}" == "30" and not unit):
               raise SystemExit("Missing test results")
           PY

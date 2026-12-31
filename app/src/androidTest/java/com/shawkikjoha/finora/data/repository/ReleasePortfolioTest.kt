@@ -61,6 +61,11 @@ class ReleasePortfolioTest {
                 today, dues.last().date, "c", false, method = LoanMethod.FLAT, rate = 12.toBigDecimal(), schedule = dues))
             loans.pay(loan("in"), DebtPayment("pay", today, Bdt(500000), Bdt(20000), Bdt(100), "c", installment = 1))
 
+            // The posted cash, reserved savings and funded deposit must each survive a deletion attempt.
+            for (row in accounts.observe().first().rows) {
+                val failure = runCatching { accounts.delete(row.account) }.exceptionOrNull()
+                assertEquals(row.account.id, AccountIssue.LINKED, (failure as AccountException).issue)
+            }
             val before = RoomWealthRepository(db).dashboard()
             db.close()
             db = FinoraDatabase.open(context, name)
@@ -81,6 +86,15 @@ class ReleasePortfolioTest {
             assertEquals(Bdt(1500000), after.point.summary.liabilities)
             assertEquals(Bdt(785600), after.point.summary.totalAssets)
             assertEquals(Bdt(-714400), after.point.summary.netWorth)
+            val period = ReportPeriod(day, today.plusDays(1))
+            val report = RoomWealthRepository(db).analytics(StatementRange.CUSTOM.comparison(period)).selected
+            assertEquals(100000.toBigInteger(), report.dps)
+            assertEquals(500000.toBigInteger(), report.repaid)
+            assertEquals(20000.toBigInteger(), report.recovered)
+            assertEquals(520100.toBigInteger(), report.debtService)
+            assertEquals(610599.toBigInteger(), report.statements.all.closing)
+            assertEquals(Bdt(-714400), report.closing.summary.netWorth)
+            assertTrue((report.statements.individual.values + report.statements.all).all { it.difference.signum() == 0 })
         } finally {
             db.close()
             context.deleteDatabase(name)

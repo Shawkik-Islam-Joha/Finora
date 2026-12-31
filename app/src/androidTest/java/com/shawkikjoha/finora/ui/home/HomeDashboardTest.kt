@@ -308,7 +308,7 @@ class HomeDashboardTest {
         waitFor(hasTestTag("quick-new"))
         tap("quick-new")
         compose.onNodeWithTag("quick-name").performTextReplacement("Tea")
-        compose.onNodeWithTag("quick-amount").performTextReplacement("7.25")
+        compose.onNodeWithTag("quick-amount").performTextReplacement("৭.২৫")
         androidx.test.espresso.Espresso.closeSoftKeyboard()
         tap("quick-source")
         tap("option-cash")
@@ -319,6 +319,7 @@ class HomeDashboardTest {
         assertEquals(Bdt(725), runBlocking { transactions.observeAll().first().single().entry.amount })
         compose.onNodeWithText("Undo").performSemanticsAction(SemanticsActions.OnClick)
         waitFor(hasText("Entry undone"))
+        assertEquals(Bdt(10000), runBlocking { transactions.observeOverview().first().accounts.summary.total })
         assertTrue(runBlocking { transactions.observeAll().first().isEmpty() })
     }
 

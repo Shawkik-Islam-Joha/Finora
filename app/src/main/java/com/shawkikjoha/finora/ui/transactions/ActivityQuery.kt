@@ -110,6 +110,8 @@ private fun String.searchText(): String {
     }
 }
 
+// Strip a pasted currency code only when it prefixes an amount. Keep literal note searches.
+private val bdtPrefix = Regex("""(?<!\S)bdt\s*(?=[0-9])""")
 private val spaces = Regex("\\s+")
 private val newest = compareByDescending<PostedTransaction> { it.entry.occurredAtMillis }.thenByDescending { it.entry.id }
 private val byAmount = compareBy<PostedTransaction> { it.entry.amount }
@@ -149,7 +151,7 @@ internal class ActivityIndex(val data: FinanceOverview, val calendar: ActivityCa
         val f = query.filters
         require(f.validDates && f.validAmounts)
         val range = f.days(calendar)
-        val terms = query.search.searchText().trim().split(spaces).filter { it.isNotEmpty() }.distinct()
+        val terms = query.search.searchText().replace(bdtPrefix, "").trim().split(spaces).filter { it.isNotEmpty() }.distinct()
         fun accepts(id: String): Boolean {
             if (f.accounts.isNotEmpty() && id !in f.accounts) return false
             val archived = accounts.getValue(id).archived

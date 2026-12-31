@@ -13,6 +13,14 @@ class WealthTest {
         assertThrows(IllegalArgumentException::class.java) { availableSavings(Bdt(100), Bdt(-1), Bdt.ZERO) }
     }
 
+    @Test fun halfPoishaTiesRoundOnlyAtTheDefinedBoundary() {
+        // 1% simple annual interest on 50 and 150 poisha produces exact 50.5 and 151.5 ties.
+        assertEquals(Bdt(50), estimatedMaturity(Bdt(50), decimal("1"), 12))
+        assertEquals(Bdt(152), estimatedMaturity(Bdt(150), decimal("1"), 12))
+        // Analytics averages are displayed half-up, unlike a maturity estimate.
+        assertEquals(51.toBigInteger(), 101.toBigInteger().mean(2))
+    }
+
     @Test fun maturityUsesWholePeriodsAndRoundsOnlyTheFinalEstimate() {
         val start = Bdt(100000)
         assertEquals(start, estimatedMaturity(start, decimal("0"), 36, 12))
