@@ -98,7 +98,7 @@ The [archive reader](../app/src/main/java/com/shawkikjoha/finora/backup/ArchiveR
 
 The reader caches the encrypted ZIP privately and loads JSON into a separate Room database and two preference files. SQLite enforces primary and foreign keys. The app reopens the staged files and checks preferences, ledger calculations, reservations, debt, deposit schedules, holdings, budget projections and wealth before offering confirmation. A verification failure leaves current data active. Check the passphrase, original ZIP, available space and app version before retrying.
 
-A private [generation index](../app/src/main/java/com/shawkikjoha/finora/backup/Generation.kt) selects the three files as one set. Without an index the existing v0.5.0 files remain active. On confirmation, Finora syncs a temporary index then renames it atomically. If interrupted before the rename, startup uses the prior set. After the rename it uses the complete new set. Startup removes abandoned restore generations and retires the original files after a confirmed switch. Saved screens from an earlier dataset are discarded. This is process interruption recovery, not a user-facing undo feature. No device credentials, notification grants or OS jobs are restored. Reminder rules travel with the dashboard settings. M6.8 will reconcile eligible schedules on activation.
+A private [generation index](../app/src/main/java/com/shawkikjoha/finora/backup/Generation.kt) selects the three files as one set. Without an index the existing v0.5.0 files remain active. On confirmation, Finora syncs a temporary index then renames it atomically. If interrupted before the rename, startup uses the prior set. After the rename it uses the complete new set. Startup removes abandoned restore generations and retires the original files after a confirmed switch. Saved screens from an earlier dataset are discarded. This is process interruption recovery, not a user-facing undo feature. No device credentials, notification grants or OS jobs are restored. Reminder rules travel with the dashboard settings. After activation, the device rebuilds future alarms if alerts were already enabled here.
 
 ## Standalone CSV export
 
@@ -128,7 +128,7 @@ Spreadsheet-sensitive fields receive a leading apostrophe, including formula pre
 
 ## Local reminder rules
 
-**More → Reminders** saves rules and previews the next occurrence. M6.7 does not request Android permissions or deliver notifications. A reminder never posts a transaction, executes Quick Add or changes a balance.
+**More → Reminders** saves rules and previews the next occurrence. Delivery is off until you enable it on this device. A reminder never posts a transaction, executes Quick Add or changes a balance.
 
 | Rule | Eligible dates |
 | --- | --- |
@@ -143,6 +143,20 @@ A link stores the record type and ID. Editing the record updates the dates and d
 The first occurrence strictly after now wins. Missed occurrences are skipped, including on resume and restore. Monthly and yearly repeats clamp to the last valid day using the original anchor each time. A January 31 start returns to March 31 after February. A February 29 start returns to February 29 in leap years. Device local time follows travel. A daylight-saving gap shifts the occurrence forward by the gap. An overlap uses the earlier offset only.
 
 The optional dashboard key **reminders-v1** holds a set of strings in settings.json. Each has eight pipe-separated fields in order — canonical UUID, local HH:mm, ISO start date or empty, cadence, paused boolean, kind, Base64 UTF-8 source ID or empty, and title (the remaining text, including any pipes). Linked dates come from the ledger. Restore rejects invalid fields and duplicate UUIDs. An older backup without the key restores an empty list. Older builds may reject an archive containing the new key.
+
+## Reminder notifications
+
+Turn alerts on in **More → Reminders → Notifications**. Android 13 and later ask for permission only after you choose **Turn on**. A denial leaves the rules usable. Return to this control to open Android settings if the app or Reminders channel is blocked. Turning alerts off cancels pending work, snoozes and visible reminders on this device.
+
+Finora uses one inexact wake-up alarm for the earliest occurrence or snooze. No network connection or exact-alarm permission is required. Android may batch or delay delivery in idle mode or under battery restrictions. Force-stopping the app suspends delivery until you reopen it. A delayed alarm must still match an eligible occurrence for today. Missed previous days are skipped.
+
+Alerts contain generic text and no reminder title, party, amount or account. **Snooze 15 min** requests another alert after 15 minutes. **Dismiss** and swiping away leave the next regular date intact. A tap carries an opaque token into the launcher. After unlock, Finora resolves it against the active ledger and opens the matching debt, deposit, goal or standalone payment reminder. Invalid or obsolete tokens show an unavailable message.
+
+The device-only local-delivery preferences store opt-in, the active dataset and a per-rule delivery journal. Each entry tracks the rule revision, pending instant, last delivered local date, snooze instant and current notification token. These are excluded from ZIP and CSV. The scheduler checks the ledger again on alarm delivery, record or rule changes, app startup, reboot, package update, clock or zone changes and restore. Restore replaces previous alarms and never inherits another device’s notification permissions.
+
+### Samsung M14 verification
+
+Use synthetic records. With airplane mode on, schedule a payment and a linked due date. Compare normal and power-saving modes, with the screen locked and the app in the background. Record actual delay and Android battery settings. Check private lock-screen text, snooze, swipe, blocked channel recovery and PIN-gated taps after cold and warm starts. Reboot, move the clock or time zone, pay an installment and restore a backup. Confirm only the remaining eligible alerts appear once. Verify that disabling delivery removes pending alerts. Record device results separately from emulator evidence.
 
 ## CSV import
 
@@ -166,7 +180,7 @@ App lock is off on new installs and upgrades. Enable it under **More → Privacy
 - The [credential store](../app/src/main/java/com/shawkikjoha/finora/lock/LockStore.kt) keeps an atomic record in the app’s private no-backup directory, outside the active dataset. It contains a random salt, a keyed verifier, policy and retry state. PBKDF2-HMAC-SHA256 derives verifier input, and Android Keystore signs it with a non-exportable HMAC key. PIN input is never included in saved activity state. This controls access to the UI. Room storage itself is unchanged.
 - Five incorrect PIN attempts trigger a 30-second delay. Consecutive failures double the delay up to 15 minutes. A correct PIN resets the counter. The delay uses elapsed time and survives app restarts. The backup passphrase is independent.
 - Optional strong biometrics require an Android Keystore operation authorized by the system prompt. A canceled prompt, a missing authenticator or a key invalidated after enrollment changes leaves the PIN path available. To re-enable biometric access, verify the current PIN and save the biometric setting again.
-- Opening a ZIP never enrolls, changes or removes protection. A clean installation must set its own PIN. Existing device protection remains in place after restore. No lock state is portable through CSV or ZIP. The single launcher activity gates incoming intents. M6.8 must defer any notification routing until unlock.
+- Opening a ZIP never enrolls, changes or removes protection. A clean installation must set its own PIN. Existing device protection remains in place after restore. No lock state is portable through CSV or ZIP. The single launcher activity gates incoming intents. Notification routing waits for unlock.
 
 ## Format and validation contract
 

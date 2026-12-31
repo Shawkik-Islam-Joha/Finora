@@ -9,7 +9,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.ReminderStore
-import com.shawkikjoha.finora.domain.Reminder
+import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.reminders.*
 import com.shawkikjoha.finora.ui.home.homeStore
 import java.time.*
@@ -27,8 +27,19 @@ class NotificationTest {
     private val name = "Private payment 781"
     private fun fixture() = org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("lockFixture") == "yes")
 
+    @Test fun denied() {
+        fixture()
+        assertFalse(alarms.permitted)
+        alarms.enable(true)
+        assertFalse(alarms.enabled.value)
+    }
+
     @Test fun deliver() {
         fixture()
+        if (android.os.Build.VERSION.SDK_INT == 35) {
+            val power = app.getSystemService(android.os.PowerManager::class.java)!!
+            ui.waitUntil(10000) { power.isPowerSaveMode }
+        }
         val notifications = app.getSystemService(NotificationManager::class.java)!!
         assertFalse(alarms.enabled.value)
         val tomorrow = LocalDate.now().plusDays(1).atTime(9, 0).atZone(ZoneId.systemDefault())
@@ -56,6 +67,26 @@ class NotificationTest {
             ui.waitUntil(15000) { posted() != null }
             assertNotEquals(token, entry()!!.token)
             assertEquals(rule, alarms.target(entry()!!.token))
+
+            // Resolve an actual linked record, exercise dismissal, then retire the source.
+            val goal = Goal("fixture-goal", "Private goal", Bdt(10000), tomorrow.toLocalDate())
+            app.goals.save(goal)
+            val linked = rule.copy(id = UUID.randomUUID().toString(), start = null,
+                link = ReminderLink(ReminderKind.GOAL, goal.id))
+            ReminderStore.change(app.homeStore, null, linked)
+            alarms.refresh()
+            alarms.refresh { tomorrow }
+            fun linkedPost() = notifications.activeNotifications.find { it.tag == linked.id }
+            ui.waitUntil(15000) { linkedPost() != null }
+            val linkToken = Delivery.read(prefs.getString("rule:" + linked.id, null))!!.token
+            assertEquals(linked, alarms.target(linkToken))
+            linkedPost()!!.notification.actions[1].actionIntent.send()
+            ui.waitUntil(15000) { linkedPost() == null }
+            assertNull(alarms.target(linkToken))
+            app.goals.save(goal.copy(archived = true), goal)
+            ReminderStore.change(app.homeStore, linked, null)
+            alarms.refresh()
+            assertFalse(prefs.contains("rule:" + linked.id))
         }
     }
 

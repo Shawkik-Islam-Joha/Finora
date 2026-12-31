@@ -104,6 +104,12 @@ for phase in enroll coldStart; do
 done
 # Opt in only on this disposable install. Exercise delivery while offline on API 35.
 if [[ "$api" -ge 33 ]]; then
+    result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.NotificationTest#denied" \
+        "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
+    printf '%s\n' "$result"
+    grep -Fxq 'OK (1 test)' <<< "$result"
+    echo "Notification phase passed: denied"
+    adb -e shell am force-stop "$package"
     adb -e shell pm grant "$package" android.permission.POST_NOTIFICATIONS
 fi
 if [[ "$api" == 35 && "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 0 ]]; then
@@ -112,12 +118,21 @@ if [[ "$api" == 35 && "$(adb -e shell settings get global airplane_mode_on | tr 
     [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
     echo "Testing notifications in airplane mode"
 fi
+if [[ "$api" == 35 ]]; then
+    adb -e shell dumpsys battery unplug
+    adb -e shell cmd power set-mode 1
+fi
 for phase in deliver lockedNavigation; do
     result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.NotificationTest#$phase" \
         "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
     printf '%s\n' "$result"
     grep -Fxq 'OK (1 test)' <<< "$result"
     echo "Notification phase passed: $phase"
+    if [[ "$api" == 35 && "$phase" == deliver ]]; then
+        adb -e shell cmd power set-mode 0
+        adb -e shell dumpsys battery reset
+        echo "Notification posting and snooze passed in battery saver"
+    fi
     adb -e shell am force-stop "$package"
 done
 cleanup
