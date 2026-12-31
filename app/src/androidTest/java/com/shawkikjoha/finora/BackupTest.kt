@@ -39,7 +39,7 @@ class BackupTest {
     private suspend fun save(to: BackupDestination = target) {
         createBackup(db, {
             mapOf("dashboard" to preferencesOf(booleanPreferencesKey("masked") to false,
-                Appearance.key to Appearance(palette = Palette.CUSTOM, rgb = 0x019ABC).encode(),
+                Appearance.key to Appearance(palette = Palette.CUSTOM, rgb = 0x019ABC, black = true, currency = com.shawkikjoha.finora.ui.theme.CurrencyStyle.CODE).encode(),
                 ReminderStore.key to setOf(ReminderStore.encode(Reminder(java.util.UUID.randomUUID().toString(),
                     "Rent", java.time.LocalTime.NOON, java.time.LocalDate.of(2030, 1, 1)))),
                 stringSetPreferencesKey("disabled") to emptySet<String>()),
@@ -67,7 +67,7 @@ class BackupTest {
             assertEquals(4, manifest.getJSONObject("files").length())
 
             val settings = JSONObject(read("settings.json"))
-            assertEquals(Appearance(palette = Palette.CUSTOM, rgb = 0x019ABC),
+            assertEquals(Appearance(palette = Palette.CUSTOM, rgb = 0x019ABC, black = true, currency = com.shawkikjoha.finora.ui.theme.CurrencyStyle.CODE),
                 Appearance.decode(settings.getJSONObject("dashboard").getString("appearance-v1")))
             assertEquals("0123", settings.getJSONObject("savings").getString("digits:s"))
             assertEquals("Rent", ReminderStore.decode(setOf(settings.getJSONObject("dashboard")

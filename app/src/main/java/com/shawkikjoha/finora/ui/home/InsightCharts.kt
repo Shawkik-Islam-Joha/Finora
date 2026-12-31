@@ -1,5 +1,8 @@
 package com.shawkikjoha.finora.ui.home
 
+import com.shawkikjoha.finora.ui.theme.displayPoisha
+import com.shawkikjoha.finora.ui.theme.currencyStyle
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -40,7 +43,7 @@ import java.math.BigInteger
 import java.time.format.DateTimeFormatter
 import kotlin.math.atan2
 
-private fun BigInteger.bdt() = Bdt.formatPoisha(this)
+private fun BigInteger.bdt() = displayPoisha(this)
 private val monthFormat = DateTimeFormatter.ofPattern("MMM yy")
 
 @Composable
@@ -134,7 +137,7 @@ private fun Plot(
     val inset = 10.dp * fontScale
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.widthIn(max = 110.dp)) {
-            Text("BDT", style = MaterialTheme.typography.labelSmall, color = muted)
+            Text(currencyStyle.mark, style = MaterialTheme.typography.labelSmall, color = muted)
             Column(Modifier.height(height), verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.End) {
                 axis.ticks.forEach { tick ->
@@ -388,7 +391,7 @@ internal fun InsightDonut(
             horizontalAlignment = Alignment.CenterHorizontally) {
             Text(selected?.let { values.getOrNull(it)?.rateOf(total) } ?: "Total",
                 style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1)
-            val compact = "৳" + axisAmount(amount)
+            val compact = currencyStyle.prefix + axisAmount(amount)
             Text(compact, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

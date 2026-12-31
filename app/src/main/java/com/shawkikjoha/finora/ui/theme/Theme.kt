@@ -39,6 +39,7 @@ fun FinoraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     seed: Int? = null,
+    pureBlack: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -51,6 +52,10 @@ fun FinoraTheme(
         else -> LightColorScheme
     }
     CompositionLocalProvider(LocalFinanceColors provides if (darkTheme) DarkFinance else LightFinance) {
-        MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
+        val colors = if (darkTheme && pureBlack) colorScheme.copy(
+            background = Color.Black, surface = Color.Black, surfaceDim = Color.Black,
+            surfaceContainerLowest = Color.Black,
+        ) else colorScheme
+        MaterialTheme(colorScheme = colors, typography = Typography, content = content)
     }
 }

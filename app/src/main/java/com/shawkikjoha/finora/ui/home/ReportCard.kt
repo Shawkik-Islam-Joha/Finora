@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.home
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
@@ -91,10 +93,10 @@ private fun FlowSummary(flow: CashFlow, surface: Color) {
     val palette = LocalFinanceColors.current
     val income = palette.income.onSurfaceOf(surface)
     val expense = palette.expense.onSurfaceOf(surface)
-    AmountLine(stringResource(R.string.income), flow.income.format(), income, Modifier.testTag("home-income"))
-    AmountLine(stringResource(R.string.expenses), flow.expenses.format(), expense, Modifier.testTag("home-expenses"))
+    AmountLine(stringResource(R.string.income), flow.income.displayAmount(), income, Modifier.testTag("home-income"))
+    AmountLine(stringResource(R.string.expenses), flow.expenses.displayAmount(), expense, Modifier.testTag("home-expenses"))
     HorizontalDivider()
-    AmountLine(stringResource(R.string.activity_net), flow.net.format(),
+    AmountLine(stringResource(R.string.activity_net), flow.net.displayAmount(),
         when {
             flow.net > Bdt.ZERO -> income
             flow.net < Bdt.ZERO -> expense
@@ -110,8 +112,8 @@ private fun FlowSummary(flow: CashFlow, surface: Color) {
 @Composable
 private fun Difference(label: Int, current: Bdt, prior: Bdt) {
     val change = when {
-        current > prior -> stringResource(R.string.home_more, (current - prior).format())
-        current < prior -> stringResource(R.string.home_less, (prior - current).format())
+        current > prior -> stringResource(R.string.home_more, (current - prior).displayAmount())
+        current < prior -> stringResource(R.string.home_less, (prior - current).displayAmount())
         else -> stringResource(R.string.home_same)
     }
     AmountLine(stringResource(label), change, LocalContentColor.current)
@@ -134,7 +136,7 @@ private fun Spending(report: DashboardReport, categories: Map<String, Category>,
                 Icon(painterResource(category?.symbol()?.icon ?: R.drawable.ic_category_tag), null,
                     Modifier.size(18.dp), tint = ink.onSurfaceOf(surface))
                 Column(Modifier.weight(1f)) {
-                    AmountLine(name, stringResource(R.string.home_category_amount, item.amount.format(), percent(share)),
+                    AmountLine(name, stringResource(R.string.home_category_amount, item.amount.displayAmount(), percent(share)),
                         LocalContentColor.current)
                 }
             }
@@ -154,7 +156,7 @@ private fun DailyChart(days: Map<LocalDate, Bdt>) {
         Text(stringResource(R.string.home_empty_spending))
         return
     }
-    Text(stringResource(R.string.home_chart_total, total.format()), style = MaterialTheme.typography.titleLarge)
+    Text(stringResource(R.string.home_chart_total, total.displayAmount()), style = MaterialTheme.typography.titleLarge)
     var selected by remember(days) { mutableStateOf<LocalDate?>(null) }
     val primary = MaterialTheme.colorScheme.primary
     val shape = RoundedCornerShape(6.dp)
@@ -162,7 +164,7 @@ private fun DailyChart(days: Map<LocalDate, Bdt>) {
         val width = maxOf(maxWidth / days.size, 48.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             for ((date, amount) in days) {
-                val description = stringResource(R.string.home_bar, date.displayDate(), amount.format())
+                val description = stringResource(R.string.home_bar, date.displayDate(), amount.displayAmount())
                 val ratio = (amount.poisha.toDouble() / peak.poisha).toFloat()
                 Column(Modifier.width(width).testTag("bar-" + date.toEpochDay()).toggleable(value = selected == date, role = Role.Button) {
                     selected = if (selected == date) null else date
@@ -180,7 +182,7 @@ private fun DailyChart(days: Map<LocalDate, Bdt>) {
         }
     }
     selected?.let { date ->
-        Text(stringResource(R.string.home_bar, date.displayDate(), days.getValue(date).format()),
+        Text(stringResource(R.string.home_bar, date.displayDate(), days.getValue(date).displayAmount()),
             Modifier.testTag("home-day-detail"), style = MaterialTheme.typography.titleSmall)
     }
 }

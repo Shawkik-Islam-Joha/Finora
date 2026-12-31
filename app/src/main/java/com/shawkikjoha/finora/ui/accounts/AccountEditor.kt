@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.currencyStyle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -101,7 +103,7 @@ internal fun AccountEditor(
                         value = draft.amount, onValueChange = { change(draft.copy(amount = it)) },
                         modifier = Modifier.fillMaxWidth().testTag("opening-amount"),
                         label = { Text(stringResource(R.string.opening_amount)) },
-                        placeholder = { Text("0.00") }, prefix = { Text("৳ ") },
+                        placeholder = { Text("0.00") }, prefix = { Text(currencyStyle.prefix) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true, enabled = !busy,
                         isError = issue == AccountIssue.AMOUNT || issue == AccountIssue.OVERFLOW,

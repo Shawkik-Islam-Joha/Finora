@@ -1,5 +1,9 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.components.ChoiceLabel
+
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -66,11 +70,11 @@ internal fun SavingsForm(
                     "release" -> {
                         holds.forEach { row ->
                             FilterChip(row.goalId == goal, { goal = row.goalId },
-                                label = { Text(row.name + " · " + row.amount.format()) }, modifier = Modifier.fillMaxWidth())
+                                label = { ChoiceLabel(row.name + " · " + row.amount.displayAmount()) }, modifier = Modifier.fillMaxWidth())
                         }
                         Field(stringResource(R.string.sv_release_bdt), amount) { amount = it }
                         Text(stringResource(R.string.sv_release_help))
-                        if (valid && hold != null && value != null) Text(stringResource(R.string.sv_still_reserved) + (hold.amount - value).format())
+                        if (valid && hold != null && value != null) Text(stringResource(R.string.sv_still_reserved) + (hold.amount - value).displayAmount())
                     }
                     else -> {
                         Field(stringResource(R.string.sv_starting_savings_bdt), principal) { principal = it }
@@ -89,7 +93,7 @@ internal fun SavingsForm(
                                 catch (_: IllegalArgumentException) { null }
                             }
                         }
-                        Text(result?.let { stringResource(R.string.sv_estimated_balance) + it.format() } ?: stringResource(R.string.sv_check_amounts_rate_and_term),
+                        Text(result?.let { stringResource(R.string.sv_estimated_balance) + it.displayAmount() } ?: stringResource(R.string.sv_check_amounts_rate_and_term),
                             style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.sv_projection_note))
                     }

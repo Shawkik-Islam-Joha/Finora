@@ -117,6 +117,7 @@ class FinoraNavigationTest {
 
     @Test fun csvImportCanBeDismissedBeforeReading() {
         compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("settings").performScrollTo().performClick()
         compose.onNodeWithTag("import-csv").performScrollTo().performClick()
         compose.onNodeWithTag("csv-choose").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("confirm-import").assertDoesNotExist()
@@ -124,8 +125,9 @@ class FinoraNavigationTest {
         compose.onNodeWithTag("import-csv").assertIsDisplayed()
     }
 
-    @Test fun csvExportOpensFromMoreAndKeepsFiltersOnRotation() {
+    @Test fun csvExportOpensFromSettingsAndKeepsFiltersOnRotation() {
         compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("settings").performScrollTo().performClick()
         compose.onNodeWithTag("export-csv").performScrollTo().performClick()
         compose.onNodeWithText("Custom").performScrollTo().performClick()
         compose.activityRule.scenario.recreate()
@@ -138,6 +140,7 @@ class FinoraNavigationTest {
 
     @Test fun restoreCanBeCancelledBeforeFileSelection() {
         compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("settings").performScrollTo().performClick()
         compose.onNodeWithTag("restore").performScrollTo().performClick()
         compose.onNodeWithText("Choose backup").assertIsDisplayed()
         compose.onNodeWithTag("restore-confirm").assertDoesNotExist()
@@ -147,6 +150,7 @@ class FinoraNavigationTest {
 
     @Test fun backupRequiresMatchingPassphrases() {
         compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("settings").performScrollTo().performClick()
         compose.onNodeWithTag("backup").performScrollTo().performClick()
         compose.onNodeWithTag("backup-save").assertIsNotEnabled()
         compose.onNodeWithTag("backup-password").performTextReplacement("sample backup test")

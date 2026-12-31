@@ -1,5 +1,9 @@
 package com.shawkikjoha.finora.ui.budgets
 
+import com.shawkikjoha.finora.ui.theme.displayPoisha
+import com.shawkikjoha.finora.ui.theme.displayAmount
+import com.shawkikjoha.finora.ui.theme.currencyStyle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -203,9 +207,9 @@ internal fun BudgetScreen(repo: BudgetRepository, close: () -> Unit) {
                                         Text(saved.month.label() + if (saved.archived) " · Archived" else "")
                                         val past = timeline[saved.month]
                                         if (past != null && today >= saved.period.endExclusive) {
-                                            AmountLine("Spent", Bdt.formatPoisha(past.analytics.totals.expenses), LocalContentColor.current)
+                                            AmountLine("Spent", displayPoisha(past.analytics.totals.expenses), LocalContentColor.current)
                                             AmountLine(if (past.remaining.signum() < 0) "Over budget" else "Unused",
-                                                Bdt.formatPoisha(past.remaining.abs()), LocalContentColor.current)
+                                                displayPoisha(past.remaining.abs()), LocalContentColor.current)
                                         } else Text(saved.limitLabel(), style = MaterialTheme.typography.bodyMedium)
                                     }
                                 }
@@ -250,7 +254,7 @@ internal fun BudgetScreen(repo: BudgetRepository, close: () -> Unit) {
     }
 }
 
-private fun BudgetPlan.limitLabel() = fixed?.format()
+private fun BudgetPlan.limitLabel() = fixed?.displayAmount()
     ?: Bdt(requireNotNull(incomeBasisPoints).toLong()).decimal() + "% of income"
 
 @Composable
@@ -263,29 +267,29 @@ private fun Summary(data: BudgetProgress) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(data.plan.period.label(), style = MaterialTheme.typography.labelLarge)
             Text(if (over) "Over budget" else "Remaining", style = MaterialTheme.typography.titleMedium)
-            MoneyText(Bdt.formatPoisha(data.remaining.abs()), ink, MaterialTheme.typography.headlineMedium)
+            MoneyText(displayPoisha(data.remaining.abs()), ink, MaterialTheme.typography.headlineMedium)
             val used = data.usage
             if (used != null) {
                 Text(used.toPlainString() + "% used")
                 WealthProgress("Budget used", used.toDouble() / 100, if (over) MaterialTheme.colorScheme.error else ink)
             } else Text(if (data.carry.signum() < 0) "The deficit uses all available funds."
                 else "The percentage limit is zero.")
-            AmountLine("Spent", Bdt.formatPoisha(totals.expenses), ink)
-            if (data.plan.rollover.mode == Rollover.RESET) AmountLine("Limit", Bdt.formatPoisha(data.limit), ink)
+            AmountLine("Spent", displayPoisha(totals.expenses), ink)
+            if (data.plan.rollover.mode == Rollover.RESET) AmountLine("Limit", displayPoisha(data.limit), ink)
             else {
-                AmountLine("Base limit", Bdt.formatPoisha(data.base), ink)
-                AmountLine("Rollover", Bdt.formatPoisha(data.carry), ink, Modifier.testTag("budget-carry"))
-                AmountLine("Adjusted limit", Bdt.formatPoisha(data.adjusted), ink, emphasized = true)
+                AmountLine("Base limit", displayPoisha(data.base), ink)
+                AmountLine("Rollover", displayPoisha(data.carry), ink, Modifier.testTag("budget-carry"))
+                AmountLine("Adjusted limit", displayPoisha(data.adjusted), ink, emphasized = true)
             }
             if (data.plan.fixed == null) Text(data.plan.limitLabel(), style = MaterialTheme.typography.bodySmall)
         }
     }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AmountLine("Actual income", Bdt.formatPoisha(totals.income), LocalContentColor.current)
-            AmountLine("Planned income", data.plan.plannedIncome?.format() ?: "Not set", LocalContentColor.current)
-            AmountLine("Planned savings", data.plannedSavings?.let { Bdt.formatPoisha(it) } ?: "—", LocalContentColor.current)
-            AmountLine("Net cash flow", Bdt.formatPoisha(totals.net), LocalContentColor.current)
+            AmountLine("Actual income", displayPoisha(totals.income), LocalContentColor.current)
+            AmountLine("Planned income", data.plan.plannedIncome?.displayAmount() ?: "Not set", LocalContentColor.current)
+            AmountLine("Planned savings", data.plannedSavings?.let { displayPoisha(it) } ?: "—", LocalContentColor.current)
+            AmountLine("Net cash flow", displayPoisha(totals.net), LocalContentColor.current)
         }
     }
 }
@@ -350,14 +354,14 @@ private fun BudgetEditor(
                     if (percentage) percent = it else fixed = it
                     dirty = true
                 }, Modifier.fillMaxWidth().testTag("budget-limit"), enabled = !busy,
-                    label = { Text(if (percentage) "Percentage (%)" else "Limit (BDT)") },
+                    label = { Text(if (percentage) "Percentage (%)" else "Limit (${currencyStyle.mark})") },
                     isError = value.isNotEmpty() && amount == null,
                     supportingText = { Text(if (percentage) "0.01–100%. The limit follows actual income."
                         else "Enter a positive amount with up to two decimal places.") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
                 OutlinedTextField(income, { income = it; dirty = true },
                     Modifier.fillMaxWidth().testTag("budget-income"), enabled = !busy,
-                    label = { Text("Planned income (BDT, optional)") }, isError = badIncome,
+                    label = { Text("Planned income (${currencyStyle.mark}, optional)") }, isError = badIncome,
                     supportingText = { Text(if (badIncome) "Enter zero or a positive amount." else "Used to estimate planned savings.") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
                 OutlinedTextField(day, { day = it; dirty = true },
@@ -368,7 +372,7 @@ private fun BudgetEditor(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
                 if (draft != null && planned != null) {
                     val savings = planned.poisha.toBigInteger() - draft.limit(planned.poisha.toBigInteger())
-                    AmountLine("Planned savings", Bdt.formatPoisha(savings), LocalContentColor.current)
+                    AmountLine("Planned savings", displayPoisha(savings), LocalContentColor.current)
                 }
                 HorizontalDivider()
                 LimitEditor(choices, limits, percentage, capacity, busy) {

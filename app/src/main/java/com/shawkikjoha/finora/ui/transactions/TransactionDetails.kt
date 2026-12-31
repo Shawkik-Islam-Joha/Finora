@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -57,7 +59,7 @@ internal fun TransactionDetails(data: FinanceOverview, state: FinanceState, mode
                 Text(stringResource(R.string.tx_details), style = MaterialTheme.typography.headlineSmall)
                 Surface(color = colors.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        AmountLine(kind, entry.amount.format(), ink, emphasized = true)
+                        AmountLine(kind, entry.amount.displayAmount(), ink, emphasized = true)
                         HorizontalDivider()
                         Detail(if (target == null) R.string.tx_account else R.string.tx_from,
                             markedName(source.account.name, source.account.archived))
@@ -98,7 +100,7 @@ internal fun TransactionDetails(data: FinanceOverview, state: FinanceState, mode
                 title = { Text(stringResource(R.string.tx_confirm_delete)) },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AmountLine(kind, entry.amount.format(), LocalContentColor.current, emphasized = true)
+                        AmountLine(kind, entry.amount.displayAmount(), LocalContentColor.current, emphasized = true)
                         Text(stamp(entry.occurredAtMillis))
                         category?.let { Text(it.name) }
                         posted.description?.let { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) }
@@ -144,6 +146,6 @@ private fun Impact(row: AccountBalance, amount: Bdt, increase: Boolean) {
     } catch (_: ArithmeticException) {
         null
     }
-    Detail(row.account.name, after?.let { stringResource(R.string.tx_route, row.balance.format(), it.format()) }
+    Detail(row.account.name, after?.let { stringResource(R.string.tx_route, row.balance.displayAmount(), it.displayAmount()) }
         ?: stringResource(R.string.balance_overflow))
 }

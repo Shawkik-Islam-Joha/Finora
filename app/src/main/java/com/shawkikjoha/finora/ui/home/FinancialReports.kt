@@ -1,5 +1,9 @@
 package com.shawkikjoha.finora.ui.home
 
+import com.shawkikjoha.finora.ui.components.ChoiceRows
+
+import com.shawkikjoha.finora.ui.components.ChoiceLabel
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -88,17 +92,17 @@ internal fun FinancialReports(today: LocalDate, zone: ZoneId, close: () -> Unit)
                 LazyColumn(Modifier.fillMaxSize().testTag(if (report == null) "report-loading" else "report-list"),
                     contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     item {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChoiceRows {
                             StatementRange.entries.forEach { option ->
                                 FilterChip(range == option, {
                                     anchor = period.endExclusive.minusDays(1).takeUnless { it == today }?.toEpochDay()
                                     from = period.start.toEpochDay()
                                     range = option
-                                }, { Text(when (option) {
+                                }, { ChoiceLabel(when (option) {
                                     StatementRange.MONTH -> "Monthly"
                                     StatementRange.YEAR -> "Annual"
                                     StatementRange.CUSTOM -> "Custom"
-                                }) }, Modifier.weight(1f).testTag("report-" + option.name))
+                                }) }, Modifier.testTag("report-" + option.name))
                             }
                         }
                         val end = period.endExclusive.minusDays(1)

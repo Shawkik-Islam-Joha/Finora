@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.home
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
@@ -226,7 +228,7 @@ private fun AccountPreview(row: AccountBalance, masked: Boolean, open: () -> Uni
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AccountAvatar(iconFor(account.iconKey, account.type), account.colorArgb)
             Column(Modifier.weight(1f)) {
-                AmountLine(account.name, if (masked) stringResource(R.string.home_hidden) else row.balance.format(),
+                AmountLine(account.name, if (masked) stringResource(R.string.home_hidden) else row.balance.displayAmount(),
                     if (masked) LocalContentColor.current else balanceColor(row.balance, surface), emphasized = true)
             }
             Icon(painterResource(R.drawable.ic_category_next), null)

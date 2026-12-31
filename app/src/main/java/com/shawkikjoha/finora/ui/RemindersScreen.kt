@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui
 
+import com.shawkikjoha.finora.ui.theme.displayCurrency
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -93,7 +95,7 @@ internal fun RemindersScreen(app: FinoraApplication, store: DataStore<Preference
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(rule.title, style = MaterialTheme.typography.titleMedium)
                                 Text(if (rule.link == null) "Payment · ${rule.cadence.label} · ${rule.time}"
-                                    else "${rule.link.kind.label} · ${source?.name ?: "Source unavailable"} · ${rule.time}")
+                                    else "${rule.link.kind.label} · ${source?.name?.displayCurrency() ?: "Source unavailable"} · ${rule.time}")
                                 Text(when {
                                     rule.paused -> "Paused"
                                     next != null -> "Next · ${next.label()}"
@@ -165,8 +167,8 @@ private fun ReminderEditor(old: Reminder?, sources: List<ReminderSource>, now: Z
                 OutlinedButton({ pickDay = true }, Modifier.fillMaxWidth()) { Text("Start · ${day.displayDate()}") }
                 Choice("Repeat", cadence.label, Cadence.entries, { it.label }) { cadence = it }
             } else if (choices.isEmpty()) Text("No active records with a matching date.")
-            else Choice("Record", selected?.name ?: "Choose a record", choices,
-                { "${it.name} · ${it.dates.first().displayDate()}" }) { sourceId = it.link.id }
+            else Choice("Record", selected?.name?.displayCurrency() ?: "Choose a record", choices,
+                { "${it.name.displayCurrency()} · ${it.dates.first().displayDate()}" }) { sourceId = it.link.id }
             OutlinedButton({ pickTime = true }, Modifier.fillMaxWidth()) { Text("Local time · $time") }
             Text("Follows your device time zone (${now.zone}). Missed dates are skipped.")
             if (draft != null) Text(if (next == null) "No future date. Choose a later time or another record."

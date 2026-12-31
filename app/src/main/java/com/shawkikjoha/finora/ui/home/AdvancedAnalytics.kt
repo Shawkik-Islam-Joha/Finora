@@ -1,6 +1,17 @@
 package com.shawkikjoha.finora.ui.home
 
+import com.shawkikjoha.finora.ui.theme.displayPoisha
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.painterResource
+import com.shawkikjoha.finora.R
+import com.shawkikjoha.finora.ui.components.ChoiceRows
+import com.shawkikjoha.finora.ui.components.ChoiceChip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -30,7 +41,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 
 private enum class SectionChoice(val title: String) { SPENDING("Spending"), INCOME("Income"), WEALTH("Wealth") }
-internal fun BigInteger?.money() = this?.let { Bdt.formatPoisha(it) } ?: "Incomplete"
+internal fun BigInteger?.money() = this?.let { displayPoisha(it) } ?: "Incomplete"
 private fun BigInteger.growth(old: BigInteger) = (this - old).rateOf(old)?.let {
     if (this > old) "+$it" else it
 } ?: "No positive baseline"
@@ -125,11 +136,10 @@ internal fun AdvancedAnalytics(close: () -> Unit) {
             } else LazyColumn(Modifier.testTag(if (buckets.isNotEmpty()) "analytics-groups" else "analytics-list"), state = list,
                 verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
                 item {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ChoiceRows {
                         AnalysisRange.entries.forEach { option ->
-                            FilterChip(range == option, { range = option },
-                                { Text(option.name.lowercase().replaceFirstChar { it.uppercase() }) },
-                                Modifier.weight(1f).testTag("analytics-" + option.name))
+                            ChoiceChip(option.name.lowercase().replaceFirstChar { it.uppercase() }, range == option,
+                                Modifier.testTag("analytics-" + option.name)) { range = option }
                         }
                     }
                     if (range == AnalysisRange.CUSTOM) {
@@ -145,10 +155,11 @@ internal fun AdvancedAnalytics(close: () -> Unit) {
                     }
                     Text(comparison.selected.label(), style = MaterialTheme.typography.titleSmall)
                     Text("vs " + comparison.previous.label(), style = MaterialTheme.typography.bodySmall)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceRows {
                         SectionChoice.entries.forEach { option ->
-                            FilterChip(section == option, { section = option }, { Text(option.title) },
-                                Modifier.weight(1f).testTag("analytics-" + option.name))
+                            ChoiceChip(option.title, section == option, Modifier.testTag("analytics-" + option.name)) {
+                                section = option
+                            }
                         }
                     }
                 }
@@ -190,20 +201,35 @@ internal fun AdvancedAnalytics(close: () -> Unit) {
                         return@LazyColumn
                     }
                     item {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Breakdown.entries.forEach { option ->
-                                val label = when (option) {
-                                    Breakdown.CATEGORY -> if (income) "Category" else "Category"
-                                    Breakdown.NOTE -> if (income) "Source by note" else "Note"
-                                    Breakdown.WEEKEND -> "Weekday vs weekend"
-                                    Breakdown.FREQUENCY -> "Most frequent"
-                                    Breakdown.TOP_DAYS -> "Top days"
-                                    Breakdown.LARGEST -> "Largest entries"
-                                    else -> option.name.lowercase().replaceFirstChar { it.uppercase() }
-                                }
-                                FilterChip(breakdown == option, { breakdown = option }, { Text(label) }, Modifier.weight(1f))
-                            }
+                        var choosing by rememberSaveable { mutableStateOf(false) }
+                        fun label(option: Breakdown) = when (option) {
+                            Breakdown.NOTE -> if (income) "Source by note" else "Note"
+                            Breakdown.WEEKEND -> "Weekday vs weekend"
+                            Breakdown.FREQUENCY -> "Most frequent"
+                            Breakdown.TOP_DAYS -> "Top days"
+                            Breakdown.LARGEST -> "Largest entries"
+                            else -> option.name.lowercase().replaceFirstChar { it.uppercase() }
                         }
+                        OutlinedButton({ choosing = true }, Modifier.fillMaxWidth().testTag("analytics-breakdown")) {
+                            Text("Breakdown · " + label(breakdown), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Icon(painterResource(R.drawable.ic_activity_expand), null)
+                        }
+                        if (choosing) AlertDialog(onDismissRequest = { choosing = false },
+                            title = { Text("Breakdown") },
+                            text = {
+                                Column(Modifier.verticalScroll(rememberScrollState())) {
+                                    Breakdown.entries.forEach { option ->
+                                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                            .selectable(option == breakdown, role = Role.RadioButton) {
+                                                breakdown = option
+                                                choosing = false
+                                            }, verticalAlignment = Alignment.CenterVertically) {
+                                            RadioButton(option == breakdown, null)
+                                            Text(label(option), Modifier.padding(start = 12.dp))
+                                        }
+                                    }
+                                }
+                            }, confirmButton = { TextButton({ choosing = false }) { Text("Cancel") } })
                         Text(when (breakdown) {
                             Breakdown.NOTE -> "Grouped by exact transaction note. Select a row for details."
                             Breakdown.WEEK -> "Week starting · only dates in the selected range count"
@@ -303,14 +329,14 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.wealthResults(
     }
     if (section == null || section == ReportSection.DEBT) item {
         AnalysisPanel("Debt and lending") {
-            Metric("Opening debt", a.liabilities.format())
-            Metric("Closing debt", b.liabilities.format())
+            Metric("Opening debt", a.liabilities.displayAmount())
+            Metric("Closing debt", b.liabilities.displayAmount())
             Metric("Debt change", (b.liabilities.poisha.toBigInteger() - a.liabilities.poisha.toBigInteger()).money())
             Metric("Principal repaid", current.repaid.money())
             Metric("Previously repaid", old.repaid.money())
             Metric("Principal collected", current.recovered.money())
             Metric("Previously collected", old.recovered.money())
-            Metric("Still receivable", b.receivables.format())
+            Metric("Still receivable", b.receivables.displayAmount())
             Text("Principal payments exclude interest, fees and write-offs.", style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -321,7 +347,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.wealthResults(
         AnalysisPanel(goal.name) {
             Metric("Opening", goal.before.money())
             Metric("Closing", goal.after.money())
-            Metric("Current target", goal.target.format())
+            Metric("Current target", goal.target.displayAmount())
             Metric("Progress", goal.before.rateOf(goal.target.poisha.toBigInteger()) + " → " +
                 goal.after.rateOf(goal.target.poisha.toBigInteger()))
         }

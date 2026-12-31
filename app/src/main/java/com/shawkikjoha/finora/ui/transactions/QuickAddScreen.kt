@@ -1,5 +1,12 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.ui.components.ChoiceRows
+
+import com.shawkikjoha.finora.ui.components.ChoiceLabel
+
+import com.shawkikjoha.finora.ui.theme.displayAmount
+import com.shawkikjoha.finora.ui.theme.currencyStyle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -72,7 +79,7 @@ internal fun QuickAddScreen(repository: TransactionRepository, store: DataStore<
                         Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(template.name, style = MaterialTheme.typography.titleMedium)
-                                Text(stringResource(draft.kind.label()) + " · " + (draft.parsedAmount()?.format() ?: "Invalid amount"),
+                                Text(stringResource(draft.kind.label()) + " · " + (draft.parsedAmount()?.displayAmount() ?: "Invalid amount"),
                                     style = MaterialTheme.typography.titleLarge)
                                 Text((accounts[draft.source] ?: "Missing account") +
                                     (draft.destination?.let { " → " + (accounts[it] ?: "Missing account") } ?: ""))
@@ -138,13 +145,13 @@ private fun QuickEditor(original: QuickTemplate, model: QuickAddModel, data: Fin
                 Text("Quick Add", style = MaterialTheme.typography.titleLarge)
                 OutlinedTextField(template.name, { raw = template.copy(name = it.take(60)).encode() },
                     Modifier.fillMaxWidth().testTag("quick-name"), singleLine = true, label = { Text("Template name") })
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceRows {
                     for (kind in listOf(TransactionKind.EXPENSE, TransactionKind.INCOME, TransactionKind.TRANSFER)) {
-                        FilterChip(draft.kind == kind, { change(draft.selectKind(kind)) }, { Text(stringResource(kind.label())) }, Modifier.weight(1f))
+                        FilterChip(draft.kind == kind, { change(draft.selectKind(kind)) }, { ChoiceLabel(stringResource(kind.label())) }, Modifier)
                     }
                 }
                 OutlinedTextField(draft.amount, { change(draft.copy(amount = it)) }, Modifier.fillMaxWidth().testTag("quick-amount"),
-                    label = { Text("Amount (BDT)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    label = { Text("Amount (${currencyStyle.mark})") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = draft.amount.isNotEmpty() && (draft.parsedAmount() ?: Bdt.ZERO) <= Bdt.ZERO, singleLine = true)
                 Selection(R.string.nav_accounts, accounts[draft.source], "quick-source", !model.busy) { picker = 1 }
                 if (transfer) {

@@ -1,5 +1,10 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.components.ChoiceLabel
+
+import com.shawkikjoha.finora.ui.theme.displayPoisha
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,7 +33,7 @@ private fun Choices(values: List<Pair<String, String>>, selected: String?, selec
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         values.forEach { (id, name) ->
-            FilterChip(selected == id, { select(id) }, { Text(name) }, Modifier.weight(1f))
+            FilterChip(selected == id, { select(id) }, { ChoiceLabel(name) }, Modifier.weight(1f))
         }
     }
 }
@@ -118,11 +123,11 @@ internal fun GoalForm(
                         "cash" to stringResource(R.string.goal_fund)), if (transfer) "cash" else "local") {
                         transfer = it == "cash"
                     }
-                    if (available != null) Text(stringResource(if (deduct) R.string.goal_held else R.string.goal_free, available.format()))
+                    if (available != null) Text(stringResource(if (deduct) R.string.goal_held else R.string.goal_free, available.displayAmount()))
                     GoalField(if (creating) R.string.goal_initial else R.string.goal_amount, amount, 64, true) { amount = it }
                     if (needsAccount || adding && transfer) {
                         Text(stringResource(if (adding) R.string.tx_from else R.string.goal_to))
-                        Choices(candidates.map { it.account.id to (it.account.name + " · " + it.balance.format()) }, other) { other = it }
+                        Choices(candidates.map { it.account.id to (it.account.name + " · " + it.balance.displayAmount()) }, other) { other = it }
                         if (candidates.isEmpty()) Text(stringResource(R.string.sv_need_account))
                     }
                     if (action == GoalAction.MOVE) {
@@ -135,11 +140,11 @@ internal fun GoalForm(
                         if (valid) {
                             val after = (record?.saved ?: Bdt.ZERO).poisha.toBigInteger() +
                                 (if (deduct) -money.poisha else money.poisha).toBigInteger()
-                            Text(stringResource(R.string.goal_after, Bdt.formatPoisha(after)))
+                            Text(stringResource(R.string.goal_after, displayPoisha(after)))
                             if (needsAccount && counter != null) {
                                 val delta = (if (adding) money.poisha else -money.poisha).toBigInteger()
-                                Text(active.account.name + " → " + Bdt.formatPoisha(active.balance.poisha.toBigInteger() + delta))
-                                Text(counter.account.name + " → " + Bdt.formatPoisha(counter.balance.poisha.toBigInteger() - delta))
+                                Text(active.account.name + " → " + displayPoisha(active.balance.poisha.toBigInteger() + delta))
+                                Text(counter.account.name + " → " + displayPoisha(counter.balance.poisha.toBigInteger() - delta))
                             }
                         } else if (!transfer && available != null && money > available) Text(stringResource(R.string.goal_too_much))
                     }
@@ -150,7 +155,7 @@ internal fun GoalForm(
                     Choices(AccountStyle.entries.map { it.key to stringResource(it.label) }, icon) { icon = it }
                     ColorPicker(color) { color = it }
                 } else if (!adding && !deduct) {
-                    Text(goal!!.name + " · " + record!!.saved.format())
+                    Text(goal!!.name + " · " + record!!.saved.displayAmount())
                     Text(stringResource(R.string.goal_status_help))
                 }
                 if (error) Text(stringResource(R.string.sv_save_error), color = MaterialTheme.colorScheme.error)

@@ -26,7 +26,7 @@ import com.shawkikjoha.finora.ui.accounts.*
 import kotlinx.coroutines.CancellationException
 
 @Composable
-internal fun NotificationControl(alarms: ReminderAlarms) {
+internal fun NotificationControl(alarms: ReminderAlarms, asSetting: Boolean = false) {
     val context = LocalContext.current
     val enabled by alarms.enabled.collectAsStateWithLifecycle()
     val failed by alarms.failed.collectAsStateWithLifecycle()
@@ -52,7 +52,9 @@ internal fun NotificationControl(alarms: ReminderAlarms) {
         enabled -> "On"
         else -> "Off"
     }
-    OutlinedButton({ show = true }, Modifier.fillMaxWidth().testTag("notification-control")) {
+    if (asSetting) SettingsRow(com.shawkikjoha.finora.R.drawable.ic_account_calendar, "Notifications",
+        "Reminder alerts · $status", "notification-control") { show = true }
+    else OutlinedButton({ show = true }, Modifier.fillMaxWidth().testTag("notification-control")) {
         Text("Notifications · $status")
     }
     if (show) AlertDialog(onDismissRequest = { show = false }, title = { Text("Reminder notifications") },

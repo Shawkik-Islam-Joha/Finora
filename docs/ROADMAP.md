@@ -14,6 +14,12 @@
 
 [Milestone 6](MILESTONE-6.md) delivers the [v0.9.0 source release](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0). See [upgrade, recovery and test results](M6-QA.md) before updating. Samsung M14 and live TalkBack checks remain open. M7 covers final validation for v1.0.0, including launcher rendering.
 
+## Before M7
+
+- Fit centered filter labels to the available width and move Advanced analytics breakdowns into a single selector.
+- Add the Finora mark and About to More. Move App lock, ZIP backup and restore, and CSV tools into searchable Settings.
+- Preview palettes in Appearance, offer pure black dark mode and let Base currency show the taka sign or BDT code without changing ledger values.
+
 ## Scope exclusions
 
 No PDF generation, printing or PDF export of transactions, statements or Insights. In-app reports, CSV portability and user-controlled backups remain in scope.

@@ -1,5 +1,8 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+import com.shawkikjoha.finora.ui.theme.currencyStyle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -116,16 +119,16 @@ private fun AssetHeader(row: Investment, details: Boolean = false) {
         if (row.position.units.signum() == 0) Text("Closed")
         else if (row.value == null) Text("No valuation yet", color = MaterialTheme.colorScheme.error)
         else {
-            Text("Your value  ${row.value.format()}", style = MaterialTheme.typography.titleMedium)
+            Text("Your value  ${row.value.displayAmount()}", style = MaterialTheme.typography.titleMedium)
             row.quote?.entry?.let { Text("${it.action.label} · ${it.day}", style = MaterialTheme.typography.bodySmall) }
         }
         if (details) {
             HorizontalDivider()
-            Text("Remaining cost  ${row.position.basis.format()}")
-            row.average?.let { Text("Average cost  ৳${it.plain()} / ${info.unit}") }
-            Text("Realized gain or loss  ${row.realized.format()}")
-            Text("Unrealized change  ${row.unrealized?.format() ?: "Unavailable"}")
-            Text("Dividends received  ${row.dividends.format()}")
+            Text("Remaining cost  ${row.position.basis.displayAmount()}")
+            row.average?.let { Text("Average cost  ${currencyStyle.prefix}${it.plain()} / ${info.unit}") }
+            Text("Realized gain or loss  ${row.realized.displayAmount()}")
+            Text("Unrealized change  ${row.unrealized?.displayAmount() ?: "Unavailable"}")
+            Text("Dividends received  ${row.dividends.displayAmount()}")
         }
     }
 }
@@ -152,16 +155,16 @@ private fun InvestmentHistory(row: Investment, entry: InvestmentEntry, account: 
     Column(Modifier.fillMaxWidth().testTag("asset-entry-" + entry.id), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("${entry.day} · ${entry.action.label}", style = MaterialTheme.typography.titleSmall)
         if (entry.action.valuation) {
-            Text(entry.amount.format() + when {
+            Text(entry.amount.displayAmount() + when {
                 entry.action == UNIT -> " / ${row.info.unit}"
                 entry.action.depreciates -> " · ${entry.rate.plain()}% annually"
                 else -> " total"
             })
         } else if (entry.action != DIVIDEND) {
-            Text("${entry.quantity.plain()} ${row.info.unit} · ${entry.amount.format()} · fees ${entry.fees.format()}")
+            Text("${entry.quantity.plain()} ${row.info.unit} · ${entry.amount.displayAmount()} · fees ${entry.fees.displayAmount()}")
         }
-        if (account != null) Text("$account · ${entry.cash.format()}")
-        row.disposals[entry.id]?.let { Text("Cost removed ${it.costBasis.format()} · realized ${it.realizedGain.format()}") }
+        if (account != null) Text("$account · ${entry.cash.displayAmount()}")
+        row.disposals[entry.id]?.let { Text("Cost removed ${it.costBasis.displayAmount()} · realized ${it.realizedGain.displayAmount()}") }
         if (entry.notes.isNotBlank()) Text(entry.notes)
         HorizontalDivider()
     }

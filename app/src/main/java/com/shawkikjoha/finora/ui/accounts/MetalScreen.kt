@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -64,11 +66,11 @@ internal fun MetalScreen(repo: RoomMetalRepository, transactions: TransactionRep
                                 items(current.steps.asReversed(), key = { it.id }) { step ->
                                     val account = data.accounts.rows.find { it.account.id == step.account }?.account
                                     Text("${step.day} · ${step.action.name.lowercase()} · ${step.grams.plain()} g")
-                                    if (account != null) Text("${account.name} · ${step.cash.format()}")
-                                    current.gains[step.id]?.let { Text("Realized change  ${it.format()} · fees ${step.fees.format()}") }
+                                    if (account != null) Text("${account.name} · ${step.cash.displayAmount()}")
+                                    current.gains[step.id]?.let { Text("Realized change  ${it.displayAmount()} · fees ${step.fees.displayAmount()}") }
                                 }
                                 if (current.rates.isNotEmpty()) item { Text("Price history", style = MaterialTheme.typography.titleMedium) }
-                                items(current.rates) { Text("${it.date()} · ${it.price.format()} / ${it.unit.label} · ${it.deduction.plain()}% off") }
+                                items(current.rates) { Text("${it.date()} · ${it.price.displayAmount()} / ${it.unit.label} · ${it.deduction.plain()}% off") }
                             }
                         }
                     }
@@ -111,7 +113,7 @@ private fun MetalHeader(row: MetalRecord) {
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(row.lot.name, style = MaterialTheme.typography.titleMedium)
         Text("${row.lot.form} · ${row.lot.metal} · ${row.lot.karats.plain()}K")
-        Text("${grams.plain()} g remaining · basis ${row.position.basis.format()}")
+        Text("${grams.plain()} g remaining · basis ${row.position.basis.displayAmount()}")
         if (grams.signum() == 0) Text("Closed")
         else if (rate == null) Text("No matching price", color = MaterialTheme.colorScheme.error)
         else {
@@ -121,10 +123,10 @@ private fun MetalHeader(row: MetalRecord) {
             val gross = runCatching { rate.value(grams) }.getOrNull()
             if (gross == null) Text("Value exceeds supported amount")
             else {
-                Text("Market value  ${gross.format()}", style = MaterialTheme.typography.titleMedium)
+                Text("Market value  ${gross.displayAmount()}", style = MaterialTheme.typography.titleMedium)
                 val resale = rate.value(grams, true)
-                if (rate.deduction.signum() > 0) Text("Resale  ${resale.format()} after ${rate.deduction.plain()}%")
-                Text("Unrealized change  ${(resale - row.position.basis).format()}")
+                if (rate.deduction.signum() > 0) Text("Resale  ${resale.displayAmount()} after ${rate.deduction.plain()}%")
+                Text("Unrealized change  ${(resale - row.position.basis).displayAmount()}")
             }
         }
     }
@@ -135,7 +137,7 @@ private fun MetalHeader(row: MetalRecord) {
 private fun MetalActions(row: MetalRecord, open: (String) -> Unit) {
     val lot = row.lot
     Text("Original gross ${lot.gross.plain()} · stones ${lot.stones.plain()} ${lot.unit.label} · net ${lot.net.plain()} g")
-    Text("Cost ${lot.cost.format()} · making ${lot.making.format()} · other ${lot.extra.format()}")
+    Text("Cost ${lot.cost.displayAmount()} · making ${lot.making.displayAmount()} · other ${lot.extra.displayAmount()}")
     if (lot.notes.isNotBlank()) Text(lot.notes)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (row.position.units.signum() > 0) {

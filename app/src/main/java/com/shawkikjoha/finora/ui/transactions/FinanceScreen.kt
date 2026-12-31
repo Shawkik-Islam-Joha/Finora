@@ -1,5 +1,8 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.ui.theme.displayPoisha
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.lifecycle.createSavedStateHandle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
@@ -138,7 +141,7 @@ internal fun HistoryRow(
     val stamp = Instant.ofEpochMilli(entry.occurredAtMillis).atZone(ZoneId.systemDefault())
     val date = stamp.format(if (grouped) DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
         else DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
-    val money = entry.amount.format()
+    val money = entry.amount.displayAmount()
     val amount = if (masked) stringResource(R.string.home_hidden) else when (entry.kind) {
         TransactionKind.INCOME, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN -> "+$money"
         TransactionKind.EXPENSE, TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT -> "−$money"
@@ -178,7 +181,7 @@ internal fun HistoryRow(
                 }
                 if (history != null && showBalance) {
                     Text(stringResource(R.string.account_balance_after,
-                        Bdt.formatPoisha(history.balances.getValue(entry.id))),
+                        displayPoisha(history.balances.getValue(entry.id))),
                         style = MaterialTheme.typography.labelMedium, modifier = Modifier.testTag("after-" + entry.id))
                 }
                 val details = listOfNotNull(date, if (category != null) kind else null,

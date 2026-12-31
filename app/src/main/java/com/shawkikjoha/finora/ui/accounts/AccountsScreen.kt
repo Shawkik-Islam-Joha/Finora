@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -138,7 +140,7 @@ internal fun AccountsRoute(
                 when {
                     state.checking -> CircularProgressIndicator()
                     issue != null -> Text(stringResource(issue.message()))
-                    else -> Text(stringResource(R.string.account_delete_message, account.name, account.opening.format()))
+                    else -> Text(stringResource(R.string.account_delete_message, account.name, account.opening.displayAmount()))
                 }
             },
             confirmButton = {
@@ -244,7 +246,7 @@ private fun AccountCard(row: AccountBalance, open: () -> Unit, changeStatus: () 
             AccountAvatar(iconFor(account.iconKey, account.type), account.colorArgb)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                AmountLine(account.name, row.balance.format(), balanceColor(row.balance, surface, role),
+                AmountLine(account.name, row.balance.displayAmount(), balanceColor(row.balance, surface, role),
                     Modifier.testTag("balance-" + account.id), emphasized = true)
                 Text(stringResource(account.type.style().label), style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant)

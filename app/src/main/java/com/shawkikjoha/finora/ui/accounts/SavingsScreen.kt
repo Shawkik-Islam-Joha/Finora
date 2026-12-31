@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayPoisha
+
 import com.shawkikjoha.finora.backup.editPortable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -104,7 +106,7 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
                                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(stringResource(R.string.sv_total_savings))
-                                        Text(Bdt.formatPoisha(report.total), Modifier.testTag("savings-total"),
+                                        Text(displayPoisha(report.total), Modifier.testTag("savings-total"),
                                             style = MaterialTheme.typography.headlineMedium)
                                         Figure(stringResource(R.string.sv_regular_savings), report.regular)
                                         Figure(stringResource(R.string.sv_locked_deposits), report.locked)
@@ -188,7 +190,7 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
 
 @Composable
 private fun Figure(label: String, amount: BigInteger, bold: Boolean = false) {
-    AmountLine(label, Bdt.formatPoisha(amount), LocalContentColor.current, emphasized = bold)
+    AmountLine(label, displayPoisha(amount), LocalContentColor.current, emphasized = bold)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.categories
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.*
@@ -40,7 +42,7 @@ internal fun CategoryHistory(id: String, repository: TransactionRepository, clos
                     }
                     Text(stringResource(R.string.category_count, rows.size))
                     val label = if (category?.kind == CategoryKind.INCOME) R.string.income else R.string.expenses
-                    Text(stringResource(label) + " · " + total.format(), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(label) + " · " + total.displayAmount(), style = MaterialTheme.typography.titleMedium)
                     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(rows, key = { it.entry.id }) { row ->
                             HistoryRow(row, accounts, category) { model.open(row) }

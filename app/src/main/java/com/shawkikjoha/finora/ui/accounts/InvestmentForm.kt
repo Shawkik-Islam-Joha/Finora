@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -146,13 +148,13 @@ internal fun InvestmentForm(
                     if (old.entries.size == 1) Text("This removes the asset.")
                 }
                 if (preview != null) {
-                    Text("After saving · ${preview.position.units.plain()} $unit · cost ${preview.position.basis.format()}")
-                    preview.value?.let { Text("Your value  ${it.format()}") }
-                    preview.disposals[id]?.let { Text("Realized gain or loss  ${it.realizedGain.format()}") }
+                    Text("After saving · ${preview.position.units.plain()} $unit · cost ${preview.position.basis.displayAmount()}")
+                    preview.value?.let { Text("Your value  ${it.displayAmount()}") }
+                    preview.disposals[id]?.let { Text("Realized gain or loss  ${it.realizedGain.displayAmount()}") }
                 }
                 if (delta == Bdt.ZERO) Text("No cash movement")
                 else if (source != null && balance != null) {
-                    Text("${source.account.name} · ${source.balance.format()} → ${balance.format()}")
+                    Text("${source.account.name} · ${source.balance.displayAmount()} → ${balance.displayAmount()}")
                     if (balance < Bdt.ZERO) Text("Negative balance", color = MaterialTheme.colorScheme.error)
                 }
                 (problem ?: error)?.let { Text(it, color = MaterialTheme.colorScheme.error) }

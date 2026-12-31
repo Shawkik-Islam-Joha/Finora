@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -128,13 +130,13 @@ internal fun MetalForm(
                     if (pricing) {
                         Text("Applies to all ${old!!.lot.karats.plain()}K ${old.lot.metal} holdings.")
                         WealthField("Resale deduction (%)", deduction) { deduction = it }
-                        if (rate != null) Text("Resale estimate  ${rate.value(old.position.units, true).format()}")
+                        if (rate != null) Text("Resale estimate  ${rate.value(old.position.units, true).displayAmount()}")
                     }
                     if (cash) WealthOptions("Account", accounts.map { it.account.id to it.account.name }, account) { account = it }
                 }
                 if (new || mode == "Edit") WealthField("Notes", notes, false) { notes = it }
-                if (lot != null) Text("Net ${lot.net.plain()} g · basis ${lot.basis.format()}")
-                if (sale != null) Text("Remaining ${sale.remaining.units.plain()} g · basis ${sale.remaining.basis.format()}\nRealized change ${sale.realizedGain.format()}")
+                if (lot != null) Text("Net ${lot.net.plain()} g · basis ${lot.basis.displayAmount()}")
+                if (sale != null) Text("Remaining ${sale.remaining.units.plain()} g · basis ${sale.remaining.basis.displayAmount()}\nRealized change ${sale.realizedGain.displayAmount()}")
                 if (reverse) {
                     val step = old!!.steps.last()
                     Text("Reverse ${step.action.name.lowercase()} on ${step.day} · ${step.grams.plain()} g?")
@@ -144,7 +146,7 @@ internal fun MetalForm(
                 if (mode == "Remove price") Text("Remove the ${old!!.rate?.date()} price for all ${old.lot.karats.plain()}K ${old.lot.metal} holdings? The previous price will apply if available.")
                 if (delta == Bdt.ZERO) Text("No cash movement")
                 else if (source != null && after != null) {
-                    Text("${source.account.name} · ${source.balance.format()} → ${after.format()}")
+                    Text("${source.account.name} · ${source.balance.displayAmount()} → ${after.displayAmount()}")
                     if (after < Bdt.ZERO) Text("Negative balance", color = MaterialTheme.colorScheme.error)
                 }
                 (problem ?: error)?.let { Text(it, color = MaterialTheme.colorScheme.error) }

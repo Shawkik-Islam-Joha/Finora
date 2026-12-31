@@ -23,13 +23,20 @@ internal enum class Palette(val label: String, val rgb: Int) {
     CUSTOM("Custom RGB", 0x00796B)
 }
 
+internal enum class CurrencyStyle(val mark: String, val prefix: String) {
+    SIGN("৳", "৳"), CODE("BDT", "BDT ")
+}
+
 internal data class Appearance(
     val mode: DisplayMode = DisplayMode.SYSTEM,
     val palette: Palette = Palette.DYNAMIC,
     val rgb: Int = Palette.CUSTOM.rgb,
+    val black: Boolean = false,
+    val currency: CurrencyStyle = CurrencyStyle.SIGN,
 ) {
     init { require(rgb in 0..0xFFFFFF) }
-    fun encode() = "${mode.name}:${palette.name}:$rgb"
+    fun encode() = "${mode.name}:${palette.name}:$rgb" +
+        if (black || currency != CurrencyStyle.SIGN) ":$black:${currency.name}" else ""
     fun dark(system: Boolean) = if (mode == DisplayMode.SYSTEM) system else mode == DisplayMode.DARK
     suspend fun save(store: DataStore<Preferences>) {
         store.editPortable { it[key] = encode() }
@@ -38,8 +45,10 @@ internal data class Appearance(
         val key = stringPreferencesKey("appearance-v1")
         fun decode(raw: String): Appearance {
             val fields = raw.split(':')
-            require(fields.size == 3)
-            return Appearance(DisplayMode.valueOf(fields[0]), Palette.valueOf(fields[1]), fields[2].toInt())
+            require(fields.size == 3 || fields.size == 5)
+            return Appearance(DisplayMode.valueOf(fields[0]), Palette.valueOf(fields[1]), fields[2].toInt(),
+                fields.getOrNull(3)?.toBooleanStrict() ?: false,
+                fields.getOrNull(4)?.let(CurrencyStyle::valueOf) ?: CurrencyStyle.SIGN)
                 .also { require(it.encode() == raw) }
         }
     }
@@ -101,5 +110,5 @@ internal fun AppearanceTheme(appearance: Appearance, content: @Composable () -> 
         else -> palette.rgb
     }
     // Keep one composition identity so switching palettes preserves dialogs and navigation.
-    FinoraTheme(darkTheme = dark, dynamicColor = palette == Palette.DYNAMIC, seed = seed, content = content)
+    FinoraTheme(darkTheme = dark, dynamicColor = palette == Palette.DYNAMIC, seed = seed, pureBlack = appearance.black, content = content)
 }

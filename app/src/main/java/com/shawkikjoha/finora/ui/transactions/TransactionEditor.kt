@@ -1,5 +1,12 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.ui.components.ChoiceRows
+
+import com.shawkikjoha.finora.ui.components.ChoiceLabel
+
+import com.shawkikjoha.finora.ui.theme.displayAmount
+import com.shawkikjoha.finora.ui.theme.currencyStyle
+
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -97,12 +104,12 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceRows {
                         for (kind in listOf(TransactionKind.EXPENSE, TransactionKind.INCOME, TransactionKind.TRANSFER)) {
                             FilterChip(
-                                selected = draft.kind == kind, label = { Text(stringResource(kind.label())) },
+                                selected = draft.kind == kind, label = { ChoiceLabel(stringResource(kind.label())) },
                                 onClick = { model.change { it.selectKind(kind) } }, enabled = !busy,
-                                modifier = Modifier.weight(1f).testTag("kind-" + kind.name),
+                                modifier = Modifier.testTag("kind-" + kind.name),
                             )
                         }
                     }
@@ -110,7 +117,7 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                         value = draft.amount, onValueChange = { value -> model.change { it.copy(amount = value) } },
                         modifier = Modifier.fillMaxWidth().testTag("tx-amount"),
                         label = { Text(stringResource(R.string.tx_amount)) },
-                        prefix = { Text("৳ ") }, placeholder = { Text("0.00") },
+                        prefix = { Text(currencyStyle.prefix) }, placeholder = { Text("0.00") },
                         singleLine = true, enabled = !busy, isError = error == R.string.tx_amount_error ||
                             (draft.amount.isNotEmpty() && (draft.parsedAmount() ?: Bdt.ZERO) <= Bdt.ZERO),
                         textStyle = MaterialTheme.typography.headlineSmall,
@@ -119,7 +126,7 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                         supportingText = {
                             val amount = draft.parsedAmount()
                             if (amount != null && amount > Bdt.ZERO) {
-                                Text(amount.format(), Modifier.testTag("formatted-amount"))
+                                Text(amount.displayAmount(), Modifier.testTag("formatted-amount"))
                             } else if (draft.amount.isNotEmpty() && error != R.string.tx_amount_error) Text(stringResource(R.string.tx_amount_error))
                         },
                     )
@@ -198,7 +205,7 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
     }
 }
 
-private fun AccountBalance.display() = account.name + " · " + balance.format()
+private fun AccountBalance.display() = account.name + " · " + balance.displayAmount()
 
 @Composable
 internal fun Selection(label: Int, value: String?, tag: String, enabled: Boolean, choose: () -> Unit) {

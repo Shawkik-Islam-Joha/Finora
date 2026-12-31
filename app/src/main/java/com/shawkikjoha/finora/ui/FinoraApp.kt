@@ -233,6 +233,7 @@ internal fun FeaturePage(
 }
 
 private enum class MoreItem(val title: Int, val icon: Int, val tag: String) {
+    ABOUT(R.string.about, R.drawable.ic_info, "about"),
     SETTINGS(R.string.app_settings, R.drawable.ic_settings, "settings"),
     REMINDERS(R.string.reminders, R.drawable.ic_account_calendar, "reminders"),
     QUICK(R.string.quick_add, R.drawable.ic_category_bolt, "quick-add"),
@@ -244,11 +245,6 @@ private enum class MoreItem(val title: Int, val icon: Int, val tag: String) {
     DEBTS(R.string.debts_title, R.drawable.ic_account_wallet, "debts"),
     INVESTMENTS(R.string.assets_title, R.drawable.ic_insights, "investments"),
     METALS(R.string.metals_title, R.drawable.ic_accounts, "metals"),
-    LOCK(R.string.app_lock, R.drawable.ic_lock, "app-lock"),
-    BACKUP(R.string.backup_title, R.drawable.ic_backup, "backup"),
-    RESTORE(R.string.restore_title, R.drawable.ic_restore, "restore"),
-    EXPORT(R.string.export_csv, R.drawable.ic_csv, "export-csv"),
-    IMPORT(R.string.import_csv, R.drawable.ic_import_csv, "import-csv"),
 }
 
 @Composable
@@ -272,7 +268,7 @@ private fun MoreSection(title: Int, items: List<MoreItem>, open: (MoreItem) -> U
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Icon(painterResource(item.icon), null, Modifier.size(24.dp),
                                     tint = MaterialTheme.colorScheme.primary)
-                                Text(stringResource(item.title), Modifier.weight(1f),
+                                Text(stringResource(item.title), Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     style = MaterialTheme.typography.titleSmall)
                             }
                         }
@@ -293,24 +289,15 @@ private fun MoreScreen(
     var page by rememberSaveable { mutableStateOf<MoreItem?>(null) }
     val app = LocalContext.current.applicationContext as FinoraApplication
     val close = { page = null }
-    OutlinedCard(onClick = { page = MoreItem.SETTINGS }, modifier = Modifier.fillMaxWidth().testTag("settings")) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(painterResource(R.drawable.ic_settings), null, tint = MaterialTheme.colorScheme.primary)
-            Text(stringResource(R.string.app_settings), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Icon(painterResource(R.drawable.ic_category_next), null)
-        }
-    }
+    FinoraMark()
+    MoreSection(R.string.more_app, listOf(MoreItem.SETTINGS, MoreItem.ABOUT)) { page = it }
     MoreSection(R.string.more_heading, listOf(
         MoreItem.CATEGORIES, MoreItem.BUDGETS, MoreItem.QUICK, MoreItem.SAVINGS, MoreItem.DEPOSITS,
         MoreItem.GOALS, MoreItem.DEBTS, MoreItem.REMINDERS,
     )) { if (it == MoreItem.CATEGORIES) onCategories() else page = it }
     MoreSection(R.string.more_assets, listOf(MoreItem.INVESTMENTS, MoreItem.METALS)) { page = it }
-    val lock = LocalLock.current
-    if (lock != null) MoreSection(R.string.privacy, listOf(MoreItem.LOCK)) { page = it }
-    MoreSection(R.string.your_data, listOf(MoreItem.BACKUP, MoreItem.RESTORE, MoreItem.EXPORT, MoreItem.IMPORT)) { page = it }
-
     when (page) {
+        MoreItem.ABOUT -> AboutScreen(close)
         MoreItem.SETTINGS -> SettingsScreen(app, preferences, close)
         MoreItem.REMINDERS -> RemindersScreen(app, preferences, close)
         MoreItem.QUICK -> com.shawkikjoha.finora.ui.transactions.QuickAddScreen(transactions, preferences, close)
@@ -321,11 +308,6 @@ private fun MoreScreen(
         MoreItem.DEBTS -> DebtScreen(app.debts, transactions) { close() }
         MoreItem.INVESTMENTS -> InvestmentScreen(app.investments, transactions) { close() }
         MoreItem.METALS -> MetalScreen(app.metals, transactions) { close() }
-        MoreItem.LOCK -> if (lock != null) LockSettings(lock, close)
-        MoreItem.BACKUP -> BackupScreen(app, close)
-        MoreItem.RESTORE -> RestoreScreen(app, close)
-        MoreItem.EXPORT -> CsvExportScreen(app, close)
-        MoreItem.IMPORT -> CsvImportScreen(app, close)
         MoreItem.CATEGORIES, null -> Unit
     }
 }

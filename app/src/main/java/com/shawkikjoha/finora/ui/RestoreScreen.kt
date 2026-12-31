@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -149,9 +151,9 @@ internal fun RestoreScreen(app: FinoraApplication, close: () -> Unit) {
                             Text("${counts["goals"]} goals · ${counts["budgets"]} budgets")
                             var visible by remember { mutableStateOf(false) }
                             if (visible) {
-                                Text("Total funds  ${ready.summary.total.format()}")
-                                Text("Income  ${ready.summary.income.format()}")
-                                Text("Expenses  ${ready.summary.expenses.format()}")
+                                Text("Total funds  ${ready.summary.total.displayAmount()}")
+                                Text("Income  ${ready.summary.income.displayAmount()}")
+                                Text("Expenses  ${ready.summary.expenses.displayAmount()}")
                             }
                             TextButton({ visible = !visible }) { Text(if (visible) "Hide totals" else "Show totals") }
                         }

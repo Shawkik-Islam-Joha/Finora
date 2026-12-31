@@ -1,5 +1,8 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayPoisha
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -102,11 +105,11 @@ private fun DepositHeader(record: DepositRecord, names: Map<String, String>) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text((if (t.dps) "DPS" else "FDR") + " · " + t.bank, style = MaterialTheme.typography.titleLarge)
         Text(names[t.account].orEmpty() + " · " + if (record.closed) "Closed" else "Matures " + t.maturity)
-        AmountLine("Principal held", record.outstanding.format(), LocalContentColor.current, emphasized = true)
+        AmountLine("Principal held", record.outstanding.displayAmount(), LocalContentColor.current, emphasized = true)
         if (t.dps) {
             com.shawkikjoha.finora.ui.components.WealthProgress(t.bank, record.paid.poisha.toDouble() / t.total.poisha)
-            AmountLine("Paid", record.paid.format(), LocalContentColor.current)
-            if (!record.closed) AmountLine("Remaining", (t.total - record.paid).format(), LocalContentColor.current)
+            AmountLine("Paid", record.paid.displayAmount(), LocalContentColor.current)
+            if (!record.closed) AmountLine("Remaining", (t.total - record.paid).displayAmount(), LocalContentColor.current)
         }
     }
 }
@@ -119,7 +122,7 @@ private fun DepositDetails(record: DepositRecord, names: Map<String, String>, al
     val today = LocalDate.now()
     val estimate by produceState<String?>(null, t) {
         value = withContext(Dispatchers.Default) {
-            try { t.estimatedProceeds().format() } catch (_: ArithmeticException) { "Outside supported range" }
+            try { t.estimatedProceeds().displayAmount() } catch (_: ArithmeticException) { "Outside supported range" }
         }
     }
     LazyColumn(Modifier.testTag("deposit-details"), verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -142,18 +145,18 @@ private fun DepositDetails(record: DepositRecord, names: Map<String, String>, al
                     Text("Contract", style = MaterialTheme.typography.titleMedium)
                     Text(t.start.toString() + " → " + t.maturity)
                     Text("Payment account · " + names[t.payment].orEmpty())
-                    if (t.dps) Text(t.principal.format() + " × " + t.months + " · Due day " + t.dueDay)
-                    else Text("Original principal · " + t.principal.format())
+                    if (t.dps) Text(t.principal.displayAmount() + " × " + t.months + " · Due day " + t.dueDay)
+                    else Text("Original principal · " + t.principal.displayAmount())
                     Text(t.rate + "% per year · " + if (t.compounds == 0) "Simple" else "Compound every " + t.compounds + " months")
                     Text(if (t.frequency == 0) "Payout at maturity" else "Payout every " + t.frequency + " months")
                     Text(if (t.renew) "Renewal preferred" else "Review at maturity")
-                    t.quote?.let { AmountLine("Gross quote", it.format(), LocalContentColor.current) }
-                    AmountLine("Tax and fees", Bdt.formatPoisha(t.tax.poisha.toBigInteger() + t.fees.poisha.toBigInteger()), LocalContentColor.current)
-                    AmountLine("Adjustment", t.adjustment.format(), LocalContentColor.current)
+                    t.quote?.let { AmountLine("Gross quote", it.displayAmount(), LocalContentColor.current) }
+                    AmountLine("Tax and fees", displayPoisha(t.tax.poisha.toBigInteger() + t.fees.poisha.toBigInteger()), LocalContentColor.current)
+                    AmountLine("Adjustment", t.adjustment.displayAmount(), LocalContentColor.current)
                     AmountLine("Estimated net proceeds", estimate ?: "…", LocalContentColor.current, emphasized = true)
                     Text("Original full-term estimate, including all scheduled payments. Actual payouts and early settlement can differ.",
                         style = MaterialTheme.typography.bodySmall)
-                    AmountLine("Interest received", Bdt.formatPoisha(record.interest), LocalContentColor.current)
+                    AmountLine("Interest received", displayPoisha(record.interest), LocalContentColor.current)
                     if (t.notes.isNotBlank()) Text(t.notes)
                     t.previous?.let { TextButton({ navigate(it) }) { Text("Previous contract") } }
                     all.find { it.terms.previous == t.id }?.let { next ->
@@ -166,8 +169,8 @@ private fun DepositDetails(record: DepositRecord, names: Map<String, String>, al
         if (record.history.isEmpty()) item { Text("No payments recorded") }
         items(record.history, key = { "event-" + it.id }) { e ->
             Column {
-                AmountLine(e.operation.label(), e.amount.format(), LocalContentColor.current)
-                Text(e.date.toString() + if (e.fee > Bdt.ZERO) " · Charges " + e.fee.format() else "")
+                AmountLine(e.operation.label(), e.amount.displayAmount(), LocalContentColor.current)
+                Text(e.date.toString() + if (e.fee > Bdt.ZERO) " · Charges " + e.fee.displayAmount() else "")
                 if (e.reversed) Text("Reversed")
                 else if (!record.closed && e.operation !in listOf(DepositOperation.ROLLOVER, DepositOperation.RENEW, DepositOperation.CLOSE)) {
                     TextButton({ open("Reverse-" + e.id) }) { Text("Reverse entry") }
@@ -178,7 +181,7 @@ private fun DepositDetails(record: DepositRecord, names: Map<String, String>, al
             item { Text("Installment calendar", style = MaterialTheme.typography.titleMedium) }
             items(record.schedule, key = { it.id }) { due ->
                 val status = if (record.closed && due.paid < due.amount) "Closed" else due.status(today).name.lowercase().replaceFirstChar { it.uppercase() }
-                AmountLine(due.due.toString() + " · " + status, due.paid.format() + " / " + due.amount.format(), LocalContentColor.current)
+                AmountLine(due.due.toString() + " · " + status, due.paid.displayAmount() + " / " + due.amount.displayAmount(), LocalContentColor.current)
             }
         }
     }

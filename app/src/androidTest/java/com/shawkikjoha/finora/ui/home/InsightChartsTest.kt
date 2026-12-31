@@ -43,7 +43,7 @@ class InsightChartsTest {
         }
         compose.onNodeWithTag("chart-selected-value").assertTextEquals("৳75.00")
         compose.onNodeWithTag("chart-next").assertIsNotEnabled()
-        compose.onNodeWithText("BDT").assertExists()
+        compose.onNodeWithText("৳").assertExists()
     }
 
     @Test fun expandedValuesAndLargeTextSurviveThemeChanges() {
