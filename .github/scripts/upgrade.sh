@@ -19,7 +19,7 @@ probe() {
 seed() {
     adb -e install --no-incremental -t .baseline${baseline}/app/build/outputs/apk/debug/app-debug.apk
     adb -e install --no-incremental -t .baseline${baseline}/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-    probe seed
+    if [[ "$baseline" == 5 ]]; then probe seed SchemaTenProbe; else probe seed; fi
     if [[ "$baseline" == 3 ]]; then probe configure PreferencesProbe; fi
     adb -e shell am force-stop "$package"
 }
@@ -32,27 +32,121 @@ cleanup() {
 # only the binary with the matching debug build to inspect the persisted rows.
 verify_upgrade() {
     adb -e install --no-incremental -t -r app/build/outputs/apk/debug/app-debug.apk
-    probe upgrade
+    if [[ "$baseline" == 5 ]]; then probe upgrade SchemaTenProbe; else probe upgrade; fi
     adb -e shell am force-stop "$package"
-    probe reopen
+    if [[ "$baseline" == 5 ]]; then probe reopen SchemaTenProbe; else probe reopen; fi
     if [[ "$baseline" == 3 ]]; then probe preserved PreferencesProbe; fi
 }
 
+restore_fixture() (
+    if [[ "$api" == 35 ]]; then
+        if [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 0 ]]; then
+            trap 'adb -e shell cmd connectivity airplane-mode disable' EXIT
+            adb -e shell cmd connectivity airplane-mode enable
+        fi
+        [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
+        echo "Restoring in airplane mode"
+    fi
+    local temp
+    temp="$(mktemp)"
+    for scenario in overExisting cleanInstall; do
+        adb -e install --no-incremental -t -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+        if [[ "$scenario" == cleanInstall ]]; then
+            probe abandonPreview RestoreTest
+            adb -e shell am force-stop "$package"
+        fi
+        probe "$scenario" RestoreTest
+        adb -e shell am force-stop "$package"
+        adb -e install --no-incremental -t -r .baseline5/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+        probe reopen SchemaTenProbe
+        if [[ "$scenario" == overExisting ]]; then
+            adb -e exec-out run-as "$package" cat files/synthetic.zip > "$temp"
+            adb -e shell pm clear "$package" | grep -q Success
+            adb -e shell run-as "$package" mkdir -p files
+            adb -e shell -T "run-as $package sh -c 'cat > files/synthetic.zip'" < "$temp"
+        fi
+    done
+    rm -f "$temp"
+)
+
 api="$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')"
-for baseline in 2 3 4; do
+for baseline in 2 3 4 5; do
     echo "Debug upgrade from v0.$baseline.0"
     masked=true
     seed
     verify_upgrade
+    if [[ "$baseline" == 5 ]]; then restore_fixture; fi
     cleanup
     if [[ "$api" == 35 ]]; then
         echo "Optimized upgrade from v0.$baseline.0"
         masked=false
         seed
-        bash .github/scripts/release-smoke.sh '৳48,099.50'
+        expected='৳48,099.50'
+        if [[ "$baseline" == 5 ]]; then expected='৳1,135.01'; fi
+        bash .github/scripts/release-smoke.sh "$expected"
         adb -e shell am force-stop "$package"
         verify_upgrade
         cleanup
         adb -e shell cmd uimode night no
     fi
 done
+
+# Separate disposable 0.5.0 install, so the existing upgrade oracle stays unchanged.
+baseline=5
+masked=true
+seed
+probe seedVolume SchemaTenProbe
+adb -e shell am force-stop "$package"
+adb -e install --no-incremental -t -r app/build/outputs/apk/debug/app-debug.apk
+adb -e install --no-incremental -t -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+probe roundTrip ReleaseIntegrationTest
+adb -e shell am force-stop "$package"
+probe reopen ReleaseIntegrationTest
+adb -e logcat -d -s FinoraRelease:I | grep "FinoraRelease"
+cleanup
+
+# Isolated install for app lock tests. Never enroll a PIN in the normal test suite.
+adb -e install --no-incremental -t app/build/outputs/apk/debug/app-debug.apk
+adb -e install --no-incremental -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+for phase in enroll coldStart; do
+    result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.LockTest#$phase" \
+        "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
+    printf '%s\n' "$result"
+    grep -Fxq 'OK (1 test)' <<< "$result"
+    echo "App lock phase passed: $phase"
+    adb -e shell am force-stop "$package"
+done
+# Opt in only on this disposable install. Exercise delivery while offline on API 35.
+if [[ "$api" -ge 33 ]]; then
+    result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.NotificationTest#denied" \
+        "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
+    printf '%s\n' "$result"
+    grep -Fxq 'OK (1 test)' <<< "$result"
+    echo "Notification phase passed: denied"
+    adb -e shell am force-stop "$package"
+    adb -e shell pm grant "$package" android.permission.POST_NOTIFICATIONS
+fi
+if [[ "$api" == 35 && "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 0 ]]; then
+    trap 'adb -e shell cmd connectivity airplane-mode disable' EXIT
+    adb -e shell cmd connectivity airplane-mode enable
+    [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
+    echo "Testing notifications in airplane mode"
+fi
+if [[ "$api" == 35 ]]; then
+    adb -e shell dumpsys battery unplug
+    adb -e shell cmd power set-mode 1
+fi
+for phase in deliver lockedNavigation; do
+    result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.NotificationTest#$phase" \
+        "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
+    printf '%s\n' "$result"
+    grep -Fxq 'OK (1 test)' <<< "$result"
+    echo "Notification phase passed: $phase"
+    if [[ "$api" == 35 && "$phase" == deliver ]]; then
+        adb -e shell cmd power set-mode 0
+        adb -e shell dumpsys battery reset
+        echo "Notification posting and snooze passed in battery saver"
+    fi
+    adb -e shell am force-stop "$package"
+done
+cleanup

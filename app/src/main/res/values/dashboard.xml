@@ -29,7 +29,8 @@
     <string name="home_next_year">Next year</string>
     <string name="home_default">Default period</string>
     <string name="home_sections">Dashboard sections</string>
-    <string name="home_layout_help">Choose what to show below your balances. Use the arrows to move sections.</string>
+    <string name="home_layout_help">Choose what to show below your balances. Drag a handle to reorder sections.</string>
+    <string name="home_drag">Drag to reorder %1$s</string>
     <string name="home_up">Move %1$s up</string>
     <string name="home_down">Move %1$s down</string>
     <string name="home_count">Recent transactions</string>

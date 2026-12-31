@@ -102,7 +102,7 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                             FilterChip(
                                 selected = draft.kind == kind, label = { Text(stringResource(kind.label())) },
                                 onClick = { model.change { it.selectKind(kind) } }, enabled = !busy,
-                                modifier = Modifier.testTag("kind-" + kind.name),
+                                modifier = Modifier.weight(1f).testTag("kind-" + kind.name),
                             )
                         }
                     }

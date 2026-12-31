@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.backup.editPortable
 import android.os.SystemClock
 import androidx.compose.runtime.*
 import androidx.datastore.core.DataStore
@@ -95,7 +96,7 @@ internal class QuickAddModel(
     fun save(template: QuickTemplate, delete: Boolean = false) {
         if (!delete && state.value.data?.let(template::valid) != true) return
         write {
-            store.edit { p ->
+            store.editPortable { p ->
                 val retained = p[key].orEmpty().filterNot { JSONObject(it).getString("id") == template.draft.id }.toSet()
                 p[key] = if (delete) retained else retained + template.copy(name = template.name.trim()).encode()
             }

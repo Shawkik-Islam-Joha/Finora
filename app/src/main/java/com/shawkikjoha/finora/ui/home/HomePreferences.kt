@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.home
 
+import com.shawkikjoha.finora.backup.editPortable
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
@@ -14,7 +15,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-internal val Context.homeStore by preferencesDataStore(name = "dashboard")
+private val Context.originalStore by preferencesDataStore(name = "dashboard")
+internal val Context.homeStore get() =
+    (applicationContext as? com.shawkikjoha.finora.FinoraApplication)?.active?.value?.home ?: originalStore
 
 internal object HomePreferences {
     private val order = stringPreferencesKey("order")
@@ -39,7 +42,7 @@ internal object HomePreferences {
     }
 
     suspend fun save(store: DataStore<Preferences>, settings: HomeSettings) {
-        store.edit { p ->
+        store.editPortable { p ->
             p[order] = settings.order.joinToString(",") { it.name }
             p[disabled] = settings.disabled.map { it.name }.toSet()
             p[recent] = settings.recent

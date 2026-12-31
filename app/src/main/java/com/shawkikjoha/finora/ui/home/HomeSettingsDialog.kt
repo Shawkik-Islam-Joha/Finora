@@ -2,18 +2,17 @@ package com.shawkikjoha.finora.ui.home
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.shawkikjoha.finora.ui.FeaturePage
 import com.shawkikjoha.finora.R
@@ -127,42 +126,20 @@ internal fun HomeSettingsDialog(draft: HomeSettings, state: HomeState, model: Ho
                         Text(stringResource(R.string.home_reset))
                     }
                 }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                val scroll = rememberScrollState()
+                var viewportTop by remember { mutableFloatStateOf(0f) }
+                Column(Modifier.weight(1f).onGloballyPositioned { viewportTop = it.positionInRoot().y }.verticalScroll(scroll),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.home_customize), style = MaterialTheme.typography.titleLarge)
                     Text(stringResource(R.string.home_sections), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.home_layout_help), style = MaterialTheme.typography.bodyMedium)
-                    draft.order.forEachIndexed { index, section ->
-                        key(section) {
-                            val enabled = section !in draft.disabled
-                            val name = stringResource(section.label())
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Row(Modifier.weight(1f).heightIn(min = 48.dp).testTag("section-" + section.name)
-                                    .toggleable(enabled, role = Role.Checkbox) { checked ->
-                                        model.customize(draft.copy(disabled =
-                                            if (checked) draft.disabled - section else draft.disabled + section))
-                                    }, verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(enabled, null, Modifier.padding(end = 12.dp))
-                                    Text(name)
-                                }
-                                IconButton({ model.customize(draft.move(section, -1)) },
-                                    Modifier.testTag("up-" + section.name), enabled = index > 0) {
-                                    Icon(painterResource(R.drawable.ic_home_up), stringResource(R.string.home_up, name))
-                                }
-                                IconButton({ model.customize(draft.move(section, 1)) },
-                                    Modifier.testTag("down-" + section.name), enabled = index < draft.order.lastIndex) {
-                                    Icon(painterResource(R.drawable.ic_home_up), stringResource(R.string.home_down, name),
-                                        Modifier.rotate(180f))
-                                }
-                            }
-                        }
-                    }
+                    SectionOrder(draft, scroll, viewportTop, model::customize)
                     HorizontalDivider()
                     Text(stringResource(R.string.home_count), style = MaterialTheme.typography.titleMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (number in listOf(3, 5, 10)) {
                             FilterChip(draft.recent == number, { model.customize(draft.copy(recent = number)) },
-                                label = { Text(number.toString()) }, modifier = Modifier.testTag("count-$number"))
+                                label = { Text(number.toString(), Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, modifier = Modifier.weight(1f).testTag("count-$number"))
                         }
                     }
                     HorizontalDivider()

@@ -2,19 +2,25 @@
 
 An offline-first personal finance manager for Android, built with Kotlin, Jetpack Compose and Material You.
 
-**[v0.5.0 · Budgets, reports and Quick Add](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.5.0)**
+**[v0.9.0 · Backups, privacy and reminders](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0)** · [Upgrade and recovery](docs/M6-QA.md) · [Changelog](CHANGELOG.md)
 
-1. Start in **Accounts** with an opening balance. Use **Home** to enter income, expenses and transfers in Bangla or Latin digits.
-2. Open **More → Monthly budgets** to set a fixed or income-based limit, category warnings, a cycle start day and rollover. A repeating budget never posts a transaction.
-3. Save frequent entries in **More → Quick Add**. Check the amount and accounts, then tap **Record** once. Undo is available briefly.
-4. Search and filter **Activity**. To delete an entry, tap Delete and hold the confirmation button for one second. Release early to cancel.
-5. In **Insights**, choose a week, month or custom range, explore charts and review financial health. Open **Reports** for annual statements, comparisons and transaction breakdowns. Reports stay in the app.
-6. Customize **Home** to add planning cards. Hiding amounts covers Home and Insights. Other screens still show records.
-7. Open **More** for Savings, DPS & FDR, Goals, categories, debt, investments and precious metals.
+## Get started
 
-**Upgrading from v0.2.0–v0.4.0?** Keep the same package and signing key and update in place. Room migrates the database to schema 10. This is a source release for Android 8.0 and newer. No production-signed APK is included.
+1. Create an account with its opening balance in **Accounts**. Record income, expenses and transfers in Bangla or Latin digits. Archive accounts to retain their history. Only unused accounts can be deleted.
+2. Drag sections in **Customize Home**. **More → Quick Add** saves frequent transactions for one-tap entry. Search and filter records in **Activity**. Hold for one second to confirm deletion.
+3. Open **More** for budgets, savings, DPS and FDR, goals, loans, investments and metals. **Insights** compares periods and shows financial health and in-app reports.
+4. In **More → Settings**, choose a theme, customize Home and manage protection and alerts. Themes include Dynamic, Forest, Mocha, Teal, Turquoise, Monochrome and custom RGB.
+5. Use **More → Reminders** for payments and linked deadlines. Private alerts are optional. Battery restrictions can delay delivery. Reminders never post transactions.
 
-**Use sample data only.** Records stay on this device. Automatic backup is disabled. Manual backup, restore and downgrade are unavailable. Clearing storage or uninstalling can permanently erase records.
+## Protect your records
+
+**Back up before changing devices or enabling app lock.** In **More → Your data → Backup**, choose a new file and keep the passphrase separately. The [encrypted ZIP](docs/M6-DATA.md#encrypted-zip-backup-v1) includes records and portable settings in JSON and a readable transaction CSV. Automatic backup is off. An extracted file or standalone CSV is unencrypted.
+
+**Restore replaces the current dataset.** Check the preview and make a separate safety backup first. For individual transactions use [CSV import](docs/M6-DATA.md#csv-import). Review proposed balances, skipped IDs, similar purchases and rejected rows before confirming. Linked records require the full ZIP.
+
+**App lock** uses a six-digit PIN and optional strong biometrics. It protects access to the interface. The local database retains its existing storage format. Neither the PIN nor the backup passphrase can be reset. If biometrics still work after forgetting the PIN, unlock and make a backup immediately.
+
+This Android 8.0+ source release includes no production-signed APK. Update in place using the same package and signing key. Uninstalling, clearing storage or downgrading can lose data. Physical Samsung M14 checks remain pending.
 
 ## Develop
 Open the repository in Android Studio, sync Gradle, and run the `app` configuration on an emulator or device (Android 8.0+). Use the checked-in Gradle wrapper and the SDK/JDK specified by the project.
@@ -25,7 +31,7 @@ Linux and macOS use `bash gradlew assembleDebug testDebugUnitTest`
 
 With a disposable emulator running, use `./gradlew :app:connectedDebugAndroidTest` to check database integrity and navigation. In PowerShell use `.\gradlew.bat :app:connectedDebugAndroidTest`.
 
-See the [0.5.0 upgrade and device checklist](docs/M5-QA.md), [ROADMAP](docs/ROADMAP.md) and [ARCHITECTURE](docs/ARCHITECTURE.md).
+See the [0.9.0 upgrade and device checklist](docs/M6-QA.md), [ROADMAP](docs/ROADMAP.md) and [ARCHITECTURE](docs/ARCHITECTURE.md).
 
 Never commit personal financial data, backup files or signing keys. Use synthetic test fixtures only.
 

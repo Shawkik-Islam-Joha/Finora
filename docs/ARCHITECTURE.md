@@ -4,13 +4,21 @@ Finora starts with one Android application module and a small Compose UI layer. 
 
 M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. M2.3 connects the Accounts tab to `AccountsViewModel` and a Room-backed `AccountRepository`. M2.4 connects More → Categories to a Room-backed `CategoryRepository`. M2.5 adds a Room-backed `TransactionRepository` for ledger operations. Preferences DataStore holds dashboard settings.
 
+## Portability and device protection
+
+Version 0.9.0 retains Room schema 10. The [data inventory](M6-DATA.md) covers all 26 application tables and 14 preference keys or key families. Backup reads Room and the dashboard and savings stores under a consistent lock order. Restore validates the encrypted archive in an isolated database and two fresh stores, then atomically selects the new set through a private generation index. A fresh task drops old drafts and pending actions. CSV import rechecks the preview inside one database transaction. Linked postings require the full backup.
+
+The lock gate surrounds navigation, including pending reminder taps. PIN verification and biometric enrollment stay on the device. A single inexact alarm follows the earliest eligible date or snooze. The local delivery journal tracks duplicates separately from portable rules. Appearance is a portable preference. The launcher uses [adaptive and monochrome artwork](../branding/README.md).
+
 ## Budgets, reports and Quick Add
 
 Room schemas 8–10 add budgets, category limits and rollover settings. The receiving cycle controls carry. The timeline calculates adjacent cycles in date order from posted income and expenses. It uses integer poisha and wide intermediates. Corrections recalculate later balances. A repeating plan creates independent budget snapshots without posting ledger entries.
 
 RoomWealthRepository captures both comparison windows and portfolio inputs in one read transaction. FinancialPeriod and StatementBook rebuild accounts, opening balances and signed principal movements outside that transaction. Transfers net to zero across accounts. Health estimates include their inputs and reject missing denominators. A zero-spending confirmation applies only to the displayed view. Chart data uses at most 31 date buckets. Privacy masking stops Home planning and Insights collection.
 
-Quick Add stores named templates in the dashboard Preferences DataStore under quick-add-v1. Record creates a fresh ID and timestamp and uses the normal transactional validation, including reservations and principal protections. Undo targets that exact posted version. Editing or deleting a template never changes prior entries. Destructive confirmations use a one-second frame clock independent of animation scale. Partial holds do not survive dismissal or recreation.
+Quick Add stores named templates in the dashboard Preferences DataStore under quick-add-v1. Record creates a fresh ID and timestamp and uses the normal transactional validation, including reservations and principal protections. Undo targets that exact posted version. Editing or deleting a template never changes prior entries. Destructive confirmations use a one-second frame clock independent of animation scale. The button shade shows the hold duration. Partial holds do not survive dismissal or recreation.
+
+Customize Home uses draggable handles for all sections, including hidden ones. Dragging near an edge scrolls the editor. The drop target accounts for wrapped labels. Releasing changes the draft, and Save writes the order and visibility to DataStore. TalkBack actions and the up and down keys on a focused handle provide alternatives.
 
 ## Wealth architecture
 
@@ -18,13 +26,13 @@ M4 adds [financial contracts and migration rules](M4-ARCHITECTURE.md). The M4 [R
 
 ### Upgrade and reconciliation
 
-Version code 5 keeps the package and uses the complete Room migration chain from 1 through 10. All ten snapshots stay checked in. The [upgrade probes](M5-QA.md) compare stored ledger fields and historical preferences on disposable emulators. Existing accounts remain independent of new contracts. Recorded cash belongs to the ledger, including archived balances. Reservations and deposit principal describe balances already present there.
+Version code 6 keeps the package and uses the complete Room migration chain from 1 through 10. All ten snapshots stay checked in. The [upgrade probes](M6-QA.md) compare stored ledger fields and historical preferences on disposable emulators. Existing accounts remain independent of new contracts. Recorded cash belongs to the ledger, including archived balances. Reservations and deposit principal describe balances already present there.
 
 Insights adds outstanding receivables and attributable holding values to total funds, then subtracts outstanding principal owed. Missing valuations suppress total assets and net worth. Future interest, forecasts and unposted installments never enter current wealth. One read transaction captures the ledger and dated portfolio inputs. Historical replay then applies each eligible posting once and evaluates valuations at each cutoff on a background dispatcher. See [profiling notes](M4-PERFORMANCE.md).
 
 ## Local database
 
-`FinoraApplication` owns a lazy, process-wide `FinoraDatabase`. Room opens the app-private `finora.db` on first use. An empty install starts with no accounts or transactions. Categories are initialized on first use of the category repository. The Accounts screen reads balances and writes account metadata. The transaction repository is available through `FinoraApplication.transactions`. Home and Activity share a transaction entry form and a live read model.
+`FinoraApplication` owns a lazy, process-wide `FinoraDatabase`. Room opens the app-private `finora.db` on first use or the selected generation after restore. An empty install starts with no accounts or transactions. Categories are initialized on first use of the category repository. The Accounts screen reads balances and writes account metadata. The transaction repository is available through `FinoraApplication.transactions`. Home and Activity share a transaction entry form and a live read model.
 
 | Table | Storage rules |
 | --- | --- |
@@ -63,6 +71,7 @@ The Accounts tab observes Room invalidations. Each refresh reads the account lis
 - The editor holds a stable submission ID and draft in an activity-scoped ViewModel during rotation. Saving checks the original account against the latest stored row to reject stale updates.
 - Names must be distinct across active and archived accounts after trimming and case-insensitive comparison. The name limit is 60 characters and the optional notes limit is 500.
 - The opening date defaults to today. It cannot be in the future or be moved beyond the first posting on either side of a transfer. The calendar picker converts UTC midnight directly to an epoch day.
+- Delete account is available from the card menu and account details, including archived accounts. The confirmation shows the opening balance that will be removed. A one-second hold permanently removes an unused account. Transactions on either side of a transfer, goal preferences and allocations, deposit and loan records, and Quick Add references prevent deletion. The repository rechecks links and stale edits inside the Room transaction, recomputes the remaining ledger and clears the matching savings profile. Previously exported files remain unchanged.
 - Archiving preserves the balance and history. Restore before editing. Every write rechecks the ledger totals inside the same transaction and rolls back on overflow.
 - A missing custom icon follows the account type. A missing custom color follows the Material theme.
 

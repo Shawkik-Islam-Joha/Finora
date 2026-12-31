@@ -1,5 +1,14 @@
 package com.shawkikjoha.finora.data.repository
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.shawkikjoha.finora.backup.preferenceGate
+import com.shawkikjoha.finora.ui.transactions.QuickTemplate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import androidx.room.withTransaction
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.data.local.entity.AccountEntity
@@ -28,6 +37,8 @@ import kotlinx.coroutines.flow.map
 class RoomAccountRepository(
     private val db: FinoraDatabase,
     private val clock: Clock? = null,
+    private val home: DataStore<Preferences>? = null,
+    private val savings: DataStore<Preferences>? = null,
 ) : AccountRepository {
     private val dao = db.accounts()
 
@@ -67,6 +78,43 @@ class RoomAccountRepository(
                 dao.update(candidate.toEntity())
             }
             verifyTotals(candidate.id)
+        }
+    }
+
+    private suspend fun ensureUnused(original: Account) {
+        val id = original.id
+        if (dao.find(id)?.toModel() != original) throw AccountException(AccountIssue.CHANGED)
+        if (dao.linked(id)) throw AccountException(AccountIssue.LINKED)
+        val templates = home?.data?.first()?.get(stringSetPreferencesKey("quick-add-v1")).orEmpty()
+        if (templates.any { raw ->
+                val draft = QuickTemplate.decode(raw).draft
+                draft.source == id || draft.destination == id
+            }) throw AccountException(AccountIssue.TEMPLATE)
+    }
+
+    override suspend fun checkDeletion(original: Account) {
+        db.withTransaction { ensureUnused(original) }
+    }
+
+    override suspend fun delete(original: Account) {
+        // Use the backup lock order. Recheck under both locks after the confirmation hold.
+        db.withTransaction {
+            preferenceGate.withLock {
+                ensureUnused(original)
+                if (dao.delete(original.id) != 1) throw AccountException(AccountIssue.CHANGED)
+                try {
+                    overview()
+                } catch (_: ArithmeticException) {
+                    throw AccountException(AccountIssue.OVERFLOW)
+                }
+                savings?.edit { prefs ->
+                    val id = original.id
+                    prefs.remove(stringPreferencesKey("digits:$id"))
+                    prefs.remove(stringPreferencesKey("nickname:$id"))
+                    prefs.remove(stringPreferencesKey("institution:$id"))
+                    prefs.remove(stringPreferencesKey("rate:$id"))
+                }
+            }
         }
     }
 

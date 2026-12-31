@@ -15,6 +15,20 @@ interface AccountDao {
     @Update
     suspend fun update(row: AccountEntity): Int
 
+    @Query("DELETE FROM accounts WHERE id = :id")
+    suspend fun delete(id: String): Int
+
+    @Query("""
+        SELECT EXISTS(SELECT 1 FROM transactions WHERE accountId = :id OR destinationAccountId = :id)
+            OR EXISTS(SELECT 1 FROM goals WHERE preferredAccountId = :id)
+            OR EXISTS(SELECT 1 FROM goal_allocations WHERE accountId = :id)
+            OR EXISTS(SELECT 1 FROM deposit_plans WHERE accountId = :id)
+            OR EXISTS(SELECT 1 FROM deposit_terms WHERE paymentId = :id)
+            OR EXISTS(SELECT 1 FROM loan_terms WHERE accountId = :id)
+            OR EXISTS(SELECT 1 FROM loan_receipts WHERE accountId = :id)
+    """)
+    suspend fun linked(id: String): Boolean
+
     @Query("UPDATE accounts SET isArchived = :archived WHERE id = :id")
     suspend fun setArchived(id: String, archived: Boolean): Int
 

@@ -26,12 +26,12 @@ internal enum class GoalAction { NEW, EDIT, ADD, RELEASE, WITHDRAW, MOVE, ARCHIV
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transactions: TransactionRepository, close: () -> Unit) {
+internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transactions: TransactionRepository, initialId: String? = null, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     val records by remember(goals) { goals.observe().catch { failed = true } }.collectAsStateWithLifecycle(null)
     val ledger by remember(transactions) { transactions.observeOverview().catch { failed = true } }.collectAsStateWithLifecycle(null)
     var archived by rememberSaveable { mutableStateOf(false) }
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable { mutableStateOf<String?>(initialId) }
     var form by rememberSaveable { mutableStateOf<GoalAction?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
@@ -58,8 +58,8 @@ internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transac
                         WealthList(R.string.goal_new, "new-goal", !archived, { launch(GoalAction.NEW) }) {
                             item {
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(!archived, { archived = false }, { Text(stringResource(R.string.active_accounts)) })
-                                    FilterChip(archived, { archived = true }, { Text(stringResource(R.string.archived_accounts)) })
+                                    FilterChip(!archived, { archived = false }, { Text(stringResource(R.string.active_accounts), Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, Modifier.weight(1f))
+                                    FilterChip(archived, { archived = true }, { Text(stringResource(R.string.archived_accounts), Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, Modifier.weight(1f))
                                 }
                             }
                             if (visible.isEmpty()) item { Text(stringResource(if (archived) R.string.goal_no_archive else R.string.goal_empty)) }

@@ -120,7 +120,7 @@ internal fun InvestmentForm(
                     if (choices.size > 1) WealthOptions("Method", choices.map { it.name to it.label }, action.name) {
                         action = InvestmentAction.valueOf(it)
                     }
-                    OutlinedButton({ picker = true }) { Text("Date · $date") }
+                    OutlinedButton({ picker = true }, Modifier.fillMaxWidth()) { Text("Date · $date") }
                     if (mode == SELL) FilterChip(full, { full = !full }, { Text("All remaining · ${old!!.position.units.plain()}") })
                     if (!full && (action.acquisition || action.disposal)) WealthField("Quantity", quantity) { quantity = it }
                     if (action.valuation) {

@@ -14,6 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
+import com.shawkikjoha.finora.lock.*
 import com.shawkikjoha.finora.ui.components.DiscardDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,7 +24,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.shawkikjoha.finora.BuildConfig
 import com.shawkikjoha.finora.FinoraApplication
 import com.shawkikjoha.finora.data.repository.RoomWealthRepository
 import com.shawkikjoha.finora.ui.home.LocalWealth
@@ -36,7 +37,6 @@ import com.shawkikjoha.finora.ui.accounts.*
 import com.shawkikjoha.finora.ui.budgets.BudgetScreen
 import com.shawkikjoha.finora.ui.home.homeStore
 import com.shawkikjoha.finora.ui.categories.CategoriesRoute
-import com.shawkikjoha.finora.ui.components.EmptyPanel
 import com.shawkikjoha.finora.ui.transactions.FinanceRoute
 import com.shawkikjoha.finora.ui.transactions.LocalEntryCategories
 
@@ -192,6 +192,7 @@ internal fun FeaturePage(
     leave: () -> Unit = back,
     dirty: Boolean = false,
     busy: Boolean = false,
+    secure: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val parent = LocalTabs.current
@@ -207,10 +208,11 @@ internal fun FeaturePage(
             }
         }
     }
-    Dialog(back, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(back, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
+        securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit)) {
         CompositionLocalProvider(LocalTabs provides navigation) {
             Scaffold(
-                modifier = Modifier.fillMaxSize().imePadding(),
+                modifier = Modifier.fillMaxSize().imePadding().watchActivity(LocalLock.current),
                 contentWindowInsets = WindowInsets.safeDrawing,
                 bottomBar = { if (navigation != null) Tabs(navigation, !busy) },
             ) { padding ->
@@ -231,6 +233,8 @@ internal fun FeaturePage(
 }
 
 private enum class MoreItem(val title: Int, val icon: Int, val tag: String) {
+    SETTINGS(R.string.app_settings, R.drawable.ic_settings, "settings"),
+    REMINDERS(R.string.reminders, R.drawable.ic_account_calendar, "reminders"),
     QUICK(R.string.quick_add, R.drawable.ic_category_bolt, "quick-add"),
     CATEGORIES(R.string.categories, R.drawable.ic_category_tag, "categories"),
     BUDGETS(R.string.monthly_budgets, R.drawable.ic_account_calendar, "budgets"),
@@ -240,12 +244,17 @@ private enum class MoreItem(val title: Int, val icon: Int, val tag: String) {
     DEBTS(R.string.debts_title, R.drawable.ic_account_wallet, "debts"),
     INVESTMENTS(R.string.assets_title, R.drawable.ic_insights, "investments"),
     METALS(R.string.metals_title, R.drawable.ic_accounts, "metals"),
+    LOCK(R.string.app_lock, R.drawable.ic_lock, "app-lock"),
+    BACKUP(R.string.backup_title, R.drawable.ic_backup, "backup"),
+    RESTORE(R.string.restore_title, R.drawable.ic_restore, "restore"),
+    EXPORT(R.string.export_csv, R.drawable.ic_csv, "export-csv"),
+    IMPORT(R.string.import_csv, R.drawable.ic_import_csv, "import-csv"),
 }
 
 @Composable
 private fun MoreSection(title: Int, items: List<MoreItem>, open: (MoreItem) -> Unit) {
     Text(stringResource(title), Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if (maxWidth < 320.dp || LocalDensity.current.fontScale > 1.2f) 1 else 2
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -268,7 +277,6 @@ private fun MoreSection(title: Int, items: List<MoreItem>, open: (MoreItem) -> U
                             }
                         }
                     }
-                    if (group.size < columns) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -285,16 +293,26 @@ private fun MoreScreen(
     var page by rememberSaveable { mutableStateOf<MoreItem?>(null) }
     val app = LocalContext.current.applicationContext as FinoraApplication
     val close = { page = null }
+    OutlinedCard(onClick = { page = MoreItem.SETTINGS }, modifier = Modifier.fillMaxWidth().testTag("settings")) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(painterResource(R.drawable.ic_settings), null, tint = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.app_settings), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Icon(painterResource(R.drawable.ic_category_next), null)
+        }
+    }
     MoreSection(R.string.more_heading, listOf(
         MoreItem.CATEGORIES, MoreItem.BUDGETS, MoreItem.QUICK, MoreItem.SAVINGS, MoreItem.DEPOSITS,
-        MoreItem.GOALS, MoreItem.DEBTS,
+        MoreItem.GOALS, MoreItem.DEBTS, MoreItem.REMINDERS,
     )) { if (it == MoreItem.CATEGORIES) onCategories() else page = it }
     MoreSection(R.string.more_assets, listOf(MoreItem.INVESTMENTS, MoreItem.METALS)) { page = it }
-    EmptyPanel(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)
-    Text(stringResource(R.string.foundation_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val lock = LocalLock.current
+    if (lock != null) MoreSection(R.string.privacy, listOf(MoreItem.LOCK)) { page = it }
+    MoreSection(R.string.your_data, listOf(MoreItem.BACKUP, MoreItem.RESTORE, MoreItem.EXPORT, MoreItem.IMPORT)) { page = it }
 
     when (page) {
+        MoreItem.SETTINGS -> SettingsScreen(app, preferences, close)
+        MoreItem.REMINDERS -> RemindersScreen(app, preferences, close)
         MoreItem.QUICK -> com.shawkikjoha.finora.ui.transactions.QuickAddScreen(transactions, preferences, close)
         MoreItem.BUDGETS -> BudgetScreen(app.budgets) { close() }
         MoreItem.SAVINGS -> SavingsScreen(transactions, close, { editSavings(it.id) })
@@ -303,6 +321,11 @@ private fun MoreScreen(
         MoreItem.DEBTS -> DebtScreen(app.debts, transactions) { close() }
         MoreItem.INVESTMENTS -> InvestmentScreen(app.investments, transactions) { close() }
         MoreItem.METALS -> MetalScreen(app.metals, transactions) { close() }
+        MoreItem.LOCK -> if (lock != null) LockSettings(lock, close)
+        MoreItem.BACKUP -> BackupScreen(app, close)
+        MoreItem.RESTORE -> RestoreScreen(app, close)
+        MoreItem.EXPORT -> CsvExportScreen(app, close)
+        MoreItem.IMPORT -> CsvImportScreen(app, close)
         MoreItem.CATEGORIES, null -> Unit
     }
 }

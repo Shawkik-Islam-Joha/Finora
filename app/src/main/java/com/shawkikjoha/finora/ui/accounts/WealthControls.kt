@@ -64,7 +64,7 @@ internal fun LongChoiceList(values: List<Pair<String, String>>, selected: String
     if (filtered.isEmpty()) Text("No matching choices")
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 200.dp)) {
         items(filtered, key = { it.first }) { (id, name) ->
-            FilterChip(selected == id, { choose(id) }, { Text(name) })
+            FilterChip(selected == id, { choose(id) }, { Text(name) }, Modifier.fillMaxWidth())
         }
     }
 }

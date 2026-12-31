@@ -348,7 +348,7 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
         }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton({ picking = true }, Modifier.testTag("insight-date")) {
+                OutlinedButton({ picking = true }, Modifier.fillMaxWidth().testTag("insight-date")) {
                     Icon(painterResource(R.drawable.ic_account_calendar), null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(if (tab == InsightTab.Budgets) "Cycle containing " + end.label()
@@ -358,7 +358,7 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
                 if (date != null) TextButton({
                     if (tab == InsightTab.Budgets) budgetDay = null
                     else { anchor = null; if (mode == AnalysisRange.CUSTOM) mode = AnalysisRange.MONTH }
-                }) { Text(if (tab == InsightTab.Budgets) "Today" else "Current") }
+                }, Modifier.fillMaxWidth()) { Text(if (tab == InsightTab.Budgets) "Today" else "Current") }
             }
         }
         if (tab == InsightTab.Overview) item {
@@ -514,14 +514,14 @@ private fun InsightPeriodDialog(
                 listOf(AnalysisRange.WEEK, AnalysisRange.MONTH, AnalysisRange.CUSTOM).forEach { range ->
                     FilterChip(option == range, { option = range },
                         { Text(range.name.lowercase().replaceFirstChar { it.uppercase() }) },
-                        Modifier.testTag("period-" + range.name))
+                        Modifier.weight(1f).testTag("period-" + range.name))
                 }
             }
             if (option == AnalysisRange.CUSTOM) {
-                OutlinedButton({ picker = 1 }) { Text("From " + a.label()) }
-                OutlinedButton({ picker = 2 }) { Text("To " + b.label()) }
+                OutlinedButton({ picker = 1 }, Modifier.fillMaxWidth()) { Text("From " + a.label()) }
+                OutlinedButton({ picker = 2 }, Modifier.fillMaxWidth()) { Text("To " + b.label()) }
             } else {
-                OutlinedButton({ picker = 2 }) {
+                OutlinedButton({ picker = 2 }, Modifier.fillMaxWidth()) {
                     Text((if (option == AnalysisRange.WEEK) "Week of " else "Month of ") + b.label())
                 }
                 TextButton({ to = today.toEpochDay() }) {

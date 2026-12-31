@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.backup.editPortable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -174,8 +175,8 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
                         key(mode, id) {
                             SavingsForm(mode, target, p.profile(id), data.accounts.summary.savings,
                                 reservations.filter { it.accountId == id }, busy, error, { open(null) },
-                                { amount -> save { store.edit { if (amount == null) it.remove(monthlyTarget) else it[monthlyTarget] = amount.poisha } } },
-                                { profile -> save { store.edit { profile.save(it, id) } } },
+                                { amount -> save { store.editPortable { if (amount == null) it.remove(monthlyTarget) else it[monthlyTarget] = amount.poisha } } },
+                                { profile -> save { store.editPortable { profile.save(it, id) } } },
                                 { request -> save { wealth.allocate(request) } })
                         }
                     }

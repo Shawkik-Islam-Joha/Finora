@@ -45,6 +45,31 @@ class AccountsScreenTest {
 
     private fun savedAccount() = runBlocking { repository.observe().first().rows.single().account }
 
+    @Test fun unusedAccountRequiresHold() {
+        compose.onNodeWithTag("account-name").performScrollTo().performTextReplacement("Spare")
+        compose.onNodeWithTag("opening-amount").performScrollTo().performTextReplacement("25.00")
+        compose.onNodeWithTag("save-account").performClick()
+        waitFor(hasTestTag("account-total"))
+        val id = savedAccount().id
+        compose.onNodeWithTag("actions-$id").performScrollTo().performClick()
+        compose.onNodeWithTag("delete-account-$id").performClick()
+        waitFor(hasTestTag("confirm-delete-account"))
+        compose.onNodeWithText("opening balance of ৳25.00", substring = true).assertExists()
+        val confirm = compose.onNodeWithTag("confirm-delete-account")
+        confirm.performTouchInput { click() }
+        assertEquals(id, savedAccount().id)
+        compose.mainClock.autoAdvance = false
+        try {
+            confirm.performTouchInput { down(center) }
+            compose.mainClock.advanceTimeBy(1100)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        waitFor(hasText("Account deleted"))
+        waitFor(hasText("Add account"))
+        assertEquals(0, runBlocking { repository.observe().first().rows.size })
+    }
+
     @Test
     fun createCustomizeEditArchiveAndRestore() {
         // Keep the keyboard closed while tapping controls in the scrollable editor.
@@ -57,6 +82,11 @@ class AccountsScreenTest {
         compose.onNodeWithTag("save-account").performClick()
         waitFor(hasTestTag("account-total"))
         val row = savedAccount()
+        val active = compose.onNodeWithTag("active-filter").fetchSemanticsNode().boundsInRoot
+        val archived = compose.onNodeWithTag("archived-filter").fetchSemanticsNode().boundsInRoot
+        val sort = compose.onNodeWithTag("account-sort-slot").fetchSemanticsNode().boundsInRoot
+        assertEquals(active.width, archived.width, 1f)
+        assertEquals(compose.onNodeWithTag("account-list").fetchSemanticsNode().boundsInRoot.right - sort.right, active.left, 2f)
         assertEquals(AccountType.MOBILE_WALLET, row.type)
         assertEquals(Bdt(10_250), row.opening)
         assertEquals("savings", row.iconKey)

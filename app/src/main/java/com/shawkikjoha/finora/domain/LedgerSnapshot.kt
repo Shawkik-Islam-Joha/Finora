@@ -37,6 +37,28 @@ class LedgerSnapshot(
         return calculate(entry)
     }
 
+    // Validate in file order without rebuilding history for every row. A rejected
+    // candidate never advances the running projection.
+    internal inner class ImportBatch(private val zone: ZoneId, private val minimum: Map<String, Bdt>) {
+        private var running = Totals(baseline)
+        private val ids = mutableSetOf<String>()
+
+        fun accept(entry: LedgerEntry): LedgerSummary {
+            if (entry.id.isBlank()) throw LedgerViolation(LedgerError.BLANK_ID)
+            if (entry.id in entriesById || entry.id in ids) throw LedgerViolation(LedgerError.DUPLICATE_ID)
+            if (entry.kind.principal) throw LedgerViolation(LedgerError.LINKED)
+            validate(entry, Instant.ofEpochMilli(entry.occurredAtMillis).atZone(zone).toLocalDate())
+            val candidate = Totals(running).also { it.applyEntry(entry) }
+            val result = report(candidate, accountsById)
+            val floor = minimum[entry.accountId] ?: Bdt.ZERO
+            if (floor > Bdt.ZERO && result.balances.getValue(entry.accountId) < floor)
+                throw LedgerViolation(LedgerError.RESERVED)
+            ids.add(entry.id)
+            running = candidate
+            return result
+        }
+    }
+
     /** Replace the matching row once. Removing it first could cause a false intermediate overflow. */
     fun previewEdit(entry: LedgerEntry, zone: ZoneId): LedgerSummary {
         val original = entriesById[entry.id] ?: throw LedgerViolation(LedgerError.ENTRY_CHANGED)

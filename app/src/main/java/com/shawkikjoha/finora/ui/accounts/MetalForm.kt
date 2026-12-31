@@ -111,7 +111,7 @@ internal fun MetalForm(
                     if (purity == "Custom") WealthField("Karats · 24 = pure", custom) { custom = it }
                 }
                 if (new || disposal || pricing) {
-                    OutlinedButton({ picker = true }) { Text("Date · $date") }
+                    OutlinedButton({ picker = true }, Modifier.fillMaxWidth()) { Text("Date · $date") }
                     if (action == DAMAGE) Text("Enter only the unusable weight to write off. The rest keeps its proportional cost.")
                     if (disposal) FilterChip(full, { full = !full }, { Text("All remaining · ${old!!.position.units.plain()} g") })
                     if (!full) WealthOptions(if (pricing) "Price per" else "Weight unit",

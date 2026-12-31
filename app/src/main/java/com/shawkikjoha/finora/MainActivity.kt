@@ -1,6 +1,11 @@
 package com.shawkikjoha.finora
 
 import android.os.Bundle
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import com.shawkikjoha.finora.reminders.reminderToken
+import com.shawkikjoha.finora.ui.ReminderDestination
+import android.content.Intent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -10,15 +15,76 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import android.os.Build
 import android.view.WindowManager.LayoutParams
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import androidx.activity.viewModels
+import androidx.biometric.BiometricPrompt
+import androidx.biometric.BiometricManager
+import com.shawkikjoha.finora.lock.*
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.shawkikjoha.finora.ui.FinoraApp
-import com.shawkikjoha.finora.ui.theme.FinoraTheme
+import com.shawkikjoha.finora.ui.theme.*
+import com.shawkikjoha.finora.ui.home.homeStore
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
+    internal val protection by viewModels<LockModel>()
+    private lateinit var prompt: BiometricPrompt
+    private val reminder = mutableStateOf<String?>(null)
+
+    override fun onResume() {
+        super.onResume()
+        protection.resume()
+        val alarms = (application as FinoraApplication).reminderAlarms
+        if (alarms.enabled.value) alarms.request()
+    }
+
+    override fun onPause() {
+        if (protection.enabled) window.decorView.alpha = 0f
+        protection.pause()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        protection.stopped(isChangingConfigurations)
+        super.onStop()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        protection.checkTime()
+        super.onNewIntent(intent)
+        intent.reminderToken()?.let { reminder.value = it }
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        protection.touch()
+    }
+
+    private val generation by lazy { (application as FinoraApplication).active.value }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("finora.dataset", generation?.id)
+        outState.putString("finora.reminder", reminder.value)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        // A process may have died after committing a restore but before clearing the old task.
+        super.onCreate(savedInstanceState?.takeIf { it.getString("finora.dataset") == generation?.id })
+        reminder.value = if (savedInstanceState == null) intent.reminderToken()
+            else savedInstanceState.takeIf { it.getString("finora.dataset") == generation?.id }?.getString("finora.reminder")
+        if (protection.enabled) window.addFlags(LayoutParams.FLAG_SECURE)
+        prompt = BiometricPrompt(this, object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                protection.biometricResult(result.cryptoObject?.cipher)
+            }
+            override fun onAuthenticationError(code: Int, message: CharSequence) {
+                protection.biometricError()
+            }
+        })
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 28) {
             window.attributes = window.attributes.apply {
@@ -28,6 +94,16 @@ class MainActivity : ComponentActivity() {
             }
         }
         val app = application as FinoraApplication
+        val opened = generation
+        lifecycleScope.launch {
+            app.active.collect { current ->
+                if (current !== opened && !isFinishing) {
+                    // A fresh task drops drafts, pending Undo and all pre-restore ViewModels.
+                    startActivity(Intent(this@MainActivity, MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                }
+            }
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 var processed: LocalDate? = null
@@ -48,8 +124,26 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            FinoraTheme {
-                FinoraApp(app.accounts, app.categories, app.transactions)
+            val appearance = savedAppearance(app.homeStore) ?: Appearance()
+            val lightBars = !appearance.dark(isSystemInDarkTheme())
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = lightBars
+                    isAppearanceLightNavigationBars = lightBars
+                }
+            }
+            AppearanceTheme(appearance) {
+                LockGate(this@MainActivity, protection, { cipher ->
+                    val info = BiometricPrompt.PromptInfo.Builder().setTitle("Unlock Finora")
+                        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                        .setNegativeButtonText("Use PIN").build()
+                    prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
+                }) {
+                    FinoraApp(app.accounts, app.categories, app.transactions)
+                    reminder.value?.let { token ->
+                        key(token) { ReminderDestination(app, token) { reminder.value = null } }
+                    }
+                }
             }
         }
     }

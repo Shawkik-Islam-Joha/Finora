@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.AccountBalance
+import com.shawkikjoha.finora.domain.AccountIssue
 import com.shawkikjoha.finora.domain.AccountOverview
 import com.shawkikjoha.finora.domain.AccountRepository
 import com.shawkikjoha.finora.domain.AccountType
@@ -55,7 +56,10 @@ internal fun AccountsRoute(
                 TextButton(onClick = model::load) { Text(stringResource(R.string.retry_load)) }
             }
             data == null -> CircularProgressIndicator()
-            data.rows.isEmpty() -> EmptyAccounts { model.edit(null) }
+            data.rows.isEmpty() -> {
+                EmptyAccounts { model.edit(null) }
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
+            }
             else -> {
                 val rows = remember(data.rows, state.options, state.archived) {
                     state.options.rows(data.rows, state.archived)
@@ -70,18 +74,19 @@ internal fun AccountsRoute(
                     ) {
                         item { Overview(data) }
                         item {
-                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
                                 FilterChip(
                                     selected = !state.archived, onClick = { model.showArchived(false) },
                                     label = { Text(stringResource(R.string.account_count,
-                                        stringResource(R.string.active_accounts), activeCount)) },
-                                    modifier = Modifier.testTag("active-filter"),
+                                        stringResource(R.string.active_accounts), activeCount), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                                    modifier = Modifier.weight(1f).testTag("active-filter"),
                                 )
                                 FilterChip(
                                     selected = state.archived, onClick = { model.showArchived(true) },
                                     label = { Text(stringResource(R.string.account_count,
-                                        stringResource(R.string.archived_accounts), archivedCount)) },
-                                    modifier = Modifier.testTag("archived-filter"),
+                                        stringResource(R.string.archived_accounts), archivedCount), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                                    modifier = Modifier.weight(1f).testTag("archived-filter"),
                                 )
                                 OrganizeMenu(state.options, model::organize)
                             }
@@ -108,7 +113,8 @@ internal fun AccountsRoute(
                                         style = MaterialTheme.typography.titleMedium)
                                 }
                                 AccountCard(row, { model.open(row.account) },
-                                    { model.confirmArchive(row.account) }, { model.edit(row.account) })
+                                    { model.confirmArchive(row.account) }, { model.edit(row.account) },
+                                    { model.confirmDelete(row.account) })
                             }
                         }
                     }
@@ -122,6 +128,30 @@ internal fun AccountsRoute(
     }
     state.editor?.let {
         AccountEditor(it, state.issue, state.saving, model::change, model::dismiss, model::submit, model::close)
+    }
+    state.pendingDelete?.let { account ->
+        val issue = state.issue
+        AlertDialog(
+            onDismissRequest = model::dismiss,
+            title = { Text(stringResource(R.string.account_delete)) },
+            text = {
+                when {
+                    state.checking -> CircularProgressIndicator()
+                    issue != null -> Text(stringResource(issue.message()))
+                    else -> Text(stringResource(R.string.account_delete_message, account.name, account.opening.format()))
+                }
+            },
+            confirmButton = {
+                if (!state.checking && issue == null) {
+                    HoldToConfirm(Modifier.testTag("confirm-delete-account"), enabled = !state.saving) { model.submit() }
+                } else if (!account.archived && issue == AccountIssue.LINKED) {
+                    TextButton({ model.dismiss(); model.confirmArchive(account) }) { Text(stringResource(R.string.archive_account)) }
+                }
+            },
+            dismissButton = {
+                TextButton(model::dismiss, enabled = !state.saving) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
     }
     state.pendingArchive?.let { account ->
         val action = if (account.archived) R.string.restore_account else R.string.archive_account
@@ -192,7 +222,7 @@ private fun Overview(data: AccountOverview) {
 }
 
 @Composable
-private fun AccountCard(row: AccountBalance, open: () -> Unit, changeStatus: () -> Unit, edit: () -> Unit) {
+private fun AccountCard(row: AccountBalance, open: () -> Unit, changeStatus: () -> Unit, edit: () -> Unit, delete: () -> Unit) {
     val account = row.account
     var expanded by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -237,6 +267,10 @@ private fun AccountCard(row: AccountBalance, open: () -> Unit, changeStatus: () 
                     DropdownMenuItem(text = { Text(stringResource(label)) },
                         modifier = Modifier.testTag(tag + account.id),
                         onClick = { expanded = false; changeStatus() })
+                    DropdownMenuItem(text = {
+                        Text(stringResource(R.string.account_delete), color = MaterialTheme.colorScheme.error)
+                    }, modifier = Modifier.testTag("delete-account-" + account.id),
+                        onClick = { expanded = false; delete() })
                 }
             }
         }
@@ -246,7 +280,7 @@ private fun AccountCard(row: AccountBalance, open: () -> Unit, changeStatus: () 
 @Composable
 private fun OrganizeMenu(options: AccountOptions, change: (AccountOptions) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
+    Box(Modifier.size(48.dp).testTag("account-sort-slot"), contentAlignment = Alignment.Center) {
         IconButton(onClick = { expanded = true }, modifier = Modifier.testTag("organize-accounts")) {
             Icon(painterResource(R.drawable.ic_activity_sort), stringResource(R.string.account_options),
                 tint = if (options == AccountOptions()) LocalContentColor.current else MaterialTheme.colorScheme.primary)

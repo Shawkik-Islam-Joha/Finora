@@ -36,7 +36,7 @@ data class AccountBalance(val account: Account, val balance: Bdt)
 data class AccountOverview(val rows: List<AccountBalance>, val summary: LedgerSummary)
 
 enum class AccountIssue {
-    NAME, NOTES, AMOUNT, FUTURE_DATE, AFTER_POSTING, DUPLICATE_NAME, CHANGED, RESERVED, OVERFLOW, STORAGE
+    NAME, NOTES, AMOUNT, FUTURE_DATE, AFTER_POSTING, DUPLICATE_NAME, CHANGED, LINKED, TEMPLATE, RESERVED, OVERFLOW, STORAGE
 }
 
 class AccountException(val issue: AccountIssue) : IllegalArgumentException(issue.name)
@@ -46,5 +46,7 @@ interface AccountRepository {
 
     /** A null original creates an account. Updates require an unchanged original. */
     suspend fun save(account: Account, original: Account? = null)
+    suspend fun checkDeletion(original: Account)
+    suspend fun delete(original: Account)
     suspend fun setArchived(original: Account, archived: Boolean)
 }

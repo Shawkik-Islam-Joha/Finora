@@ -140,7 +140,7 @@ private fun QuickEditor(original: QuickTemplate, model: QuickAddModel, data: Fin
                     Modifier.fillMaxWidth().testTag("quick-name"), singleLine = true, label = { Text("Template name") })
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (kind in listOf(TransactionKind.EXPENSE, TransactionKind.INCOME, TransactionKind.TRANSFER)) {
-                        FilterChip(draft.kind == kind, { change(draft.selectKind(kind)) }, { Text(stringResource(kind.label())) })
+                        FilterChip(draft.kind == kind, { change(draft.selectKind(kind)) }, { Text(stringResource(kind.label())) }, Modifier.weight(1f))
                     }
                 }
                 OutlinedTextField(draft.amount, { change(draft.copy(amount = it)) }, Modifier.fillMaxWidth().testTag("quick-amount"),

@@ -98,16 +98,16 @@ internal fun FinancialReports(today: LocalDate, zone: ZoneId, close: () -> Unit)
                                     StatementRange.MONTH -> "Monthly"
                                     StatementRange.YEAR -> "Annual"
                                     StatementRange.CUSTOM -> "Custom"
-                                }) }, Modifier.testTag("report-" + option.name))
+                                }) }, Modifier.weight(1f).testTag("report-" + option.name))
                             }
                         }
                         val end = period.endExclusive.minusDays(1)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (range == StatementRange.CUSTOM) {
-                                OutlinedButton({ picker = 1 }) { Text("From " + chartDate(period.start)) }
-                                OutlinedButton({ picker = 2 }) { Text("To " + chartDate(end)) }
+                                OutlinedButton({ picker = 1 }, Modifier.fillMaxWidth()) { Text("From " + chartDate(period.start)) }
+                                OutlinedButton({ picker = 2 }, Modifier.fillMaxWidth()) { Text("To " + chartDate(end)) }
                             } else {
-                                OutlinedButton({ picker = 2 }) { Text(period.label()) }
+                                OutlinedButton({ picker = 2 }, Modifier.fillMaxWidth()) { Text(period.label()) }
                             }
                             if (end < today) TextButton({ anchor = null }) { Text(if (range == StatementRange.CUSTOM) "Through today" else "Current") }
                         }

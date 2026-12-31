@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 · Backups, privacy and reminders
+
+- Save manual AES-encrypted ZIP backups. Preview and verify a replacement, create a safety copy and recover after an interrupted restore.
+- Export filtered transactions to unencrypted CSV. Review IDs, similar purchases, invalid rows and projected balances before importing supported transactions.
+- Protect app access with a PIN and optional biometrics. Set up offline reminders with private alerts, snooze and lock-aware navigation.
+- Find appearance, Home layout, notifications and app lock in Settings. Preview custom RGB, Dynamic and preset palettes. Drag to reorder Home and hold the shaded button to confirm destructive actions.
+- Remove unused accounts while protecting linked records. Use full-width date and filter controls and the new adaptive wallet icon.
+- Keep Room schema 10 and upgrade from v0.2.0–v0.5.0. See [release checks and recovery](docs/M6-QA.md) for measured results and pending physical tests.
+
 ## 0.5.0 · Budgets, reports and Quick Add
 
 - Create fixed or income-based monthly budgets with adjustable start dates, category limits, alerts, rollover, daily allowances and projections.

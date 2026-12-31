@@ -42,6 +42,7 @@ jobs:
         run: bash gradlew --no-daemon :app:assembleRelease :app:lintRelease
       - name: Verify checked-in Room schemas
         run: |
+          python3 .github/scripts/check-inventory.py
           test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/10.json
           git ls-files --error-unmatch app/schemas/*/1.json app/schemas/*/2.json app/schemas/*/3.json app/schemas/*/4.json app/schemas/*/5.json app/schemas/*/6.json app/schemas/*/7.json app/schemas/*/8.json app/schemas/*/9.json app/schemas/*/10.json
           git add --intent-to-add -- app/schemas
@@ -64,11 +65,21 @@ jobs:
           ref: 667174c7dbecc5b674f431940d8633c5cdd2331a
           path: .baseline4
           persist-credentials: false
+      - name: Check out v0.5.0
+        uses: actions/checkout@v5
+        with:
+          ref: 97752538688186d6ea97f0eb5574870e82432442
+          path: .baseline5
+          persist-credentials: false
       - name: Build prior apps and upgrade probes
         run: |
-          for dir in .baseline2 .baseline3 .baseline4; do
+          for dir in .baseline2 .baseline3 .baseline4 .baseline5; do
             cmp "$dir"/app/schemas/*/1.json app/schemas/*/1.json
             target="$dir/app/src/androidTest/java/com/shawkikjoha/finora"
+            if [[ "$dir" == .baseline5 ]]; then
+              cmp "$dir"/app/schemas/*/10.json app/schemas/*/10.json
+              cp .github/scripts/SchemaTenProbe.kt "$target/"
+            fi
             cp .github/scripts/UpgradeProbe.kt "$target/"
             if [[ "$dir" == .baseline3 ]]; then cp .github/scripts/PreferencesProbe.kt "$target/"; fi
             (cd "$dir" && bash gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest)
@@ -88,6 +99,7 @@ jobs:
           target: google_apis
           script: |
             bash .github/scripts/upgrade.sh
+            if [ "${{ matrix.api }}" = 26 ]; then bash .github/scripts/backup-check.sh; fi
             bash gradlew --no-daemon :app:connectedDebugAndroidTest
             if [ "${{ matrix.api }}" = 35 ]; then bash .github/scripts/release-smoke.sh; fi
       - name: Summarize test results

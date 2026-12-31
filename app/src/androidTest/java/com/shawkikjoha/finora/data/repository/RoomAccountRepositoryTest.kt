@@ -49,6 +49,39 @@ class RoomAccountRepositoryTest {
         ))
     }
 
+    @Test fun deletionChecksLatestLinksAndBothSidesOfTransfers() = runBlocking {
+        transfer()
+        for (row in listOf(cash, bank)) {
+            rejects(AccountIssue.LINKED) { repository.checkDeletion(row) }
+            rejects(AccountIssue.LINKED) { repository.delete(row) }
+        }
+        assertNotNull(db.transactions().find("transfer"))
+        assertEquals(2, repository.observe().first().rows.size)
+    }
+
+    @Test fun unusedAccountsCanBeRemovedAfterRevalidation() = runBlocking {
+        repository.save(cash)
+        repository.checkDeletion(cash)
+        repository.setArchived(cash, true)
+        rejects(AccountIssue.CHANGED) { repository.delete(cash) }
+        repository.delete(cash.copy(archived = true))
+        assertTrue(repository.observe().first().rows.isEmpty())
+        repository.save(bank)
+        repository.checkDeletion(bank)
+        RoomGoalRepository(db).save(Goal("goal", "Trip", Bdt(500), preferred = bank.id))
+        rejects(AccountIssue.LINKED) { repository.delete(bank) }
+        assertNotNull(db.accounts().find(bank.id))
+    }
+
+    @Test fun deletionRollsBackIfRemainingAccountsOverflow() = runBlocking {
+        val offset = cash.copy(opening = Bdt(-1))
+        repository.save(offset)
+        repository.save(cash.copy(id = "large", name = "Large", opening = Bdt(Long.MAX_VALUE)))
+        repository.save(cash.copy(id = "extra", name = "Extra", opening = Bdt(1)))
+        rejects(AccountIssue.OVERFLOW) { repository.delete(offset) }
+        assertNotNull(db.accounts().find(offset.id))
+    }
+
     @Test
     fun bothSidesOfATransferProtectTheOpeningDateAndKeepHistory() = runBlocking {
         transfer()

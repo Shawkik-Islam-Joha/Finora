@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora
 
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -58,6 +60,7 @@ class FinoraNavigationTest {
         compose.onNodeWithText("Income").assertIsSelected()
         compose.onNodeWithContentDescription("Back to More").performClick()
         compose.onNodeWithText("Your money").assertIsDisplayed()
+        compose.onNodeWithTag("settings").performScrollTo().performClick()
         compose.onNodeWithText("Finora ${BuildConfig.VERSION_NAME}").performScrollTo().assertIsDisplayed()
     }
 
@@ -91,6 +94,67 @@ class FinoraNavigationTest {
             compose.onAllNodesWithText("Your finances").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Your finances").assertIsDisplayed()
+    }
+
+    @Test fun reminderSurvivesReopening() {
+        compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("reminders").performScrollTo().performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithTag("new-reminder").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("new-reminder").performClick()
+        compose.onNodeWithTag("reminder-title").performTextReplacement("Rent reminder")
+        Espresso.closeSoftKeyboard()
+        compose.onNodeWithTag("save-reminder").performScrollTo().assertIsEnabled().performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Pause").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Pause").performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Resume").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithTag("reminders").performScrollTo().performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Resume").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Rent reminder").assertIsDisplayed()
+        compose.onNodeWithText("Resume").performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Pause").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun csvImportCanBeDismissedBeforeReading() {
+        compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("import-csv").performScrollTo().performClick()
+        compose.onNodeWithTag("csv-choose").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("confirm-import").assertDoesNotExist()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithTag("import-csv").assertIsDisplayed()
+    }
+
+    @Test fun csvExportOpensFromMoreAndKeepsFiltersOnRotation() {
+        compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("export-csv").performScrollTo().performClick()
+        compose.onNodeWithText("Custom").performScrollTo().performClick()
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithText("Through  ", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("csv-account").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("csv-save").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Close").performScrollTo().performClick()
+        compose.onNodeWithTag("export-csv").assertIsDisplayed()
+    }
+
+    @Test fun restoreCanBeCancelledBeforeFileSelection() {
+        compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("restore").performScrollTo().performClick()
+        compose.onNodeWithText("Choose backup").assertIsDisplayed()
+        compose.onNodeWithTag("restore-confirm").assertDoesNotExist()
+        compose.onNodeWithText("Cancel").performScrollTo().performClick()
+        compose.onNodeWithTag("restore").assertIsDisplayed()
+    }
+
+    @Test fun backupRequiresMatchingPassphrases() {
+        compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("backup").performScrollTo().performClick()
+        compose.onNodeWithTag("backup-save").assertIsNotEnabled()
+        compose.onNodeWithTag("backup-password").performTextReplacement("sample backup test")
+        compose.onNodeWithTag("backup-confirm").performTextReplacement("different password")
+        compose.onNodeWithTag("backup-save").assertIsNotEnabled()
+        compose.onNodeWithTag("backup-confirm").performTextReplacement("sample backup test")
+        compose.onNodeWithTag("backup-save").assertIsEnabled()
+        compose.onNodeWithText("Close").performScrollTo().performClick()
     }
 
     @Test fun planningToolsOpenFromMoreAndReturnToTheGrid() {

@@ -48,6 +48,8 @@ internal data class AccountsState(
     val detailsId: String? = null,
     val editor: AccountDraft? = null,
     val pendingArchive: Account? = null,
+    val pendingDelete: Account? = null,
+    val checking: Boolean = false,
     val saving: Boolean = false,
     val issue: AccountIssue? = null,
 )
@@ -102,32 +104,53 @@ internal class AccountsViewModel(private val repository: AccountRepository) : Vi
         it.copy(pendingArchive = account, issue = null)
     }
 
+    fun confirmDelete(account: Account) {
+        if (current.value.saving) return
+        current.update { it.copy(pendingDelete = account, checking = true, issue = null) }
+        viewModelScope.launch {
+            val issue = try {
+                repository.checkDeletion(account)
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                (e as? AccountException)?.issue ?: AccountIssue.STORAGE
+            }
+            current.update { if (it.pendingDelete == account) it.copy(checking = false, issue = issue) else it }
+        }
+    }
+
     fun dismiss() {
         if (!current.value.saving) current.update {
-            it.copy(editor = null, pendingArchive = null, issue = null)
+            it.copy(editor = null, pendingArchive = null, pendingDelete = null, checking = false, issue = null)
         }
     }
 
     fun submit() {
         val state = current.value
         if (state.saving) return
-        val target = state.pendingArchive
+        val deleting = state.pendingDelete != null
+        if (deleting && (state.checking || state.issue != null)) return
+        val target = state.pendingDelete ?: state.pendingArchive
         val draft = state.editor
         if (target == null && draft == null) return
         current.update { it.copy(saving = true, issue = null) }
         viewModelScope.launch {
             try {
-                if (target != null) {
+                if (deleting) {
+                    repository.delete(requireNotNull(target))
+                } else if (target != null) {
                     repository.setArchived(target, !target.archived)
                 } else {
                     val form = requireNotNull(draft)
                     repository.save(form.toAccount(), form.original)
                 }
                 current.update {
-                    it.copy(saving = false, editor = null, pendingArchive = null, archived = false,
+                    it.copy(saving = false, editor = null, pendingArchive = null, pendingDelete = null, archived = deleting && state.archived,
                         detailsId = if (target == null) it.detailsId else null)
                 }
                 messages.tryEmit(when {
+                    deleting -> R.string.account_deleted
                     target == null -> R.string.account_saved
                     target.archived -> R.string.account_restored
                     else -> R.string.account_archived

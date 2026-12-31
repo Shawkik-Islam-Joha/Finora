@@ -22,11 +22,11 @@ import kotlinx.coroutines.flow.catch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRepository, close: () -> Unit) {
+internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRepository, initialId: String? = null, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     val records by remember(repo) { repo.observe().catch { failed = true } }.collectAsStateWithLifecycle(null)
     val ledger by remember(transactions) { transactions.observeOverview().catch { failed = true } }.collectAsStateWithLifecycle(null)
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable { mutableStateOf<String?>(initialId) }
     var mode by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
