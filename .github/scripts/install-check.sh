@@ -89,7 +89,10 @@ for origin in tagged9 current; do
     for file in source.zip install-fixture.txt; do
         adb -e shell -T "run-as $package sh -c 'cat > files/$file'" < "$temp/$file"
     done
-    for phase in interrupt verifyOriginal replace verifyReplacement recoverSafety verifySafety; do
+    probe interrupt RecoveryProbe
+    probe verifyOriginal RecoveryProbe
+    probe replace RecoveryConfirmationProbe
+    for phase in verifyReplacement recoverSafety verifySafety; do
         probe "$phase" RecoveryProbe
     done
     cleanup

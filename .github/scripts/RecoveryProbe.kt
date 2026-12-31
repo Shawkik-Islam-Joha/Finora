@@ -1,5 +1,13 @@
 package com.shawkikjoha.finora
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.shawkikjoha.finora.ui.RestoreConfirmation
+import org.junit.Rule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.backup.*
 import com.shawkikjoha.finora.domain.*
@@ -76,14 +84,6 @@ class RecoveryProbe {
         original()
     }
 
-    @Test fun replace() = runBlocking {
-        val ready = inspect()
-        assertEquals(5L, ready.meta.rows.getValue("transactions"))
-        assertEquals(Bdt(113501), ready.summary.available)
-        assertEquals(Bdt(138501), ready.summary.total)
-        ready.replace(app)
-    }
-
     @Test fun verifyReplacement() = runBlocking {
         localLock()
         fixture.verify(fixture.candidateCode, localPolicy)
@@ -116,4 +116,48 @@ class RecoveryProbe {
     }
 
     @Test fun verifySafety() = runBlocking { original() }
+}
+
+// Exercise the same preview and press handling as RestoreScreen, with an isolated ZIP.
+class RecoveryConfirmationProbe {
+    @get:Rule val ui = createComposeRule()
+
+    @Test fun replace() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as FinoraApplication
+        val ready = runBlocking {
+            stageRestore(app, "synthetic-source".toCharArray()) { File(app.filesDir, "source.zip").inputStream() }
+        }
+        assertEquals(5L, ready.meta.rows.getValue("transactions"))
+        assertEquals(Bdt(113501), ready.summary.available)
+        assertEquals(Bdt(138501), ready.summary.total)
+        val current = InstrumentationRegistry.getArguments().getString("origin") == "current"
+        val amount = if (current) "EUR 1,385.01" else "৳1,385.01"
+        var confirmations = 0
+        ui.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                RestoreConfirmation(ready, safety = {}) { confirmations++ }
+            }
+        }
+        ui.onNodeWithText("Total funds  $amount").assertDoesNotExist()
+        ui.onNodeWithText("Show totals").performScrollTo().performClick()
+        ui.onNodeWithText("Total funds  $amount").assertExists()
+        val hold = ui.onNodeWithTag("restore-confirm").performScrollTo()
+        ui.mainClock.autoAdvance = false
+        try {
+            hold.performTouchInput { down(center) }
+            ui.mainClock.advanceTimeBy(500)
+            hold.performTouchInput { up() }
+            ui.mainClock.advanceTimeBy(1100)
+            assertEquals(0, confirmations)
+            assertNull(app.index.read())
+            assertEquals(Bdt(7890), runBlocking { app.ledger.snapshot().summary().total })
+            hold.performTouchInput { down(center) }
+            ui.mainClock.advanceTimeBy(1100)
+            hold.performTouchInput { up() }
+        } finally {
+            ui.mainClock.autoAdvance = true
+        }
+        ui.runOnIdle { assertEquals(1, confirmations) }
+        runBlocking { ready.replace(app) }
+    }
 }

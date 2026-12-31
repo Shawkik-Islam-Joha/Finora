@@ -95,7 +95,10 @@ class NotificationTest {
         val raw = prefs.all.entries.single { it.key.startsWith("rule:") }.value as String
         val token = Delivery.read(raw)!!.token
         assertTrue(token.isNotBlank())
-        fun waitFor(tag: String) = ui.waitUntil(20000) { ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        // During intent handoff the old window can detach before the new root registers.
+        fun waitFor(tag: String) = ui.waitUntil(20000) {
+            ui.onAllNodesWithTag(tag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
         fun unlock() {
             waitFor("locked")
             ui.onNodeWithTag("reminder-detail").assertDoesNotExist()
