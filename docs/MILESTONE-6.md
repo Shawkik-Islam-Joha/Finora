@@ -83,10 +83,15 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 ## M6.10 · Integration, device QA and v0.9.0 release
 
-- [ ] Check More navigation, accessible labels, TalkBack, large text, light/dark themes, keyboard handling and hold-to-delete. Keep Discard single-tap.
-- [ ] Exercise upgrade → backup → restore → import → report reconciliation with 10,000+ synthetic entries. Measure elapsed time, memory and responsiveness. Verify no duplicate transactions or reminders.
-- [ ] Run JVM, lint, schema, migration and device tests on API 26, 30 and 35, including an optimized offline build. Verify the Samsung file picker for CSV import, CSV export and ZIP files, preview totals, safety backup, cancellation and hold-to-replace on synthetic data. Verify live fingerprint unlock, cancellation, changed enrollment, PIN fallback, Recents and screen transitions for content flashes. Record physical Samsung M14 results separately and disclose unverified cases.
-- [ ] Update version metadata, README, architecture, changelog, recovery instructions and QA evidence. Verify PR checks, merge, verify main, tag the tested commit, publish v0.9.0 and prune merged milestone branches.
+[Release evidence and recovery guide](M6-QA.md) · [Android CI on 8745d03](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52930497397)
+
+- [x] Check More navigation, accessible labels, large text, light/dark themes, keyboard handling and hold-to-delete. Keep Discard single-tap.
+- [x] Exercise upgrade → backup → restore → import → report reconciliation with 20,005 synthetic entries. Measure elapsed time, memory and responsiveness. Verify no duplicate transactions or reminders after reopening.
+- [x] Run JVM, lint, schema, migration and emulator tests on API 26, 30 and 35, including an optimized offline build on API 35.
+- [x] Update version metadata, README, architecture, changelog, recovery instructions and QA evidence.
+- [ ] Complete the [physical Samsung M14 checklist](M6-QA.md#pending-physical-checks) for TalkBack, ZIP and CSV picker flows, preview totals, safety backup, cancellation, hold-to-replace, fingerprint enrollment and fallback, Recents, transitions and reminders.
+
+Track final PR checks, merge, main verification, tagging the tested commit, publishing [v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) and pruning merged milestone branches in [PR #6](https://github.com/Shawkik-Islam-Joha/Finora/pull/6).
 
 ## Scope boundaries
 

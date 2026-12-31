@@ -1,6 +1,6 @@
 # M6.1 · Portable data and in-place upgrades
 
-[Milestone 6](MILESTONE-6.md) starts from [v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/tree/97752538688186d6ea97f0eb5574870e82432442), version code 5. The candidate is 0.9.0-dev, code 6, with the same package and Room schema 10. M6.2 creates encrypted ZIP backups. M6.3 restores verified backups. M6.5 exports filtered CSV files. M6.6 previews and imports supported CSV transactions.
+[Milestone 6](MILESTONE-6.md) starts from [v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/tree/97752538688186d6ea97f0eb5574870e82432442), version code 5. The upgrade targets v0.9.0, code 6, with the same package and Room schema 10. M6.2 creates encrypted ZIP backups. M6.3 restores verified backups. M6.5 exports filtered CSV files. M6.6 previews and imports supported CSV transactions.
 
 ## Room inventory
 
