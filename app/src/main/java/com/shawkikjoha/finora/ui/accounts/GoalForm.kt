@@ -28,7 +28,7 @@ private fun Choices(values: List<Pair<String, String>>, selected: String?, selec
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         values.forEach { (id, name) ->
-            FilterChip(selected == id, { select(id) }, { Text(name) })
+            FilterChip(selected == id, { select(id) }, { Text(name) }, Modifier.weight(1f))
         }
     }
 }
@@ -102,7 +102,7 @@ internal fun GoalForm(
                     Choices(GoalType.entries.map { it.name to it.label() }, type.name) { type = GoalType.valueOf(it) }
                     Text(stringResource(R.string.goal_priority))
                     Choices(Priority.entries.map { it.name to it.label() }, priority.name) { priority = Priority.valueOf(it) }
-                    TextButton({ picker = true }) { Text(stringResource(R.string.goal_deadline) + (deadline?.let { " · " + it } ?: "")) }
+                    OutlinedButton({ picker = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.goal_deadline) + (deadline?.let { " · " + it } ?: "")) }
                     if (deadline != null) TextButton({ day = null }) { Text(stringResource(R.string.goal_clear_date)) }
                 }
                 if (editing || adding || deduct) {

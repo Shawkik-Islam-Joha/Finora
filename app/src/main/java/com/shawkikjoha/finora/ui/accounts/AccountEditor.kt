@@ -91,7 +91,7 @@ internal fun AccountEditor(
                                     selected = draft.type == type,
                                     onClick = { change(draft.copy(type = type)) },
                                     label = { Text(stringResource(type.style().label)) },
-                                    enabled = !busy, modifier = Modifier.testTag("type-" + type.name),
+                                    enabled = !busy, modifier = Modifier.weight(1f).testTag("type-" + type.name),
                                 )
                             }
                         }

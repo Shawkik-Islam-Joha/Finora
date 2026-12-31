@@ -1,6 +1,8 @@
 package com.shawkikjoha.finora
 
 import com.shawkikjoha.finora.data.ReminderStore
+import com.shawkikjoha.finora.ui.theme.Appearance
+import com.shawkikjoha.finora.ui.theme.Palette
 import com.shawkikjoha.finora.domain.Reminder
 import androidx.datastore.preferences.core.*
 import androidx.room.Room
@@ -37,6 +39,7 @@ class BackupTest {
     private suspend fun save(to: BackupDestination = target) {
         createBackup(db, {
             mapOf("dashboard" to preferencesOf(booleanPreferencesKey("masked") to false,
+                Appearance.key to Appearance(palette = Palette.CUSTOM, rgb = 0x019ABC).encode(),
                 ReminderStore.key to setOf(ReminderStore.encode(Reminder(java.util.UUID.randomUUID().toString(),
                     "Rent", java.time.LocalTime.NOON, java.time.LocalDate.of(2030, 1, 1)))),
                 stringSetPreferencesKey("disabled") to emptySet<String>()),
@@ -62,7 +65,10 @@ class BackupTest {
             val manifest = JSONObject(read("manifest.json"))
             assertEquals(26, manifest.getJSONObject("rows").length())
             assertEquals(4, manifest.getJSONObject("files").length())
+
             val settings = JSONObject(read("settings.json"))
+            assertEquals(Appearance(palette = Palette.CUSTOM, rgb = 0x019ABC),
+                Appearance.decode(settings.getJSONObject("dashboard").getString("appearance-v1")))
             assertEquals("0123", settings.getJSONObject("savings").getString("digits:s"))
             assertEquals("Rent", ReminderStore.decode(setOf(settings.getJSONObject("dashboard")
                 .getJSONArray("reminders-v1").getString(0))).single().title)

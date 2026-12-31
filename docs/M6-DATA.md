@@ -49,6 +49,7 @@ Include these values in encrypted backups only. Exclude all preferences from CSV
 | dashboard | masked | Boolean | Apply before displaying amounts |
 | dashboard | quick-add-v1 | String set | Validate each JSON template and its unique ID, name, kind, decimal amount, source, destination, category and note. Keep archived references disabled for posting. Never execute a template on restore |
 | dashboard | reminders-v1 | String set | Validate unique rule IDs, title, local time, recurrence, date or typed record reference and pause state. Exclude Android jobs and permissions |
+| dashboard | appearance-v1 | String | Validate display mode, palette and the 24-bit custom RGB value. Dynamic uses the destination device wallpaper when supported. |
 | savings | monthlyTarget | Long | Positive poisha when present |
 | savings | institution:$id | String | Savings profile, at most 80 characters |
 | savings | nickname:$id | String | Savings profile, at most 60 characters |

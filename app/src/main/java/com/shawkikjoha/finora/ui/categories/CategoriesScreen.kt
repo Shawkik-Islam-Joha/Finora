@@ -62,13 +62,13 @@ private fun CategoryList(state: CategoriesState, rows: List<Category>, model: Ca
             ) {
                 for (kind in listOf(CategoryKind.EXPENSE, CategoryKind.INCOME)) {
                     FilterChip(
-                        selected = state.kind == kind,
+                        selected = state.kind == kind, modifier = Modifier.weight(1f),
                         onClick = { model.select(kind) },
                         label = { Text(stringResource(if (kind == CategoryKind.INCOME) R.string.income else R.string.expenses)) },
                     )
                 }
                 FilterChip(
-                    selected = state.archived,
+                    selected = state.archived, modifier = Modifier.weight(1f),
                     onClick = model::toggleArchived,
                     label = { Text(stringResource(R.string.archived_accounts)) },
                     leadingIcon = {

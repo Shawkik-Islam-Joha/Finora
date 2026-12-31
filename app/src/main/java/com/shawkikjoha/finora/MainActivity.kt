@@ -23,7 +23,11 @@ import com.shawkikjoha.finora.lock.*
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.shawkikjoha.finora.ui.FinoraApp
-import com.shawkikjoha.finora.ui.theme.FinoraTheme
+import com.shawkikjoha.finora.ui.theme.*
+import com.shawkikjoha.finora.ui.home.homeStore
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
 
 class MainActivity : FragmentActivity() {
     internal val protection by viewModels<LockModel>()
@@ -120,7 +124,15 @@ class MainActivity : FragmentActivity() {
             }
         }
         setContent {
-            FinoraTheme {
+            val appearance = savedAppearance(app.homeStore) ?: Appearance()
+            val lightBars = !appearance.dark(isSystemInDarkTheme())
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = lightBars
+                    isAppearanceLightNavigationBars = lightBars
+                }
+            }
+            AppearanceTheme(appearance) {
                 LockGate(this@MainActivity, protection, { cipher ->
                     val info = BiometricPrompt.PromptInfo.Builder().setTitle("Unlock Finora")
                         .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)

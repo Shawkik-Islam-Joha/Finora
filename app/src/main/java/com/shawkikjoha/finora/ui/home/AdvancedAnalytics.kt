@@ -129,13 +129,13 @@ internal fun AdvancedAnalytics(close: () -> Unit) {
                         AnalysisRange.entries.forEach { option ->
                             FilterChip(range == option, { range = option },
                                 { Text(option.name.lowercase().replaceFirstChar { it.uppercase() }) },
-                                Modifier.testTag("analytics-" + option.name))
+                                Modifier.weight(1f).testTag("analytics-" + option.name))
                         }
                     }
                     if (range == AnalysisRange.CUSTOM) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton({ picker = 1 }) { Text("From ${chartDate(first)}") }
-                            OutlinedButton({ picker = 2 }) { Text("To ${chartDate(last)}") }
+                            OutlinedButton({ picker = 1 }, Modifier.fillMaxWidth()) { Text("From ${chartDate(first)}") }
+                            OutlinedButton({ picker = 2 }, Modifier.fillMaxWidth()) { Text("To ${chartDate(last)}") }
                         }
                     } else if (range != AnalysisRange.TODAY) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -148,7 +148,7 @@ internal fun AdvancedAnalytics(close: () -> Unit) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SectionChoice.entries.forEach { option ->
                             FilterChip(section == option, { section = option }, { Text(option.title) },
-                                Modifier.testTag("analytics-" + option.name))
+                                Modifier.weight(1f).testTag("analytics-" + option.name))
                         }
                     }
                 }
@@ -201,7 +201,7 @@ internal fun AdvancedAnalytics(close: () -> Unit) {
                                     Breakdown.LARGEST -> "Largest entries"
                                     else -> option.name.lowercase().replaceFirstChar { it.uppercase() }
                                 }
-                                FilterChip(breakdown == option, { breakdown = option }, { Text(label) })
+                                FilterChip(breakdown == option, { breakdown = option }, { Text(label) }, Modifier.weight(1f))
                             }
                         }
                         Text(when (breakdown) {

@@ -139,7 +139,7 @@ internal fun HomeSettingsDialog(draft: HomeSettings, state: HomeState, model: Ho
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (number in listOf(3, 5, 10)) {
                             FilterChip(draft.recent == number, { model.customize(draft.copy(recent = number)) },
-                                label = { Text(number.toString()) }, modifier = Modifier.testTag("count-$number"))
+                                label = { Text(number.toString(), Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, modifier = Modifier.weight(1f).testTag("count-$number"))
                         }
                     }
                     HorizontalDivider()

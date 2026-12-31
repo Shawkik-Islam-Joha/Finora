@@ -66,7 +66,7 @@ internal fun SavingsForm(
                     "release" -> {
                         holds.forEach { row ->
                             FilterChip(row.goalId == goal, { goal = row.goalId },
-                                label = { Text(row.name + " · " + row.amount.format()) })
+                                label = { Text(row.name + " · " + row.amount.format()) }, modifier = Modifier.fillMaxWidth())
                         }
                         Field(stringResource(R.string.sv_release_bdt), amount) { amount = it }
                         Text(stringResource(R.string.sv_release_help))

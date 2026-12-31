@@ -58,8 +58,8 @@ internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transac
                         WealthList(R.string.goal_new, "new-goal", !archived, { launch(GoalAction.NEW) }) {
                             item {
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(!archived, { archived = false }, { Text(stringResource(R.string.active_accounts)) })
-                                    FilterChip(archived, { archived = true }, { Text(stringResource(R.string.archived_accounts)) })
+                                    FilterChip(!archived, { archived = false }, { Text(stringResource(R.string.active_accounts), Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, Modifier.weight(1f))
+                                    FilterChip(archived, { archived = true }, { Text(stringResource(R.string.archived_accounts), Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, Modifier.weight(1f))
                                 }
                             }
                             if (visible.isEmpty()) item { Text(stringResource(if (archived) R.string.goal_no_archive else R.string.goal_empty)) }

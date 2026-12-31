@@ -36,7 +36,7 @@ internal fun WealthOptions(title: String, values: List<Pair<String, String>>, cu
         return
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        values.forEach { (key, label) -> FilterChip(key == current, { choose(key) }, { Text(label) }) }
+        values.forEach { (key, label) -> FilterChip(key == current, { choose(key) }, { Text(label) }, Modifier.weight(1f)) }
     }
 }
 
@@ -144,7 +144,7 @@ internal fun DepositForm(
                         WealthOptions("Payment account", payments.map { it.account.id to it.account.name }, payment) { payment = it }
                         if (renew) Text("Carry forward " + record!!.outstanding.format() + " without posting another transfer.")
                     }
-                    TextButton({ picker = "start" }) { Text((if (new) "Start · " else "Date · ") + from) }
+                    OutlinedButton({ picker = "start" }, Modifier.fillMaxWidth()) { Text((if (new) "Start · " else "Date · ") + from) }
                     if (mode == "Close") Text("Return principal · " + record!!.outstanding.format())
                     else if (!(renew && !dps)) WealthField(when {
                         new && dps -> "Monthly installment (BDT)"
@@ -157,7 +157,7 @@ internal fun DepositForm(
                             CountField("Term in months", term) { term = it }
                             CountField("Due day (1–31)", due, 31) { due = it }
                         } else {
-                            TextButton({ picker = "end" }) { Text("Maturity · " + LocalDate.ofEpochDay(end)) }
+                            OutlinedButton({ picker = "end" }, Modifier.fillMaxWidth()) { Text("Maturity · " + LocalDate.ofEpochDay(end)) }
                             val periods = listOf("1" to "Monthly", "3" to "Quarterly", "6" to "Half-yearly", "12" to "Yearly")
                             WealthOptions("Interest payout", listOf("0" to "At maturity") + periods, frequency.toString()) { frequency = it.toInt() }
                             WealthOptions("Compounding", listOf("0" to "Simple") + periods, compounds.toString()) { compounds = it.toInt() }

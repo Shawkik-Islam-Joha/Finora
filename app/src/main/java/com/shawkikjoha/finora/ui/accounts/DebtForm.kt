@@ -154,13 +154,13 @@ internal fun DebtForm(
                     WealthField("Original principal (৳)", principal) { principal = it }
                     if (!funded) {
                         WealthField("Outstanding now (blank = original)", outstanding) { outstanding = it }
-                        OutlinedButton({ picker = "date" }) { Text("Issued · $day") }
+                        OutlinedButton({ picker = "date" }, Modifier.fillMaxWidth()) { Text("Issued · $day") }
                     }
                     WealthOptions("Schedule", LoanMethod.entries.map { it.name to it.label }, method.name) {
                         method = LoanMethod.valueOf(it)
                     }
                     if (!formal) {
-                        OutlinedButton({ picker = "due" }) { Text(if (dueSet) "Due · $due" else "Add due date") }
+                        OutlinedButton({ picker = "due" }, Modifier.fillMaxWidth()) { Text(if (dueSet) "Due · $due" else "Add due date") }
                         if (dueSet) TextButton({ dueSet = false }) { Text("Clear due date") }
                     } else {
                         WealthOptions("Frequency", LoanFrequency.entries.map { it.name to it.label }, frequency.name) {
@@ -173,7 +173,7 @@ internal fun DebtForm(
                                 minLines = 3, maxLines = 7, label = { Text("Lender schedule") })
                         } else {
                             CountField("Installments (1–1200)", count) { count = it }
-                            OutlinedButton({ picker = "due" }) { Text("First due · $due") }
+                            OutlinedButton({ picker = "due" }, Modifier.fillMaxWidth()) { Text("First due · $due") }
                             WealthField("Estimated fee per installment (৳)", fee) { fee = it }
                         }
                         terms?.schedule?.let {
@@ -184,7 +184,7 @@ internal fun DebtForm(
                 }
                 if (paying) {
                     Text("${old!!.terms.party} · outstanding ${old.remaining.format()}")
-                    OutlinedButton({ picker = "date" }) { Text("Date · $day") }
+                    OutlinedButton({ picker = "date" }, Modifier.fillMaxWidth()) { Text("Date · $day") }
                     if (mode == NEXT || mode == SETTLE) Text("Principal · ${amount?.format()}")
                     else WealthField("Principal (৳)", principal) { principal = it }
                     if (!writeOff) {

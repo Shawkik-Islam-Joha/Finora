@@ -183,16 +183,17 @@ private fun Set<String>.toggle(id: String) = if (id in this) this - id else this
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Options(label: Int? = null, content: @Composable () -> Unit) {
+private fun Options(label: Int? = null, content: @Composable FlowRowScope.() -> Unit) {
     Column {
         if (label != null) Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Option(name: String, tag: String, selected: Boolean, click: () -> Unit) {
-    FilterChip(selected, click, label = { Text(name) }, modifier = Modifier.testTag("filter-$tag"))
+private fun FlowRowScope.Option(name: String, tag: String, selected: Boolean, click: () -> Unit) {
+    FilterChip(selected, click, label = { Text(name) }, modifier = Modifier.weight(1f).testTag("filter-$tag"))
 }
 
 @Composable

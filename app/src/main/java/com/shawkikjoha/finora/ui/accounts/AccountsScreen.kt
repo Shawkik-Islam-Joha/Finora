@@ -74,18 +74,19 @@ internal fun AccountsRoute(
                     ) {
                         item { Overview(data) }
                         item {
-                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
                                 FilterChip(
                                     selected = !state.archived, onClick = { model.showArchived(false) },
                                     label = { Text(stringResource(R.string.account_count,
-                                        stringResource(R.string.active_accounts), activeCount)) },
-                                    modifier = Modifier.testTag("active-filter"),
+                                        stringResource(R.string.active_accounts), activeCount), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                                    modifier = Modifier.weight(1f).testTag("active-filter"),
                                 )
                                 FilterChip(
                                     selected = state.archived, onClick = { model.showArchived(true) },
                                     label = { Text(stringResource(R.string.account_count,
-                                        stringResource(R.string.archived_accounts), archivedCount)) },
-                                    modifier = Modifier.testTag("archived-filter"),
+                                        stringResource(R.string.archived_accounts), archivedCount), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                                    modifier = Modifier.weight(1f).testTag("archived-filter"),
                                 )
                                 OrganizeMenu(state.options, model::organize)
                             }

@@ -72,7 +72,7 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         for (side in LoanDirection.entries) {
                                             FilterChip(direction == side, { direction = side; saved = false },
-                                                { Text(side.title + " · " + all.gross(side)) }, Modifier.testTag(side.name))
+                                                { Text(side.title + " · " + all.gross(side)) }, Modifier.weight(1f).testTag(side.name))
                                         }
                                     }
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

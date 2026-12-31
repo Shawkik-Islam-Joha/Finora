@@ -4,11 +4,9 @@ import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -151,6 +149,7 @@ internal fun CsvImportScreen(app: FinoraApplication, close: () -> Unit) {
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 private fun ImportReview(plan: ImportPlan, modifier: Modifier) {
     var tab by remember(plan) { mutableIntStateOf(0) }
     val rows = remember(plan, tab) {
@@ -178,9 +177,9 @@ private fun ImportReview(plan: ImportPlan, modifier: Modifier) {
         item { Text("Matches use IDs first, then unique names when IDs are blank. Dates shown in ${plan.zone.id}.",
             style = MaterialTheme.typography.bodySmall) }
         item {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("All", "Rejected", "Skipped", "Similar").forEachIndexed { i, label ->
-                    FilterChip(tab == i, { tab = i }, { Text(label) })
+                    FilterChip(tab == i, { tab = i }, { Text(label) }, Modifier.weight(1f))
                 }
             }
         }
