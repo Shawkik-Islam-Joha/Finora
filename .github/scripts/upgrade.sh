@@ -117,8 +117,21 @@ lock_phase() {
     echo "App lock phase passed: $phase"
     adb -e shell am force-stop "$package"
 }
+notification_phase() {
+    local phase="$1" result
+    result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.NotificationTest#$phase" \
+        "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
+    printf '%s\n' "$result"
+    grep -Fxq 'OK (1 test)' <<< "$result"
+    echo "Notification phase passed: $phase"
+}
 lock_phase enroll
+if [[ "$api" -ge 33 ]]; then
+    notification_phase denied
+    adb -e shell pm grant "$package" android.permission.POST_NOTIFICATIONS
+fi
 if [[ "$api" == 35 ]]; then
+    notification_phase prepareReboot
     before="$(adb -e shell settings get global boot_count | tr -d '\r')"
     adb -e reboot
     timeout 180 adb -e wait-for-device
@@ -130,19 +143,19 @@ if [[ "$api" == 35 ]]; then
     after="$(adb -e shell settings get global boot_count | tr -d '\r')"
     [[ "$after" -gt "$before" ]]
     adb -e shell wm dismiss-keyguard
+    # Check the receiver rearmed Android before reopening the app.
+    for attempt in {1..60}; do
+        if adb -e shell dumpsys alarm | grep -F -A5 "$package" | grep -F 'tick' >/dev/null; then break; fi
+        if [[ "$attempt" == 60 ]]; then
+            adb -e shell dumpsys alarm | grep -F "$package"
+            exit 1
+        fi
+        sleep 1
+    done
+    notification_phase afterReboot
     echo "Emulator reboot verified before locked cold start"
 fi
 lock_phase coldStart
-# Opt in only on this disposable install. Exercise delivery while offline on API 35.
-if [[ "$api" -ge 33 ]]; then
-    result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.NotificationTest#denied" \
-        "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
-    printf '%s\n' "$result"
-    grep -Fxq 'OK (1 test)' <<< "$result"
-    echo "Notification phase passed: denied"
-    adb -e shell am force-stop "$package"
-    adb -e shell pm grant "$package" android.permission.POST_NOTIFICATIONS
-fi
 if [[ "$api" == 35 ]]; then
     offline="$(adb -e shell settings get global airplane_mode_on | tr -d '\r')"
     restore_emulator_state() {
@@ -169,11 +182,7 @@ if [[ "$api" == 35 ]]; then
     done
 fi
 for phase in deliver lockedNavigation; do
-    result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.NotificationTest#$phase" \
-        "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
-    printf '%s\n' "$result"
-    grep -Fxq 'OK (1 test)' <<< "$result"
-    echo "Notification phase passed: $phase"
+    notification_phase "$phase"
     if [[ "$api" == 35 && "$phase" == deliver ]]; then
         adb -e shell cmd power set-mode 0
         adb -e shell dumpsys battery reset
@@ -185,6 +194,9 @@ lock_phase changeAndTimeout
 if [[ "$api" == 35 ]]; then lock_phase privateRecents; fi
 lock_phase disableAfterRestart
 lock_phase disabledColdStart
+notification_phase unlockedNavigation
+notification_phase paymentAndRestore
+if [[ "$api" == 35 ]]; then notification_phase channelRecovery; fi
 # Check synthetic sensitive strings without printing any matching log lines.
 adb -e logcat -d -v brief | python3 -c '
 import sys

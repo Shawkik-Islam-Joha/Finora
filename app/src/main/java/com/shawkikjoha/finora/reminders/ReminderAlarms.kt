@@ -89,7 +89,10 @@ internal class ReminderAlarms(private val app: FinoraApplication) {
 
     private fun arm(time: Long?) {
         val tick = intent("tick")
-        if (time == null) alarms.cancel(tick)
+        if (time == null) {
+            alarms.cancel(tick)
+            tick.cancel()
+        }
         else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, tick)
     }
 
@@ -100,9 +103,11 @@ internal class ReminderAlarms(private val app: FinoraApplication) {
 
     suspend fun target(token: String): Reminder? = withContext(Dispatchers.IO) {
         mutex.withLock {
-            if (!enabled.value || prefs.getString("dataset", null) != dataset) return@withLock null
+            val generation = dataset
+            if (!enabled.value || !available || prefs.getString("dataset", null) != generation) return@withLock null
             val entry = journal().entries.find { it.value.token == token && token.isNotEmpty() } ?: return@withLock null
             val data = app.schedule().first()
+            if (generation != dataset || !enabled.value || !available) return@withLock null
             data.rules.find { rule -> rule.id == entry.key && !rule.paused && rule.revision() == entry.value.revision &&
                 (rule.link == null || data.sources.any { it.link == rule.link && entry.value.last?.let(it.dates::contains) == true }) }
         }
@@ -131,11 +136,22 @@ internal class ReminderAlarms(private val app: FinoraApplication) {
                 if (id !in pending) changes.remove("rule:$id")
                 if (delivery.token.isNotEmpty() && pending[id]?.token != delivery.token) manager.cancel(id, 1)
             }
-            check(changes.commit())
+            // Persist outstanding tokens with the schedule so an interrupted post can resume.
+            val retry = prefs.getStringSet("unposted", emptySet()).orEmpty()
+            val outstanding = pending.filter { (id, item) ->
+                item.token.isNotEmpty() && (item.token != old[id]?.token || item.token in retry)
+            }.mapValues { it.value.token }
+            val remaining = outstanding.values.toMutableSet()
+            check(changes.putStringSet("unposted", remaining.toSet()).commit())
             arm(pending.values.mapNotNull { it.wake }.minOrNull())
-            for ((id, delivery) in pending) {
-                if (delivery.token.isNotEmpty() && delivery.token != old[id]?.token &&
-                    enabled.value && available && generation == dataset) post(id, delivery.token)
+            for ((id, nextToken) in outstanding) {
+                if (!enabled.value || !available || generation != dataset) break
+                val visible = nextToken in retry && manager.activeNotifications.any {
+                    it.tag == id && it.id == 1 && it.notification.contentIntent == contentIntent(nextToken)
+                }
+                if (!visible) post(id, nextToken)
+                remaining.remove(nextToken)
+                check(prefs.edit().putStringSet("unposted", remaining.toSet()).commit())
             }
             failed.value = false
         } catch (e: CancellationException) {
@@ -146,6 +162,8 @@ internal class ReminderAlarms(private val app: FinoraApplication) {
         }
         Unit
     }
+
+    private fun contentIntent(token: String) = PendingIntent.getActivity(app, 0, openReminder(app, token), FLAGS)
 
     @android.annotation.SuppressLint("MissingPermission")
     private fun post(id: String, token: String) {
@@ -158,7 +176,7 @@ internal class ReminderAlarms(private val app: FinoraApplication) {
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setCategory(Notification.CATEGORY_REMINDER)
             .setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(app, 0, openReminder(app, token), FLAGS))
+            .setContentIntent(contentIntent(token))
             .setDeleteIntent(dismiss)
             .addAction(Notification.Action.Builder(null, "Snooze 15 min", intent(Command.SNOOZE.name, token)).build())
             .addAction(Notification.Action.Builder(null, "Dismiss", dismiss).build())
