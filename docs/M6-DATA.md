@@ -1,6 +1,6 @@
 # M6.1 · Portable data and in-place upgrades
 
-[Milestone 6](MILESTONE-6.md) starts from [v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/tree/97752538688186d6ea97f0eb5574870e82432442), version code 5. The candidate is 0.9.0-dev, code 6, with the same package and Room schema 10. M6.2 creates encrypted ZIP backups. M6.3 restores verified backups. M6.5 exports filtered CSV files. CSV import remains planned for M6.6.
+[Milestone 6](MILESTONE-6.md) starts from [v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/tree/97752538688186d6ea97f0eb5574870e82432442), version code 5. The candidate is 0.9.0-dev, code 6, with the same package and Room schema 10. M6.2 creates encrypted ZIP backups. M6.3 restores verified backups. M6.5 exports filtered CSV files. M6.6 previews and imports supported CSV transactions.
 
 ## Room inventory
 
@@ -124,6 +124,21 @@ The two exports share the same UTF-8 writer and header order. Rows are sorted by
 | `linked`, `role` | Whether a wealth event owns the posting, and its role when present. Keep `PRINCIPAL` separate from ordinary income and expenses. |
 
 Spreadsheet-sensitive fields receive a leading apostrophe, including formula prefixes after whitespace. Use the encrypted backup JSON for lossless original text. Account balances, settings, budgets, schedules and investment positions are outside the standalone export.
+
+## CSV import
+
+Open **More → Your data → Import CSV** and select a UTF-8 file with all [13 Finora columns](#transaction-columns) exactly once. Column order can vary. The reader supports a UTF-8 byte order mark, quoted fields, escaped double quotes and multiline notes. Use the original export when possible. M6.6 doubles a literal leading apostrophe on export so the reader can distinguish it from spreadsheet protection. In older files an apostrophe immediately before a formula prefix can be ambiguous. Review the note before confirming.
+
+Each preview row shows its starting line in the file. A malformed header, invalid UTF-8, unsafe file size or broken quoting stops the whole preview. Split large imports into files of at most 50,000 records and 16 million characters each. Keep individual fields within 8,192 characters and notes within 500.
+
+- **Accepted** rows are new income, expense or transfer postings. The preview lists the transaction ID, date in the device zone, mapped account, category or transfer destination, amount and note. One transfer moves the amount once between two distinct accounts. No account or category is created.
+- **Skipped** rows repeat the same ID and posting in the ledger or file. Reimporting a file adds no additional copies.
+- **Rejected** rows include linked or principal records, conflicting IDs, invalid amounts and timestamps, future dates, invalid transfers, unavailable references, reserved-fund violations and balance overflow. For full history including linked events, use encrypted restore.
+- **Similar** marks additional identical postings with distinct IDs. They remain accepted. Check these before confirming. Cancel and correct the file if any should be excluded.
+
+IDs take priority over labels. If a reference ID is blank, the exact name must identify one existing record. A nonempty unknown ID never falls back to a name. Leave both category fields empty for uncategorized income or expenses. Use a positive BDT amount with at most two decimal places and a timestamp with UTC offset and at most millisecond precision.
+
+Check the count and projected change in total funds and per-account balances. **Confirm import** saves only the accepted rows. The app repeats validation in a single Room transaction before inserting anything. If the preview has changed, reopen the file for review. Dismissing the preview saves nothing. A failed transaction rolls back the entire batch. CSV does not replace settings, budgets or existing history.
 
 ## Device-only app lock
 

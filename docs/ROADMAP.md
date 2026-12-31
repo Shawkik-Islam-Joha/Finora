@@ -12,7 +12,7 @@
 
 ## Current focus
 
-M1–M5 are released. [Milestone 6](MILESTONE-6.md) is underway for v0.9.0. M6.1–M6.5 are complete on the development branch. Finora supports encrypted ZIP backup and restore, optional app lock and [filtered CSV export](M6-DATA.md#standalone-csv-export). M6.6 will add CSV import. See the [v0.5.0 upgrade and QA guide](M5-QA.md) for the baseline.
+M1–M5 are released. [Milestone 6](MILESTONE-6.md) is underway for v0.9.0. M6.1–M6.6 are complete on the development branch. Finora supports encrypted ZIP backup and restore, optional app lock, [filtered CSV export](M6-DATA.md#standalone-csv-export) and [CSV import](M6-DATA.md#csv-import). M6.7 will add local reminder rules. See the [v0.5.0 upgrade and QA guide](M5-QA.md) for the baseline.
 
 ## Scope exclusions
 

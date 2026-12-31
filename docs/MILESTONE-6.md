@@ -50,10 +50,12 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 ## M6.6 · CSV import
 
-- [ ] Support Finora’s documented transaction columns. Preview mappings, dates, accounts, categories and transfer pairs before saving. Flag unsupported linked records instead of converting them to ordinary income or expenses.
-- [ ] Reuse ledger validation. Report row numbers for malformed fields, overflow, missing or archived references, invalid transfers and conflicts. Detect repeated imports without silently dropping legitimate matching purchases.
-- [ ] Show the projected balance change and accepted, skipped and rejected counts. Require confirmation and apply accepted rows atomically. Cancel or failure must leave the ledger unchanged.
-- [ ] Round-trip supported entries through M6.5. Repeat the same import, simulate interruption and verify balances, budgets, reports and record counts after reopening.
+[Android CI on 3fa2262](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52879771870) passed on API 26, 30 and 35 with 114 JVM tests. The [import tests](../app/src/androidTest/java/com/shawkikjoha/finora/CsvImportTest.kt) covered repeated imports, matching purchases, balance reservations, overflow, stale previews and rollback on the second insert. See [CSV import rules](M6-DATA.md#csv-import).
+
+- [x] Support Finora’s documented transaction columns. Preview mappings, dates, accounts, categories and transfer pairs before saving. Flag unsupported linked records instead of converting them to ordinary income or expenses.
+- [x] Reuse ledger validation. Report row numbers for malformed fields, overflow, missing or archived references, invalid transfers and conflicts. Detect repeated imports without silently dropping legitimate matching purchases.
+- [x] Show the projected balance change and accepted, skipped and rejected counts. Require confirmation and apply accepted rows atomically. Cancel or failure must leave the ledger unchanged.
+- [x] Round-trip supported entries through M6.5. Repeat the same import, simulate interruption and verify balances, budgets, reports and record counts after reopening.
 
 ## M6.7 · Local reminder rules
 
@@ -77,7 +79,7 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 - [ ] Check More navigation, accessible labels, TalkBack, large text, light/dark themes, keyboard handling and hold-to-delete. Keep Discard single-tap.
 - [ ] Exercise upgrade → backup → restore → import → report reconciliation with 10,000+ synthetic entries. Measure elapsed time, memory and responsiveness. Verify no duplicate transactions or reminders.
-- [ ] Run JVM, lint, schema, migration and device tests on API 26, 30 and 35, including an optimized offline build. Verify the Samsung file picker for standalone CSV and ZIP files, preview totals, safety backup, cancellation and hold-to-replace on synthetic data. Verify live fingerprint unlock, cancellation, changed enrollment, PIN fallback, Recents and screen transitions for content flashes. Record physical Samsung M14 results separately and disclose unverified cases.
+- [ ] Run JVM, lint, schema, migration and device tests on API 26, 30 and 35, including an optimized offline build. Verify the Samsung file picker for CSV import, CSV export and ZIP files, preview totals, safety backup, cancellation and hold-to-replace on synthetic data. Verify live fingerprint unlock, cancellation, changed enrollment, PIN fallback, Recents and screen transitions for content flashes. Record physical Samsung M14 results separately and disclose unverified cases.
 - [ ] Update version metadata, README, architecture, changelog, recovery instructions and QA evidence. Verify PR checks, merge, verify main, tag the tested commit, publish v0.9.0 and prune merged milestone branches.
 
 ## Scope boundaries

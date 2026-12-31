@@ -18,6 +18,8 @@ An offline-first personal finance manager for Android, built with Kotlin, Jetpac
 
 **More → Your data → Export CSV** in the development build exports all transactions or filters by date and account. Check the row count and choose a new file. The [CSV](docs/M6-DATA.md#standalone-csv-export) is readable without a password and cannot restore the app.
 
+Use **More → Your data → Import CSV** to [review Finora CSV rows](docs/M6-DATA.md#csv-import) and their effect on balances before saving. Matching IDs are skipped when unchanged. Different IDs can represent legitimate repeat purchases, so review similar entries. Linked transactions require encrypted restore.
+
 ## App lock in the development build
 
 Open **More → Privacy → App lock** to choose a six-digit PIN and optionally use strong biometrics. App lock starts off. When enabled, it protects access to Finora and hides its Recents preview. Home and Insights amount masking stays independent. The local database retains its existing storage format.
