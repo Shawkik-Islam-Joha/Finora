@@ -9,12 +9,24 @@ code="$(awk '/versionCode =/{print $3}' app/build.gradle.kts)"
 ((code > 6))
 if ((api >= 30)); then
     adb -e shell cmd connectivity airplane-mode enable
+    adb -e shell svc wifi disable
+    adb -e shell svc data disable
+    [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
 else
-    adb -e shell settings put global airplane_mode_on 1
+    # Oreo lacks cmd connectivity airplane-mode. A settings flag alone does
+    # not disconnect the radios. Check the resulting default network below.
+    for radio in wifi data; do
+        echo "Disabling $radio on API $api"
+        adb -e shell svc "$radio" disable || [[ $? == 137 ]]
+    done
+    for attempt in {1..15}; do
+        network="$(adb -e shell dumpsys connectivity | tr -d '\r' | grep -i 'Active default network:' || true)"
+        echo "API $api $network"
+        if grep -Eiq 'Active default network: (none|null)$' <<< "$network"; then break; fi
+        if [[ "$attempt" == 15 ]]; then exit 1; fi
+        sleep 1
+    done
 fi
-adb -e shell svc wifi disable
-adb -e shell svc data disable
-[[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
 
 install_pair() {
     adb -e install --no-incremental -t -r "$1/app/build/outputs/apk/debug/app-debug.apk"
