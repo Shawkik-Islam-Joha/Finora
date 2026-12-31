@@ -2,6 +2,8 @@ package com.shawkikjoha.finora.ui
 
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,7 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -41,52 +42,120 @@ import java.io.IOException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
+private enum class SettingsPage { APPEARANCE, LOCK, BACKUP, RESTORE, EXPORT, IMPORT, ABOUT, CURRENCY }
+
 @Composable
 internal fun SettingsScreen(app: FinoraApplication, store: DataStore<Preferences>, close: () -> Unit) {
     val lock = LocalLock.current
     val home = viewModel<HomeViewModel> { HomeViewModel(store) }
     val state by home.state.collectAsStateWithLifecycle()
     val saved = savedAppearance(store)
-    var editing by rememberSaveable { mutableStateOf(false) }
-    var protection by rememberSaveable { mutableStateOf(false) }
-    FeaturePage(close) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Settings", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                TextButton(close, Modifier.testTag("settings-close")) { Text("Close") }
+    var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val done = { page = null }
+    val exitSearch = { searching = false; query = "" }
+    val filter = query.trim()
+    fun matches(words: String) = words.contains(filter, ignoreCase = true)
+    FeaturePage(if (searching) exitSearch else close, leave = close) {
+        Column(Modifier.fillMaxSize()) {
+            PageTitle("Settings", if (searching) exitSearch else close, "settings-close") {
+                IconButton({ if (searching) exitSearch() else searching = true }, Modifier.testTag("settings-search")) {
+                    Icon(painterResource(if (searching) R.drawable.ic_activity_close else R.drawable.ic_activity_search),
+                        if (searching) "Close search" else "Search settings")
+                }
             }
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Appearance", style = MaterialTheme.typography.titleMedium)
-                OutlinedCard({ editing = true }, Modifier.fillMaxWidth().testTag("theme-settings"), enabled = saved != null) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Swatch(MaterialTheme.colorScheme.primary)
-                        Column(Modifier.weight(1f)) {
-                            Text("Theme", style = MaterialTheme.typography.titleMedium)
-                            if (saved != null) Text("${saved.mode.label} · ${saved.palette.label}")
-                        }
-                        Icon(painterResource(R.drawable.ic_category_next), null)
+            if (searching) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                singleLine = true, label = { Text("Search settings") })
+            val scroll = rememberScrollState()
+            LaunchedEffect(filter) { scroll.scrollTo(0) }
+            Column(Modifier.verticalScroll(scroll).padding(bottom = 16.dp)) {
+                var any = false
+                @Composable fun entry(icon: Int, title: String, detail: String, tag: String,
+                    enabled: Boolean = true, keywords: String = "", run: () -> Unit) {
+                    if (matches("$title $detail $keywords")) {
+                        any = true
+                        SettingsRow(icon, title, detail, tag, enabled, run)
                     }
                 }
-                OutlinedButton({ state.settings?.let(home::customize) }, Modifier.fillMaxWidth().testTag("settings-home"),
-                    enabled = state.settings != null && !state.saving) { Text(stringResource(R.string.home_customize)) }
+                entry(R.drawable.ic_settings, "Appearance", saved?.let { it.mode.label + " · " + it.palette.label } ?: "Loading…",
+                    "theme-settings", saved != null, "theme colors RGB dark light black dynamic") { page = SettingsPage.APPEARANCE }
+                entry(R.drawable.ic_account_money, "Base currency", "Bangladeshi taka · " + (saved?.currency?.mark ?: "৳"),
+                    "base-currency", saved != null, "BDT symbol code sign") { page = SettingsPage.CURRENCY }
+                entry(R.drawable.ic_home, stringResource(R.string.home_customize), "Reorder cards and change what you see",
+                    "settings-home", state.settings != null && !state.saving) { state.settings?.let(home::customize) }
                 if (state.failed && state.settings == null) TextButton(home::load) { Text("Retry loading Home settings") }
-                Text("Notifications", style = MaterialTheme.typography.titleMedium)
-                NotificationControl(app.reminderAlarms)
-                Text("Privacy", style = MaterialTheme.typography.titleMedium)
-                if (lock != null) OutlinedButton({ protection = true }, Modifier.fillMaxWidth().testTag("settings-lock")) {
-                    Text(if (lock.enabled) "App lock · On" else "App lock · Off")
+                if (matches("Notifications alerts reminders")) {
+                    any = true
+                    NotificationControl(app.reminderAlarms, asSetting = true)
                 }
-                Text(stringResource(R.string.privacy_detail), style = MaterialTheme.typography.bodyMedium)
-                HorizontalDivider()
-                Text(stringResource(R.string.foundation_version, BuildConfig.VERSION_NAME),
-                    Modifier.padding(bottom = 16.dp), style = MaterialTheme.typography.bodySmall)
+                if (lock != null) entry(R.drawable.ic_lock, "App lock",
+                    if (lock.enabled) "On · PIN and biometric settings" else "Off · Protect access to Finora",
+                    "app-lock", keywords = "privacy security PIN biometrics fingerprint") { page = SettingsPage.LOCK }
+                if (filter.isEmpty()) {
+                    HorizontalDivider()
+                    Text("Your data", Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+                entry(R.drawable.ic_backup, "Backup", "Save an encrypted ZIP", "backup", keywords = "data") { page = SettingsPage.BACKUP }
+                entry(R.drawable.ic_restore, "Restore", "Review and replace data from a backup", "restore") { page = SettingsPage.RESTORE }
+                entry(R.drawable.ic_csv, "Export CSV", "Save unencrypted transactions", "export-csv", keywords = "data") { page = SettingsPage.EXPORT }
+                entry(R.drawable.ic_import_csv, "Import CSV", "Preview transactions and check duplicates", "import-csv", keywords = "data") { page = SettingsPage.IMPORT }
+                if (filter.isEmpty()) HorizontalDivider()
+                entry(R.drawable.ic_info, "About", stringResource(R.string.foundation_version, BuildConfig.VERSION_NAME),
+                    "settings-about", keywords = "updates version license privacy") { page = SettingsPage.ABOUT }
+                if (!any) Text("No matching settings", Modifier.padding(16.dp))
             }
         }
-        if (protection && lock != null) LockSettings(lock) { protection = false }
         state.draft?.let { HomeSettingsDialog(it, state, home) }
-        if (editing && saved != null) ThemeEditor(store, saved) { editing = false }
+        when (page) {
+            SettingsPage.APPEARANCE -> if (saved != null) ThemeEditor(store, saved, done)
+            SettingsPage.LOCK -> if (lock != null) LockSettings(lock, done)
+            SettingsPage.BACKUP -> BackupScreen(app, done)
+            SettingsPage.RESTORE -> RestoreScreen(app, done)
+            SettingsPage.EXPORT -> CsvExportScreen(app, done)
+            SettingsPage.IMPORT -> CsvImportScreen(app, done)
+            SettingsPage.ABOUT -> AboutScreen(done)
+            SettingsPage.CURRENCY -> if (saved != null) CurrencyPicker(store, saved, done)
+            null -> Unit
+        }
     }
+}
+
+@Composable
+private fun CurrencyPicker(store: DataStore<Preferences>, saved: Appearance, close: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    AlertDialog(onDismissRequest = { if (!saving) close() }, title = { Text("Base currency") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Bangladeshi taka (BDT)")
+                Text("Choose how amounts appear. Balances and CSV values stay unchanged.",
+                    style = MaterialTheme.typography.bodyMedium)
+                Column(Modifier.selectableGroup()) {
+                    CurrencyStyle.entries.forEach { style ->
+                        val selected = style == saved.currency
+                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("currency-" + style.name)
+                            .selectable(selected, enabled = !saving, role = Role.RadioButton) {
+                                saving = true
+                                scope.launch {
+                                    try {
+                                        saved.copy(currency = style).save(store)
+                                        close()
+                                    } catch (_: IOException) { failed = true }
+                                    finally { saving = false }
+                                }
+                            }, verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected, null)
+                            Text(if (style == CurrencyStyle.SIGN) "Sign" else "Short form", Modifier.weight(1f).padding(8.dp))
+                            Text(style.prefix + "1,250.00")
+                        }
+                    }
+                }
+                if (failed) Text("Could not save. Try again.", color = MaterialTheme.colorScheme.error)
+            }
+        }, confirmButton = { TextButton(close, enabled = !saving) { Text("Cancel") } })
 }
 
 @Composable
@@ -103,56 +172,78 @@ private fun Swatch(color: Color, selected: Boolean = false) {
 private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close: () -> Unit) {
     var mode by rememberSaveable { mutableStateOf(saved.mode) }
     var palette by rememberSaveable { mutableStateOf(saved.palette) }
+    var black by rememberSaveable { mutableStateOf(saved.black) }
     var rgb by rememberSaveable { mutableIntStateOf(saved.rgb) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val draft = Appearance(mode, palette, rgb)
+    val draft = saved.copy(mode = mode, palette = palette, rgb = rgb, black = black)
     val back = { if (!busy) { if (draft != saved) discard = true else close() } }
     AppearanceTheme(draft) {
         FeaturePage(back, leave = close, dirty = draft != saved, busy = busy) {
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Theme", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    Text("Appearance", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     TextButton(back, enabled = !busy) { Text("Cancel") }
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Display", style = MaterialTheme.typography.titleMedium)
-                    FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DisplayMode.entries.forEach { entry ->
-                            FilterChip(entry == mode, { mode = entry },
-                                { Text(entry.label, Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
-                                Modifier.weight(1f).testTag("mode-" + entry.name), enabled = !busy)
+                    Text("Theme", style = MaterialTheme.typography.titleMedium)
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        DisplayMode.entries.forEachIndexed { index, entry ->
+                            SegmentedButton(selected = entry == mode, onClick = { mode = entry },
+                                shape = SegmentedButtonDefaults.itemShape(index, DisplayMode.entries.size),
+                                modifier = Modifier.testTag("mode-" + entry.name), enabled = !busy, icon = {}) {
+                                Text(entry.label, textAlign = TextAlign.Center)
+                            }
                         }
                     }
-                    Text("Colors", style = MaterialTheme.typography.titleMedium)
-                    Text("Preview changes here. Save to apply them throughout Finora.",
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FlowRow(Modifier.fillMaxWidth().selectableGroup(), maxItemsInEachRow = 2,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Color palette", style = MaterialTheme.typography.titleMedium)
+                    val strip = rememberScrollState()
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    LaunchedEffect(Unit) {
+                        strip.scrollTo(with(density) { (120.dp * saved.palette.ordinal).roundToPx() })
+                    }
+                    Row(Modifier.fillMaxWidth().horizontalScroll(strip).selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Palette.entries.forEach { entry ->
-                            val selected = palette == entry
-                            val colors = MaterialTheme.colorScheme
-                            val swatch = when {
-                                entry == Palette.DYNAMIC && Build.VERSION.SDK_INT >= 31 ->
-                                    dynamicLightColorScheme(LocalContext.current).primary
-                                entry == Palette.CUSTOM -> Color(rgb or 0xFF000000.toInt())
-                                else -> Color(entry.rgb or 0xFF000000.toInt())
-                            }
-                            Row(Modifier.weight(1f).heightIn(min = 56.dp)
-                                .background(if (selected) colors.primaryContainer else colors.surfaceContainer, MaterialTheme.shapes.medium)
-                                .border(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant, MaterialTheme.shapes.medium)
-                                .testTag("palette-" + entry.name)
-                                .selectable(selected, enabled = !busy, role = Role.RadioButton) { palette = entry }
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Swatch(swatch, selected)
-                                Text(entry.label, style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) colors.onPrimaryContainer else colors.onSurface)
+                            val selected = entry == palette
+                            val accent = MaterialTheme.colorScheme
+                            Column(Modifier.width(108.dp).testTag("palette-" + entry.name)
+                                .selectable(selected, enabled = !busy, role = Role.RadioButton) { palette = entry },
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                AppearanceTheme(draft.copy(palette = entry)) {
+                                    val scheme = MaterialTheme.colorScheme
+                                    val shape = MaterialTheme.shapes.large
+                                    Column(Modifier.fillMaxWidth().height(166.dp).background(scheme.background, shape)
+                                        .border(if (selected) 3.dp else 1.dp,
+                                            if (selected) accent.primary else accent.outline, shape).padding(10.dp)) {
+                                        Box(Modifier.fillMaxWidth(.66f).height(10.dp).background(scheme.onSurface, CircleShape))
+                                        Spacer(Modifier.height(12.dp))
+                                        Column(Modifier.fillMaxWidth().height(58.dp)
+                                            .background(scheme.primaryContainer, MaterialTheme.shapes.small).padding(8.dp)) {
+                                            Box(Modifier.fillMaxWidth(.48f).height(6.dp).background(scheme.onPrimaryContainer, CircleShape))
+                                            Spacer(Modifier.height(8.dp))
+                                            Box(Modifier.fillMaxWidth(.8f).height(10.dp).background(scheme.primary, CircleShape))
+                                        }
+                                        Spacer(Modifier.weight(1f))
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Swatch(scheme.primary, selected)
+                                            Spacer(Modifier.width(6.dp))
+                                            Box(Modifier.weight(1f).height(14.dp).background(scheme.secondaryContainer, CircleShape))
+                                        }
+                                    }
+                                }
+                                Text(entry.label, Modifier.padding(top = 8.dp), textAlign = TextAlign.Center,
+                                    style = MaterialTheme.typography.labelLarge)
                             }
                         }
+                    }
+                    Row(Modifier.fillMaxWidth().toggleable(black, enabled = !busy, role = Role.Switch) { black = it },
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("Pure black in dark mode", Modifier.weight(1f))
+                        Switch(black, null, Modifier.testTag("pure-black"), enabled = !busy)
                     }
                     if (palette == Palette.DYNAMIC) {
                         Text(if (Build.VERSION.SDK_INT >= 31) "Dynamic follows your wallpaper."
@@ -178,10 +269,10 @@ private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close:
                         }
                         Text("Finora adjusts shades for readable text.", style = MaterialTheme.typography.bodySmall)
                     }
-                    TextButton({ mode = DisplayMode.SYSTEM; palette = Palette.DYNAMIC; rgb = Palette.CUSTOM.rgb },
+                    TextButton({ mode = DisplayMode.SYSTEM; palette = Palette.DYNAMIC; rgb = Palette.CUSTOM.rgb; black = false },
                         Modifier.fillMaxWidth(), enabled = !busy) { Text("Reset to defaults") }
                 }
-                if (error) Text("Could not save theme. Try again.", color = MaterialTheme.colorScheme.error)
+                if (error) Text("Could not save appearance. Try again.", color = MaterialTheme.colorScheme.error)
                 Button({
                     busy = true
                     scope.launch {
@@ -194,7 +285,7 @@ private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close:
                             busy = false
                         }
                     }
-                }, Modifier.fillMaxWidth().testTag("save-theme").padding(vertical = 8.dp), enabled = !busy) { Text("Save theme") }
+                }, Modifier.fillMaxWidth().testTag("save-theme").padding(vertical = 8.dp), enabled = !busy) { Text("Save appearance") }
             }
             if (discard) DiscardDialog(close) { discard = false }
         }

@@ -1,5 +1,10 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.components.ChoiceLabel
+
+import com.shawkikjoha.finora.ui.theme.displayPoisha
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -27,7 +32,7 @@ internal enum class DebtMode(val label: String) {
 
 internal val LoanDirection.title get() = if (this == LENT) "Owed to me" else "I owe"
 
-private fun List<Debt>.gross(direction: LoanDirection) = Bdt.formatPoisha(
+private fun List<Debt>.gross(direction: LoanDirection) = displayPoisha(
     filter { it.terms.direction == direction }.sumOf { it.remaining.poisha.toBigInteger() })
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -72,7 +77,7 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         for (side in LoanDirection.entries) {
                                             FilterChip(direction == side, { direction = side; saved = false },
-                                                { Text(side.title + " · " + all.gross(side)) }, Modifier.weight(1f).testTag(side.name))
+                                                { ChoiceLabel(side.title + " · " + all.gross(side)) }, Modifier.weight(1f).testTag(side.name))
                                         }
                                     }
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -109,15 +114,15 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                                         t.direction == LENT -> "Collection"
                                         else -> "Repayment"
                                     }, style = MaterialTheme.typography.titleSmall)
-                                    Text("Principal ${p.principal.format()} · interest ${p.interest.format()} · fee ${p.fee.format()}")
+                                    Text("Principal ${p.principal.displayAmount()} · interest ${p.interest.displayAmount()} · fee ${p.fee.displayAmount()}")
                                     data.accounts.rows.find { it.account.id == p.account }?.let {
-                                        Text("${it.account.name} · ${p.cash(t.direction).format()}")
+                                        Text("${it.account.name} · ${p.cash(t.direction).displayAmount()}")
                                     }
                                     if (p.note.isNotBlank()) Text(p.note)
                                     HorizontalDivider()
                                 }
                                 item {
-                                    Text("${t.issue} · " + if (t.funded) "Funds moved ${t.cash.format()}" else "Existing balance · no cash posted")
+                                    Text("${t.issue} · " + if (t.funded) "Funds moved ${t.cash.displayAmount()}" else "Existing balance · no cash posted")
                                     data.accounts.rows.find { it.account.id == t.account }?.let { Text("Linked account · ${it.account.name}") }
                                 }
                                 if (t.schedule.isNotEmpty()) {
@@ -126,8 +131,8 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                                         Text("#${d.number} · ${d.due.date} · ${d.status(LocalDate.now())}",
                                             color = if (d.left > Bdt.ZERO && d.due.date < LocalDate.now()) MaterialTheme.colorScheme.error
                                                 else MaterialTheme.colorScheme.onSurface)
-                                        Text("Principal ${d.due.principal.format()} · interest ${d.due.interest.format()} · fee ${d.due.fee.format()}")
-                                        if (d.left > Bdt.ZERO) Text("Remaining estimate ${d.total.format()}")
+                                        Text("Principal ${d.due.principal.displayAmount()} · interest ${d.due.interest.displayAmount()} · fee ${d.due.fee.displayAmount()}")
+                                        if (d.left > Bdt.ZERO) Text("Remaining estimate ${d.total.displayAmount()}")
                                         HorizontalDivider()
                                     }
                                 }
@@ -173,10 +178,10 @@ private fun DebtHeader(row: Debt, details: Boolean = false) {
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         if (details) Text(t.party + " · " + t.direction.title, style = MaterialTheme.typography.titleMedium)
         Text("${t.method.label} · ${t.issue}")
-        Text(if (row.remaining == Bdt.ZERO) "Settled" else "Outstanding ${row.remaining.format()}",
+        Text(if (row.remaining == Bdt.ZERO) "Settled" else "Outstanding ${row.remaining.displayAmount()}",
             style = MaterialTheme.typography.titleMedium)
         if (details) {
-            Text("Original ${t.original.format()} · opening ${t.opening.format()}")
+            Text("Original ${t.original.displayAmount()} · opening ${t.opening.displayAmount()}")
             if (t.schedule.isNotEmpty()) Text("${t.schedule.size} installments · ${t.frequency.label} · ${t.rate.plain()}% annually")
             if (t.notes.isNotBlank()) Text(t.notes)
         }
@@ -184,13 +189,13 @@ private fun DebtHeader(row: Debt, details: Boolean = false) {
             val pending = row.dues.filter { it.left > Bdt.ZERO }
             val today = LocalDate.now()
             val due = row.next?.due?.date ?: t.due
-            Text(if (due == null) "No due date" else "Next due $due · ${(row.next?.total ?: row.remaining).format()}")
+            Text(if (due == null) "No due date" else "Next due $due · ${(row.next?.total ?: row.remaining).displayAmount()}")
             if (due != null && due < today) {
-                val overdue = if (pending.isEmpty()) row.remaining.format() else Bdt.formatPoisha(
+                val overdue = if (pending.isEmpty()) row.remaining.displayAmount() else displayPoisha(
                     pending.filter { it.due.date < today }.sumOf { it.total.poisha.toBigInteger() })
                 Text("Overdue $overdue", color = MaterialTheme.colorScheme.error)
             }
-            if (details && pending.isNotEmpty()) Text("Upcoming " + Bdt.formatPoisha(
+            if (details && pending.isNotEmpty()) Text("Upcoming " + displayPoisha(
                 pending.filter { it.due.date > today }.sumOf { it.total.poisha.toBigInteger() }))
         }
     }

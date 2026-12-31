@@ -1,5 +1,8 @@
 package com.shawkikjoha.finora.ui.home
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+import com.shawkikjoha.finora.ui.theme.displayCurrency
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -79,16 +82,16 @@ internal fun HealthScreen(period: ReportPeriod, today: LocalDate, zone: ZoneId, 
                             Text("Smart insights", style = MaterialTheme.typography.titleMedium)
                             review.observations.forEachIndexed { i, note ->
                                 if (i > 0) HorizontalDivider()
-                                Text(note, style = MaterialTheme.typography.bodyMedium)
+                                Text(note.displayCurrency(), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
                 }
                 items(review.readings) { reading ->
                     AnalysisPanel(reading.title) {
-                        Text(reading.value, Modifier.testTag("health-" + reading.title),
+                        Text(reading.value.displayCurrency(), Modifier.testTag("health-" + reading.title),
                             style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                        Text(reading.reason, style = MaterialTheme.typography.bodyMedium)
+                        Text(reading.reason.displayCurrency(), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 item { Text("Goal progress", style = MaterialTheme.typography.titleMedium) }
@@ -97,7 +100,7 @@ internal fun HealthScreen(period: ReportPeriod, today: LocalDate, zone: ZoneId, 
                     AnalysisPanel(goal.name) {
                         Metric("Opening", goal.before.money())
                         Metric("Closing", goal.after.money())
-                        Metric("Current target", goal.target.format())
+                        Metric("Current target", goal.target.displayAmount())
                         Metric("Closing ÷ target", goal.after.rateOf(goal.target.poisha.toBigInteger()) ?: "Unavailable")
                     }
                 }

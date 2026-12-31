@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -110,7 +112,7 @@ private fun GoalHeader(record: GoalRecord) {
             }
         }
         com.shawkikjoha.finora.ui.components.WealthProgress(goal.name, record.saved.poisha.toDouble() / goal.target.poisha)
-        AmountLine(record.saved.format(), stringResource(R.string.goal_of, goal.target.format()), LocalContentColor.current, emphasized = true)
+        AmountLine(record.saved.displayAmount(), stringResource(R.string.goal_of, goal.target.displayAmount()), LocalContentColor.current, emphasized = true)
         Text(goal.deadline?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) ?: stringResource(R.string.goal_no_date))
     }
 }
@@ -177,14 +179,14 @@ private fun GoalDetails(record: GoalRecord, data: FinanceOverview, today: LocalD
         item {
             goal.notes?.let { Text(it) }
             goal.preferred?.let { Text(stringResource(R.string.goal_preferred, names[it].orEmpty())) }
-            record.balances.forEach { (id, amount) -> AmountLine(names[id].orEmpty(), amount.format(), LocalContentColor.current) }
+            record.balances.forEach { (id, amount) -> AmountLine(names[id].orEmpty(), amount.displayAmount(), LocalContentColor.current) }
             if (record.saved > Bdt.ZERO) Text(stringResource(R.string.goal_archive_hint), style = MaterialTheme.typography.bodySmall)
         }
         item { Text(stringResource(R.string.goal_history), style = MaterialTheme.typography.titleMedium) }
         if (record.history.isEmpty()) item { Text(stringResource(R.string.goal_no_history)) }
         items(record.history, key = { it.eventId }) { event ->
             Column {
-                AmountLine(names[event.accountId].orEmpty(), (if (event.delta > Bdt.ZERO) "+" else "") + event.delta.format(), LocalContentColor.current)
+                AmountLine(names[event.accountId].orEmpty(), (if (event.delta > Bdt.ZERO) "+" else "") + event.delta.displayAmount(), LocalContentColor.current)
                 val kind = when {
                     event.peer != null -> stringResource(R.string.goal_peer, event.peer)
                     event.transfer -> stringResource(R.string.goal_transfer)
@@ -197,4 +199,4 @@ private fun GoalDetails(record: GoalRecord, data: FinanceOverview, today: LocalD
 }
 
 @Composable
-private fun GoalLine(label: Int, amount: Bdt) = AmountLine(stringResource(label), amount.format(), LocalContentColor.current)
+private fun GoalLine(label: Int, amount: Bdt) = AmountLine(stringResource(label), amount.displayAmount(), LocalContentColor.current)

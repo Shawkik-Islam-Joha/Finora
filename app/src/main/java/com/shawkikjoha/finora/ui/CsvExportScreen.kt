@@ -1,5 +1,9 @@
 package com.shawkikjoha.finora.ui
 
+import com.shawkikjoha.finora.ui.components.ChoiceRows
+
+import com.shawkikjoha.finora.ui.components.ChoiceLabel
+
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -121,10 +125,10 @@ internal fun CsvExportScreen(app: FinoraApplication, close: () -> Unit) {
                 OutlinedButton(model::cancel) { Text("Cancel") }
             } else {
                 Text("Date range", style = MaterialTheme.typography.titleMedium)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ChoiceRows {
                     Range.entries.forEach { option ->
                         FilterChip(range == option, { range = option; model.message = null },
-                            label = { Text(option.label) }, modifier = Modifier.weight(1f))
+                            label = { ChoiceLabel(option.label) }, modifier = Modifier)
                     }
                 }
                 if (range == Range.CUSTOM) {

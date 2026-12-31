@@ -1,5 +1,12 @@
 package com.shawkikjoha.finora.ui.home
 
+import com.shawkikjoha.finora.ui.components.ChoiceRows
+
+import com.shawkikjoha.finora.ui.components.ChoiceLabel
+
+import com.shawkikjoha.finora.ui.theme.displayPoisha
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -63,7 +70,7 @@ internal fun dashboardState(date: LocalDate?, history: Boolean, retry: Int = 0, 
 
 private val dateFormat = DateTimeFormatter.ofPattern("d MMM uuuu")
 private fun LocalDate.label() = format(dateFormat)
-private fun BigInteger.moneyText() = Bdt.formatPoisha(this)
+private fun BigInteger.moneyText() = displayPoisha(this)
 
 @Composable
 internal fun Panel(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -104,11 +111,11 @@ private fun Savings(data: WealthDashboardData) {
     val target by remember(store) {
         store.data.map { it[monthlyTarget]?.let(::Bdt) }.catch { emit(null) }
     }.collectAsStateWithLifecycle(null)
-    Line("Active savings", data.point.ledger.savings.format())
+    Line("Active savings", data.point.ledger.savings.displayAmount())
     Line("Reserved for goals", data.reserved.moneyText())
     Line("Net saved this month", data.monthlyNet.moneyText(), true)
     target?.let {
-        Line("Monthly target", it.format())
+        Line("Monthly target", it.displayAmount())
         if (it.poisha > 0) WealthProgress("Monthly savings", data.monthlyNet.toDouble() / it.poisha)
     }
 }
@@ -122,7 +129,7 @@ private fun Goals(data: WealthDashboardData) {
 
 @Composable
 private fun GoalLine(row: GoalProgress) {
-    Line(row.label, row.saved.moneyText() + " / " + row.target.format())
+    Line(row.label, row.saved.moneyText() + " / " + row.target.displayAmount())
     WealthProgress(row.label, row.saved.toDouble() / row.target.poisha)
 }
 
@@ -168,7 +175,7 @@ private fun Allocation(data: WealthDashboardData) {
             } else Line(label, amount.moneyText())
         }
         if (parts.isNotEmpty()) HorizontalDivider()
-        Line("Total funds", totals.funds.format(), true)
+        Line("Total funds", totals.funds.displayAmount(), true)
         Text(when {
             total == null -> "Missing prices. Only recorded balances and priced holdings are shown."
             !chart && parts.isNotEmpty() -> "Allocation chart requires positive, complete asset values."
@@ -180,7 +187,7 @@ private fun Allocation(data: WealthDashboardData) {
 @Composable
 private fun Due(row: WealthAgenda, today: LocalDate) {
     val prefix = if (row.date < today) "Past due · " else ""
-    Line(prefix + row.date.label() + " · " + row.label, row.amount.format())
+    Line(prefix + row.date.label() + " · " + row.label, row.amount.displayAmount())
 }
 
 @Composable
@@ -195,8 +202,8 @@ internal fun WealthCard(section: HomeSection, state: DashboardState?, masked: Bo
             section == HomeSection.SAVING -> Savings(data)
             section == HomeSection.GOALS -> Goals(data)
             section == HomeSection.DEBT -> {
-                Line("Receivable", data.point.summary.receivables.format())
-                Line("Payable", data.point.summary.liabilities.format())
+                Line("Receivable", data.point.summary.receivables.displayAmount())
+                Line("Payable", data.point.summary.liabilities.displayAmount())
             }
             section == HomeSection.DEPOSITS -> {
                 Line("Locked deposits", data.locked.moneyText())
@@ -411,7 +418,7 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
                         Worth(data)
                         HorizontalDivider()
                         Line("Total assets", totals.assetsWide?.moneyText() ?: "Incomplete", true)
-                        Line("Liabilities", totals.liabilities.format())
+                        Line("Liabilities", totals.liabilities.displayAmount())
                     }
                 }
             }
@@ -510,11 +517,11 @@ private fun InsightPeriodDialog(
     }
     AlertDialog(onDismissRequest = close, title = { Text("Insights period") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ChoiceRows {
                 listOf(AnalysisRange.WEEK, AnalysisRange.MONTH, AnalysisRange.CUSTOM).forEach { range ->
                     FilterChip(option == range, { option = range },
-                        { Text(range.name.lowercase().replaceFirstChar { it.uppercase() }) },
-                        Modifier.weight(1f).testTag("period-" + range.name))
+                        { ChoiceLabel(range.name.lowercase().replaceFirstChar { it.uppercase() }) },
+                        Modifier.testTag("period-" + range.name))
                 }
             }
             if (option == AnalysisRange.CUSTOM) {

@@ -1,5 +1,8 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayPoisha
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -180,14 +183,14 @@ private fun AccountOverviewList(
             Surface(shape = MaterialTheme.shapes.large, color = surface) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(R.string.tx_all_time), style = MaterialTheme.typography.titleSmall)
-                    AmountLine(stringResource(R.string.income), history.income.format(), colors.income.onSurfaceOf(surface),
+                    AmountLine(stringResource(R.string.income), history.income.displayAmount(), colors.income.onSurfaceOf(surface),
                         Modifier.testTag("detail-income"))
-                    AmountLine(stringResource(R.string.expenses), history.expenses.format(), colors.expense.onSurfaceOf(surface),
+                    AmountLine(stringResource(R.string.expenses), history.expenses.displayAmount(), colors.expense.onSurfaceOf(surface),
                         Modifier.testTag("detail-expenses"))
                     HorizontalDivider()
-                    AmountLine(stringResource(R.string.account_received), Bdt.formatPoisha(history.incoming),
+                    AmountLine(stringResource(R.string.account_received), displayPoisha(history.incoming),
                         colors.transfer.onSurfaceOf(surface), Modifier.testTag("detail-in"))
-                    AmountLine(stringResource(R.string.account_sent), Bdt.formatPoisha(history.outgoing),
+                    AmountLine(stringResource(R.string.account_sent), displayPoisha(history.outgoing),
                         colors.transfer.onSurfaceOf(surface), Modifier.testTag("detail-out"))
                 }
             }

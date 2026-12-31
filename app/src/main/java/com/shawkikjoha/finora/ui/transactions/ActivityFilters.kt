@@ -1,5 +1,10 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.ui.components.ChoiceLabel
+
+import com.shawkikjoha.finora.ui.theme.displayAmount
+import com.shawkikjoha.finora.ui.theme.currencyStyle
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -42,10 +47,10 @@ internal fun ActiveFilters(
                 Chip(date, "period") { apply(f.copy(period = PeriodFilter.ALL, start = null, end = null)) }
             }
             f.min?.let {
-                Chip(stringResource(R.string.activity_at_least, it.format()), "min") { apply(f.copy(minimum = "")) }
+                Chip(stringResource(R.string.activity_at_least, it.displayAmount()), "min") { apply(f.copy(minimum = "")) }
             }
             f.max?.let {
-                Chip(stringResource(R.string.activity_at_most, it.format()), "max") { apply(f.copy(maximum = "")) }
+                Chip(stringResource(R.string.activity_at_most, it.displayAmount()), "max") { apply(f.copy(maximum = "")) }
             }
             if (f.accountScope != AccountScope.ALL) {
                 Chip(stringResource(f.accountScope.label()), "scope") { apply(f.copy(accountScope = AccountScope.ALL)) }
@@ -193,7 +198,7 @@ private fun Options(label: Int? = null, content: @Composable FlowRowScope.() -> 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FlowRowScope.Option(name: String, tag: String, selected: Boolean, click: () -> Unit) {
-    FilterChip(selected, click, label = { Text(name) }, modifier = Modifier.weight(1f).testTag("filter-$tag"))
+    FilterChip(selected, click, label = { ChoiceLabel(name) }, modifier = Modifier.weight(1f).testTag("filter-$tag"))
 }
 
 @Composable
@@ -211,7 +216,7 @@ private fun DateField(label: Int, tag: String, date: LocalDate, choose: (LocalDa
 @Composable
 private fun LimitField(label: Int, tag: String, value: String, error: Boolean, change: (String) -> Unit) {
     OutlinedTextField(value, change, modifier = Modifier.fillMaxWidth().testTag("filter-$tag"),
-        label = { Text(stringResource(label)) }, prefix = { Text("৳ ") }, isError = error, singleLine = true,
+        label = { Text(stringResource(label)) }, prefix = { Text(currencyStyle.prefix) }, isError = error, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 }
 

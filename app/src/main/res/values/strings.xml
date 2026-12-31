@@ -19,6 +19,8 @@
     <string name="empty_insights">No insights yet</string>
     <string name="empty_insights_detail">Check Home for cash flow and Activity for your transaction history.</string>
     <string name="app_settings">Settings</string>
+    <string name="about">About</string>
+    <string name="more_app">App</string>
     <string name="more_heading">Your money</string>
     <string name="more_assets">Assets</string>
     <string name="monthly_budgets">Monthly budgets</string>

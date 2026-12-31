@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.*
@@ -194,7 +196,7 @@ private fun DayHeading(day: LocalDate, today: LocalDate, totals: ActivityTotals)
             else -> day.displayDate()
         }
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-        Text(stringResource(R.string.activity_day_totals, totals.income.format(), totals.expenses.format()),
+        Text(stringResource(R.string.activity_day_totals, totals.income.displayAmount(), totals.expenses.displayAmount()),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

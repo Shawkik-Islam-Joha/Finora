@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -177,15 +179,15 @@ internal fun DebtForm(
                             WealthField("Estimated fee per installment (৳)", fee) { fee = it }
                         }
                         terms?.schedule?.let {
-                            Text("${it.size} installments through ${it.last().date} · first estimate ${it.first().total.format()}")
+                            Text("${it.size} installments through ${it.last().date} · first estimate ${it.first().total.displayAmount()}")
                             Text("Only confirmed payments affect cash.")
                         }
                     }
                 }
                 if (paying) {
-                    Text("${old!!.terms.party} · outstanding ${old.remaining.format()}")
+                    Text("${old!!.terms.party} · outstanding ${old.remaining.displayAmount()}")
                     OutlinedButton({ picker = "date" }, Modifier.fillMaxWidth()) { Text("Date · $day") }
-                    if (mode == NEXT || mode == SETTLE) Text("Principal · ${amount?.format()}")
+                    if (mode == NEXT || mode == SETTLE) Text("Principal · ${amount?.displayAmount()}")
                     else WealthField("Principal (৳)", principal) { principal = it }
                     if (!writeOff) {
                         WealthField("Interest (৳)", interest) { interest = it }
@@ -199,15 +201,15 @@ internal fun DebtForm(
                 }
                 if (new || paying || mode == NOTES) WealthField(if (writeOff) "Reason" else "Notes", notes, false) { notes = it }
                 if (reverse) Text(if (last == null) "Remove the original record for ${old!!.terms.party}?"
-                    else "Reverse the entry from ${last.day}? Principal ${last.principal.format()}, interest ${last.interest.format()}, fees ${last.fee.format()}.")
+                    else "Reverse the entry from ${last.day}? Principal ${last.principal.displayAmount()}, interest ${last.interest.displayAmount()}, fees ${last.fee.displayAmount()}.")
                 if (mode == ARCHIVE || mode == RESTORE) Text("${mode.label} ${old!!.terms.party}? History stays available.")
-                if (remaining != null && remaining >= Bdt.ZERO) Text("Remaining principal · ${remaining.format()}")
+                if (remaining != null && remaining >= Bdt.ZERO) Text("Remaining principal · ${remaining.displayAmount()}")
                 if (restored != null && previousAccount != null) {
-                    Text("${previousAccount.account.name} · ${previousAccount.balance.format()} → ${restored.format()}")
+                    Text("${previousAccount.account.name} · ${previousAccount.balance.displayAmount()} → ${restored.displayAmount()}")
                 }
                 if (!editing && delta == Bdt.ZERO) Text("No net cash change")
                 else if (source != null && after != null) {
-                    Text("${source.account.name} · ${source.balance.format()} → ${after.format()}")
+                    Text("${source.account.name} · ${source.balance.displayAmount()} → ${after.displayAmount()}")
                     if (after < Bdt.ZERO) Text("Negative balance", color = MaterialTheme.colorScheme.error)
                 }
                 (problem ?: error)?.let { Text(it, color = MaterialTheme.colorScheme.error) }

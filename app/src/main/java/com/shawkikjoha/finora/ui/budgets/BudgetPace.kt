@@ -1,5 +1,9 @@
 package com.shawkikjoha.finora.ui.budgets
 
+import com.shawkikjoha.finora.ui.theme.displayPoisha
+import com.shawkikjoha.finora.ui.theme.displayAmount
+import com.shawkikjoha.finora.ui.theme.currencyStyle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -44,7 +48,7 @@ internal fun RolloverEditor(
     }
     if (mode != Rollover.RESET) {
         OutlinedTextField(cap, change, Modifier.fillMaxWidth().testTag("rollover-cap"),
-            enabled = enabled, label = { Text("Rollover cap (BDT, optional)") },
+            enabled = enabled, label = { Text("Rollover cap (${currencyStyle.mark}, optional)") },
             isError = invalid, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             supportingText = {
@@ -63,7 +67,7 @@ internal fun PaceCard(progress: BudgetProgress, today: LocalDate) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (mode.mode != Rollover.RESET) {
                 Text("Rollover · " + mode.mode.title(), style = MaterialTheme.typography.titleSmall)
-                mode.cap?.let { AmountLine("Cap", it.format(), ink) }
+                mode.cap?.let { AmountLine("Cap", it.displayAmount(), ink) }
                 if (!progress.adjacent) Text("No adjoining budget. This cycle starts fresh.")
                 else if (pace.elapsed == 0L) Text("Rollover will apply when this cycle starts.")
                 HorizontalDivider()
@@ -72,7 +76,7 @@ internal fun PaceCard(progress: BudgetProgress, today: LocalDate) {
                 pace.elapsed == 0L -> Text("Daily tracking begins on " + progress.plan.period.start + ".")
                 pace.left == 0L -> {
                     Text("Completed cycle · ${pace.days} days", style = MaterialTheme.typography.titleMedium)
-                    AmountLine("Average per day", Bdt.formatPoisha(requireNotNull(pace.average)), ink)
+                    AmountLine("Average per day", displayPoisha(requireNotNull(pace.average)), ink)
                 }
                 else -> {
                     Text("Spending pace", style = MaterialTheme.typography.titleMedium)
@@ -86,11 +90,11 @@ internal fun PaceCard(progress: BudgetProgress, today: LocalDate) {
                         progress.limit.signum() == 0 -> "No spending allowance yet."
                         else -> "Spending is within pace."
                     }, color = if (pace.abovePace) MaterialTheme.colorScheme.error else ink)
-                    AmountLine("Daily allowance", Bdt.formatPoisha(requireNotNull(pace.dailyAllowance)), ink, emphasized = true)
-                    AmountLine("Average per day", Bdt.formatPoisha(requireNotNull(pace.average)), ink)
-                    AmountLine("Projected spending", Bdt.formatPoisha(requireNotNull(pace.projected)), ink)
+                    AmountLine("Daily allowance", displayPoisha(requireNotNull(pace.dailyAllowance)), ink, emphasized = true)
+                    AmountLine("Average per day", displayPoisha(requireNotNull(pace.average)), ink)
+                    AmountLine("Projected spending", displayPoisha(requireNotNull(pace.projected)), ink)
                     val excess = requireNotNull(pace.overage)
-                    AmountLine("Projected overage", Bdt.formatPoisha(excess),
+                    AmountLine("Projected overage", displayPoisha(excess),
                         if (excess.signum() > 0) MaterialTheme.colorScheme.error else ink)
                     Text("Estimate based on spending through today and the current adjusted limit.",
                         style = MaterialTheme.typography.bodySmall)

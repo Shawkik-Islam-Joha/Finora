@@ -56,26 +56,12 @@ private fun CategoryList(state: CategoriesState, rows: List<Category>, model: Ca
     val snackbar = rememberSaveFeedback(model.feedback)
     ActionList(R.string.add_category, "add-category", !state.archived, { model.edit(null) }, snackbar) { endSpace ->
         Column {
-            FlowRow(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            ChoiceRows(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                 for (kind in listOf(CategoryKind.EXPENSE, CategoryKind.INCOME)) {
-                    FilterChip(
-                        selected = state.kind == kind, modifier = Modifier.weight(1f),
-                        onClick = { model.select(kind) },
-                        label = { Text(stringResource(if (kind == CategoryKind.INCOME) R.string.income else R.string.expenses)) },
-                    )
+                    ChoiceChip(stringResource(if (kind == CategoryKind.INCOME) R.string.income else R.string.expenses),
+                        state.kind == kind) { model.select(kind) }
                 }
-                FilterChip(
-                    selected = state.archived, modifier = Modifier.weight(1f),
-                    onClick = model::toggleArchived,
-                    label = { Text(stringResource(R.string.archived_accounts)) },
-                    leadingIcon = {
-                        val icon = if (state.archived) R.drawable.ic_account_check else R.drawable.ic_category_archive
-                        Icon(painterResource(icon), null, Modifier.size(18.dp))
-                    },
-                )
+                ChoiceChip(stringResource(R.string.archived_accounts), state.archived) { model.toggleArchived() }
             }
             key(state.kind, state.archived) {
                 val listState = rememberLazyListState()

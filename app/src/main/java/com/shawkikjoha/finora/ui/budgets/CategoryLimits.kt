@@ -1,5 +1,9 @@
 package com.shawkikjoha.finora.ui.budgets
 
+import com.shawkikjoha.finora.ui.theme.displayPoisha
+import com.shawkikjoha.finora.ui.theme.displayAmount
+import com.shawkikjoha.finora.ui.theme.currencyStyle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,7 +41,7 @@ internal val limitSaver = mapSaver<Map<String, CategoryLimit>>(
 )
 
 private fun Category.label() = name + if (archived) " · Archived" else ""
-private fun Long.display(relative: Boolean) = if (relative) Bdt(this).decimal() + "%" else Bdt(this).format()
+private fun Long.display(relative: Boolean) = if (relative) Bdt(this).decimal() + "%" else Bdt(this).displayAmount()
 
 @Composable
 internal fun LimitEditor(
@@ -112,7 +116,7 @@ private fun LimitDialog(category: Category?, old: CategoryLimit?, maximum: BigIn
                 else {
                     Text("Available here · " + maximum.max(BigInteger.ZERO).toLong().display(relative))
                     OutlinedTextField(value, { value = it }, Modifier.testTag("limit-value"),
-                        label = { Text(if (relative) "Share of budget (%)" else "Limit (BDT)") }, singleLine = true,
+                        label = { Text(if (relative) "Share of budget (%)" else "Limit (${currencyStyle.mark})") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         isError = !fits && value.isNotBlank())
                     if (!fits && value.isNotBlank()) Text("Enter a positive limit within the available amount.",
@@ -150,10 +154,10 @@ internal fun CategorySummary(progress: BudgetProgress, choices: Map<String, Cate
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Category spending", style = MaterialTheme.typography.titleMedium)
             if (report.unallocated.signum() < 0) {
-                AmountLine("Allocated above available limit", Bdt.formatPoisha(report.unallocated.abs()),
+                AmountLine("Allocated above available limit", displayPoisha(report.unallocated.abs()),
                     MaterialTheme.colorScheme.error)
-            } else AmountLine("Unallocated limit", Bdt.formatPoisha(report.unallocated), LocalContentColor.current)
-            AmountLine("Spent without a limit", Bdt.formatPoisha(report.unbudgeted), LocalContentColor.current)
+            } else AmountLine("Unallocated limit", displayPoisha(report.unallocated), LocalContentColor.current)
+            AmountLine("Spent without a limit", displayPoisha(report.unbudgeted), LocalContentColor.current)
             if (progress.plan.limits.isEmpty() && !progress.plan.archived) {
                 Text("Edit the budget to assign limits to expense categories.", style = MaterialTheme.typography.bodySmall)
             }
@@ -166,7 +170,7 @@ internal fun CategorySummary(progress: BudgetProgress, choices: Map<String, Cate
                     color = androidx.compose.ui.graphics.Color.Transparent,
                     modifier = Modifier.testTag("category-spending-" + row.id.orEmpty())) {
                     Column(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AmountLine(name, Bdt.formatPoisha(row.spent), LocalContentColor.current, emphasized = true)
+                        AmountLine(name, displayPoisha(row.spent), LocalContentColor.current, emphasized = true)
                         val limit = row.limit
                         val status = row.status
                         if (limit == null || status == null) {
@@ -184,7 +188,7 @@ internal fun CategorySummary(progress: BudgetProgress, choices: Map<String, Cate
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(painterResource(icon), null, Modifier.size(18.dp), tint = ink)
                                 Spacer(Modifier.width(6.dp))
-                                AmountLine(label, "Limit " + Bdt.formatPoisha(limit), ink)
+                                AmountLine(label, "Limit " + displayPoisha(limit), ink)
                             }
                             if (limit.signum() > 0) {
                                 val ratio = row.spent.toDouble() / limit.toDouble()
@@ -193,7 +197,7 @@ internal fun CategorySummary(progress: BudgetProgress, choices: Map<String, Cate
                             val delta = limit - row.spent
                             val usage = if (limit.signum() > 0)
                                 (row.spent * 100.toBigInteger() / limit).toString() + "% used · " else ""
-                            Text(usage + Bdt.formatPoisha(delta.abs()) + if (delta.signum() < 0) " over" else " left",
+                            Text(usage + displayPoisha(delta.abs()) + if (delta.signum() < 0) " over" else " left",
                                 style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -212,7 +216,7 @@ internal fun CategorySummary(progress: BudgetProgress, choices: Map<String, Cate
                         val period = ReportPeriod.monthly(progress.plan.month.minusMonths(offset), progress.plan.cycleDay)
                         val amount by remember(repo, period, zone, id) {
                             repo.analytics(period, zone).map {
-                                Bdt.formatPoisha(it.categories[id]?.expenses ?: BigInteger.ZERO)
+                                displayPoisha(it.categories[id]?.expenses ?: BigInteger.ZERO)
                             }.catch { emit("Unavailable") }
                         }.collectAsStateWithLifecycle("…")
                         AmountLine(period.label(), amount, LocalContentColor.current)

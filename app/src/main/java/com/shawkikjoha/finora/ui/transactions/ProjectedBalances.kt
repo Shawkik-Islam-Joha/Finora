@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -45,7 +47,7 @@ internal fun ProjectedBalances(data: FinanceOverview, draft: TransactionDraft, o
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(R.string.tx_projected), style = MaterialTheme.typography.titleSmall)
                         for ((row, after) in preview.changes) {
-                            AmountLine(row.account.name, stringResource(R.string.tx_route, row.balance.format(), after.format()),
+                            AmountLine(row.account.name, stringResource(R.string.tx_route, row.balance.displayAmount(), after.displayAmount()),
                                 balanceColor(after, surface), Modifier.testTag("projected-" + row.account.id))
                         }
                         if (preview.changes.any { it.after < Bdt.ZERO }) {

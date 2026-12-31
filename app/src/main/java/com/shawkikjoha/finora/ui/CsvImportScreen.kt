@@ -1,5 +1,12 @@
 package com.shawkikjoha.finora.ui
 
+import com.shawkikjoha.finora.ui.components.ChoiceRows
+
+import com.shawkikjoha.finora.ui.components.ChoiceLabel
+
+import com.shawkikjoha.finora.ui.theme.displayAmount
+import com.shawkikjoha.finora.ui.theme.displayCurrency
+
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -135,7 +142,7 @@ internal fun CsvImportScreen(app: FinoraApplication, close: () -> Unit) {
         if (confirm && plan != null) AlertDialog(onDismissRequest = { confirm = false },
             title = { Text("Save ${plan.accepted} transactions?") },
             text = {
-                Text("Total funds will change from ${plan.before.total.format()} to ${plan.after.total.format()}. " +
+                Text("Total funds will change from ${plan.before.total.displayAmount()} to ${plan.after.total.displayAmount()}. " +
                     "${plan.skipped} skipped and ${plan.rejected} rejected rows will stay out." +
                     if (plan.similar > 0) " Includes ${plan.similar} matching purchases or payments with different IDs." else "")
             },
@@ -165,10 +172,10 @@ private fun ImportReview(plan: ImportPlan, modifier: Modifier) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("${plan.accepted} accepted · ${plan.skipped} skipped · ${plan.rejected} rejected")
-                    Text("Change in funds  ${plan.delta}", style = MaterialTheme.typography.titleMedium)
+                    Text("Change in funds  ${plan.delta.displayCurrency()}", style = MaterialTheme.typography.titleMedium)
                     plan.after.balances.forEach { (id, balance) ->
                         val old = plan.before.balances.getValue(id)
-                        if (old != balance) Text("${plan.names[id]}  ${old.format()} → ${balance.format()}")
+                        if (old != balance) Text("${plan.names[id]}  ${old.displayAmount()} → ${balance.displayAmount()}")
                     }
                     if (plan.similar > 0) Text("Review ${plan.similar} identical postings with distinct IDs. They will be included.")
                 }
@@ -177,9 +184,9 @@ private fun ImportReview(plan: ImportPlan, modifier: Modifier) {
         item { Text("Matches use IDs first, then unique names when IDs are blank. Dates shown in ${plan.zone.id}.",
             style = MaterialTheme.typography.bodySmall) }
         item {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ChoiceRows {
                 listOf("All", "Rejected", "Skipped", "Similar").forEachIndexed { i, label ->
-                    FilterChip(tab == i, { tab = i }, { Text(label) }, Modifier.weight(1f))
+                    FilterChip(tab == i, { tab = i }, { ChoiceLabel(label) }, Modifier)
                 }
             }
         }
@@ -204,7 +211,7 @@ private fun ImportRow(row: ReviewRow, zone: ZoneId) {
                 val e = posting.entry
                 val date = Instant.ofEpochMilli(e.occurredAtMillis).atZone(zone)
                 Text(date.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)) +
-                    " · ${e.kind.name.lowercase()} · ${e.amount.format()}")
+                    " · ${e.kind.name.lowercase()} · ${e.amount.displayAmount()}")
                 posting.note?.let { Text(it) }
                 Text("ID  ${e.id}", style = MaterialTheme.typography.bodySmall)
             }

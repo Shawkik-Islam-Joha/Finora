@@ -1,5 +1,11 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.components.ChoiceLabel
+
+import com.shawkikjoha.finora.ui.theme.displayPoisha
+import com.shawkikjoha.finora.ui.theme.displayAmount
+import com.shawkikjoha.finora.ui.theme.currencyStyle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,7 +29,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun WealthField(label: String, value: String, numeric: Boolean = true, set: (String) -> Unit) {
     OutlinedTextField(value, { if (it.length <= 500) set(it) }, Modifier.fillMaxWidth().testTag(label),
-        label = { Text(label) }, singleLine = numeric,
+        label = { Text(label.replace("(BDT)", "(${currencyStyle.mark})").replace("(৳)", "(${currencyStyle.mark})")) }, singleLine = numeric,
         keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text))
 }
 
@@ -36,7 +42,7 @@ internal fun WealthOptions(title: String, values: List<Pair<String, String>>, cu
         return
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        values.forEach { (key, label) -> FilterChip(key == current, { choose(key) }, { Text(label) }, Modifier.weight(1f)) }
+        values.forEach { (key, label) -> FilterChip(key == current, { choose(key) }, { ChoiceLabel(label) }, Modifier.weight(1f)) }
     }
 }
 
@@ -138,14 +144,14 @@ internal fun DepositForm(
                 else {
                     if (new) {
                         WealthField("Institution", bank, false) { bank = it }
-                        if (!renew) WealthOptions("Deposit account", free.map { it.account.id to (it.account.name + " · " + it.balance.format()) }, account) {
+                        if (!renew) WealthOptions("Deposit account", free.map { it.account.id to (it.account.name + " · " + it.balance.displayAmount()) }, account) {
                             account = it; confirmed = false
                         }
                         WealthOptions("Payment account", payments.map { it.account.id to it.account.name }, payment) { payment = it }
-                        if (renew) Text("Carry forward " + record!!.outstanding.format() + " without posting another transfer.")
+                        if (renew) Text("Carry forward " + record!!.outstanding.displayAmount() + " without posting another transfer.")
                     }
                     OutlinedButton({ picker = "start" }, Modifier.fillMaxWidth()) { Text((if (new) "Start · " else "Date · ") + from) }
-                    if (mode == "Close") Text("Return principal · " + record!!.outstanding.format())
+                    if (mode == "Close") Text("Return principal · " + record!!.outstanding.displayAmount())
                     else if (!(renew && !dps)) WealthField(when {
                         new && dps -> "Monthly installment (BDT)"
                         new -> "Principal (BDT)"
@@ -169,10 +175,10 @@ internal fun DepositForm(
                         WealthField("Signed estimate adjustment", adjustment, false) { adjustment = it }
                         FilterChip(auto, { auto = !auto }, { Text("Prefer renewal") })
                         WealthField("Notes", notes, false) { notes = it }
-                        if (terms != null) Text("Scheduled principal · " + terms.total.format() + " · " + terms.maturity)
+                        if (terms != null) Text("Scheduled principal · " + terms.total.displayAmount() + " · " + terms.maturity)
                         if (dps && !renew) Text("After saving, reconcile historical installments from opening funds or link existing transfers.")
                     } else {
-                        if (mode == "Payment") Text("Remaining · " + (old!!.total - record!!.paid).format() + ". Payments fill the earliest unpaid dates first.")
+                        if (mode == "Payment") Text("Remaining · " + (old!!.total - record!!.paid).displayAmount() + ". Payments fill the earliest unpaid dates first.")
                         WealthField("Actual fees or withholding (BDT)", fees) { fees = it }
                     }
                     if (fundingNeeded) {
@@ -181,7 +187,7 @@ internal fun DepositForm(
                         }
                         if (funding == DepositOperation.IMPORT) {
                             val opening = data.accounts.rows.find { it.account.id == account }?.account?.opening
-                            Text("Opening balance · " + opening?.format().orEmpty() + ". No new transfer will be posted.")
+                            Text("Opening balance · " + opening?.displayAmount().orEmpty() + ". No new transfer will be posted.")
                             FilterChip(confirmed, { confirmed = !confirmed }, { Text("Already included in opening balance") })
                         }
                         if (matches.isNotEmpty() && funding != DepositOperation.LINK)
@@ -190,7 +196,7 @@ internal fun DepositForm(
                             if (matching == null) Text("Checking transfers…")
                             else if (matches.isEmpty()) Text("No matching transfer for these accounts and amount.")
                             WealthOptions("Use original transfer date", matches.map { it.entry.id to
-                                (day(it).toString() + " · " + it.entry.amount.format() + " · " + (it.description ?: it.entry.id.takeLast(6))) }, match) { match = it }
+                                (day(it).toString() + " · " + it.entry.amount.displayAmount() + " · " + (it.description ?: it.entry.id.takeLast(6))) }, match) { match = it }
                         }
                     }
                     if (valid && money != null) {
@@ -207,7 +213,7 @@ internal fun DepositForm(
                             data.accounts.rows.filter { it.account.id == account || it.account.id == payment }.forEach { row ->
                                 val delta = if (row.account.id == account) principalDelta else income - charges - principalDelta
                                 val projected = row.balance.poisha.toBigInteger() + delta
-                                Text(row.account.name + " → " + Bdt.formatPoisha(projected))
+                                Text(row.account.name + " → " + displayPoisha(projected))
                                 if (projected.signum() < 0) Text("Negative balance", color = MaterialTheme.colorScheme.error)
                             }
                         }

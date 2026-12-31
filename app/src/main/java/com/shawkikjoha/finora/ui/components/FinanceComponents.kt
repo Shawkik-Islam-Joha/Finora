@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora.ui.components
 
+import com.shawkikjoha.finora.ui.theme.displayAmount
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -55,7 +57,7 @@ internal fun MoneyText(value: String, ink: Color, style: TextStyle, modifier: Mo
 
 @Composable
 internal fun BalanceLine(label: Int, amount: Bdt, tag: String, role: Color = LocalContentColor.current, masked: Boolean = false) {
-    AmountLine(stringResource(label), if (masked) stringResource(R.string.home_hidden) else amount.format(),
+    AmountLine(stringResource(label), if (masked) stringResource(R.string.home_hidden) else amount.displayAmount(),
         if (masked) LocalContentColor.current else balanceColor(amount, MaterialTheme.colorScheme.primaryContainer, role),
         Modifier.testTag(tag))
 }
@@ -66,7 +68,7 @@ internal fun BalancePanel(label: Int, amount: Bdt, tag: String, masked: Boolean 
     Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = surface)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
-            MoneyText(if (masked) stringResource(R.string.home_hidden) else amount.format(),
+            MoneyText(if (masked) stringResource(R.string.home_hidden) else amount.displayAmount(),
                 if (masked) LocalContentColor.current else balanceColor(amount, surface), MaterialTheme.typography.headlineLarge,
                 Modifier.testTag(tag))
             HorizontalDivider(Modifier.padding(vertical = 4.dp), color = LocalContentColor.current.copy(alpha = .2f))

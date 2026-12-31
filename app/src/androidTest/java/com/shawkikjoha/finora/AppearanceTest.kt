@@ -48,6 +48,34 @@ class AppearanceTest {
         ui.waitUntil(10000) { ui.onAllNodesWithText("System · Dynamic").fetchSemanticsNodes().isNotEmpty() }
     }
 
+    @Test fun settingsSearchAndCurrency() {
+        fun tap(tag: String) {
+            ui.waitUntil(10000) { ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithTag(tag).performScrollTo().performClick()
+        }
+        ui.onNodeWithTag("nav-more").performClick()
+        ui.onNodeWithTag("backup").assertDoesNotExist()
+        ui.onNodeWithTag("app-lock").assertDoesNotExist()
+        tap("about")
+        ui.onNodeWithText("Version " + BuildConfig.VERSION_NAME, substring = true).assertExists()
+        tap("about-close")
+        tap("settings")
+        tap("settings-search")
+        ui.onNode(hasSetTextAction()).performTextInput("CSV")
+        ui.onNodeWithTag("import-csv").assertExists()
+        ui.onNodeWithTag("theme-settings").assertDoesNotExist()
+        tap("settings-search")
+        tap("base-currency")
+        tap("currency-CODE")
+        ui.waitUntil(10000) { currencyStyle == CurrencyStyle.CODE }
+        assertEquals("-BDT 1,23,456.78", com.shawkikjoha.finora.domain.Bdt(-12345678).displayAmount())
+        ui.activityRule.scenario.recreate()
+        ui.waitUntil(10000) { ui.onAllNodesWithText("Bangladeshi taka · BDT").fetchSemanticsNodes().isNotEmpty() }
+        tap("base-currency")
+        tap("currency-SIGN")
+        ui.waitUntil(10000) { currencyStyle == CurrencyStyle.SIGN }
+    }
+
     @Test fun paletteContrastAndInvalidInput() {
         fun readable(ink: Color, bg: Color) {
             val a = ink.luminance() + .05f
@@ -64,7 +92,8 @@ class AppearanceTest {
                 readable(primary, surface)
             }
         }
-        for (bad in listOf("DARK:CUSTOM:-1", "LIGHT:CUSTOM:16777216", "FAKE:MOCHA:0", "SYSTEM:NONE:0")) {
+        assertEquals(Appearance(DisplayMode.DARK, Palette.MOCHA, 1), Appearance.decode("DARK:MOCHA:1"))
+        for (bad in listOf("DARK:MOCHA:1:true:USD", "DARK:MOCHA:1:bad:CODE", "DARK:CUSTOM:-1", "LIGHT:CUSTOM:16777216", "FAKE:MOCHA:0", "SYSTEM:NONE:0")) {
             assertTrue(runCatching { Appearance.decode(bad) }.isFailure)
         }
     }
