@@ -2,7 +2,7 @@
 
 [Roadmap](ROADMAP.md) · [Latest release v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) · [Starting commit dfb2276](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6)
 
-**Status** · M7.1–M7.3 complete on emulators. M7.4–M7.6 automated checks passed. Samsung M14 picker, biometric, privacy and reminder timing checks remain open. Next is M7.7 · Interface, accessibility and appearance. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
+**Status** · M7.1–M7.3 complete on emulators. M7.4–M7.7 automated checks passed. Samsung M14 picker, biometric, privacy, reminder timing and live TalkBack checks remain open. Next is M7.8 · Launcher icon and Android presentation. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
 
 Use synthetic data for destructive tests. Check a box only after recording the build SHA, environment, expected and observed results and a link to the evidence. Keep emulator results separate from physical checks. When a test fails, record the defect, fix it and repeat the affected checks.
 
@@ -61,11 +61,13 @@ Use synthetic data for destructive tests. Check a box only after recording the b
 
 ## M7.7 · Interface, accessibility and appearance
 
-- [ ] Walk all five tabs and nested screens. Verify Back, rotation, keyboard navigation, unsaved changes, drag reordering, hold-to-delete cancellation and single-tap Discard.
-- [ ] Test More, About, Settings search, App lock and all data tools. Verify version information, external links and graceful behavior offline.
-- [ ] Inspect narrow screens, cutouts and enlarged text. Check centered control labels, unbroken date and category choices, analytics breakdowns and transaction drill-down.
+[M7.7 interface, accessibility and appearance](M7-QA.md#m77-interface-accessibility-and-appearance) · [Android CI on 2bab210](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53050086691) passed on API 26, 30 and 35. Live TalkBack is pending.
+
+- [x] Walk all five tabs and nested screens. Verify Back, rotation, keyboard navigation, unsaved changes, drag reordering, hold-to-delete cancellation and single-tap Discard.
+- [x] Test More, About, Settings search, App lock and all data tools. Verify version information, external links and graceful behavior offline.
+- [x] Inspect narrow screens, cutouts and enlarged text. Check centered control labels, unbroken date and category choices, analytics breakdowns and transaction drill-down.
 - [ ] Run live TalkBack on the M14. Check reading order, selected states, chart values, error announcements and accessible alternatives to gestures.
-- [ ] Verify System, Light, Dark, pure black, Dynamic fallback, presets and RGB previews. Check contrast, save, discard, reset and persistence.
+- [x] Verify System, Light, Dark, pure black, Dynamic fallback, presets and RGB previews. Check contrast, save, discard, reset and persistence.
 
 ## M7.8 · Launcher icon and Android presentation
 

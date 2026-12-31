@@ -180,6 +180,26 @@ Earlier runs caught UI transition races, a missing test ZIP destination and a re
 
 API 35 exercised posting and snooze in airplane mode with battery saver. The tests advanced the scheduler clock, so actual delivery delays remain unknown. On the Samsung M14 record scheduled and observed times in normal and power-saving modes, then disable alerts and confirm no pending reminder fires.
 
+## M7.7 interface, accessibility and appearance
+
+[Android CI](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53050086691) · [Tested source 2bab210](https://github.com/Shawkik-Islam-Joha/Finora/tree/2bab21033286bcfe0c1fc9c7b09ead2f6f421fe4) · 1 January 2027, Dhaka. All six jobs passed. [API 26](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53050086691/job/164270041573), [API 30](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53050086691/job/164270041541) and [API 35](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53050086691/job/164270041592) each reported 185 connected passes. API 30 also reported 125 JVM passes.
+
+| Exercise | Expected and observed |
+| --- | --- |
+| Navigation and edits | All five tabs opened. Back left search and then Settings. Drafts survived recreation. Touch drag and the accessible Move up action changed Home order. Releasing a hold early canceled deletion. Keyboard holds, the accessible long-click action and single-tap Discard worked. |
+| More and Settings | About showed the build version. Search filtered data tools. Lock, backup, restore and CSV screens were reachable. About emitted the intended GitHub URLs and showed a usable address when no browser was available or Android blocked launch. Checked the release, license and changelog targets separately. Privacy remained readable offline. |
+| Layout and analytics | The API 35 offline fixture rotated with a tall cutout. Search survived rotation and all tab targets remained inside the landscape safe area. At 288 dp and 1.6× text, tested date and category choices stayed centered on one line without overflow. Analytics breakdown selection reached the underlying expense. |
+| Appearance | The 42 mode, palette and black-setting combinations preserved surface text contrast of at least 4.5 to 1. Dark pure black used a black surface and pre-Android 12 Dynamic matched Forest. RGB values, save, recreation, discard and reset passed. |
+| Accessibility semantics | Category validation exposed a polite live region. Tests exercised chart selection, reorder actions, RGB channel values and selected controls. Spoken output and reading order still require live TalkBack. |
+
+### M7.7 findings and retests
+
+The appearance strip used the saved palette after recreation, which could hide the draft selection. It now follows the draft. Settings headings, empty search results, category errors, the pure-black switch and RGB sliders expose more context to accessibility services. About handles restricted browsers and preserves its open message through recreation.
+
+The [first run](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53048118097) failed loading the cutout test on API 26. AndroidX insets removed the dependency on the newer platform class. The full matrix passed on retest.
+
+On the M14, use TalkBack to navigate the five tabs, hear selected states and chart values, trigger a duplicate category error, reorder without dragging and exercise hold confirmation on disposable data. Record any missing or duplicate announcements and focus traps.
+
 ## Samsung M14 plan
 
 All physical rows are pending. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.
