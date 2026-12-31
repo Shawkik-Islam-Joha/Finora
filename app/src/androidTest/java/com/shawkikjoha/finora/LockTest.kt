@@ -107,7 +107,7 @@ class LockTest {
         tap("save-lock")
         ui.waitUntil(20000) { ui.onAllNodesWithTag("save-lock").fetchSemanticsNodes().isEmpty() }
         assertEquals(Policy(60), LockStore(app).policy())
-        tap("settings-close")
+        ui.onNodeWithTag("settings-close").performClick()
         ui.onNodeWithTag("nav-home").performClick()
         waitTag("home-visibility")
         ui.activityRule.scenario.recreate()
@@ -120,6 +120,51 @@ class LockTest {
         tap("unlock-button")
         ui.waitUntil(20000) { ui.onAllNodesWithText("Incorrect PIN.").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("nav-home").assertDoesNotExist()
+    }
+
+    // Use a synthetic full-window marker. Inspect only in memory, never save screenshots.
+    private fun checkCapture(protected: Boolean) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val marker = android.graphics.Color.rgb(249, 13, 219)
+        ui.runOnIdle {
+            val activity = ui.activity
+            assertEquals(protected, activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+            activity.addContentView(android.view.View(activity).apply { setBackgroundColor(marker) },
+                android.view.ViewGroup.LayoutParams(-1, -1))
+        }
+        fun markerVisible(): Boolean {
+            val screen = requireNotNull(automation.takeScreenshot())
+            val image = screen.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+            screen.recycle()
+            try {
+                var hits = 0
+                for (y in 1 until image.height step 10) for (x in 1 until image.width step 10) {
+                    val pixel = image.getPixel(x, y)
+                    if (android.graphics.Color.red(pixel) > 230 && android.graphics.Color.green(pixel) < 30 &&
+                        android.graphics.Color.blue(pixel) in 200..235) hits++
+                }
+                return hits > image.width * image.height / 10000
+            } finally {
+                image.recycle()
+            }
+        }
+        automation.waitForIdle(500, 10000)
+        assertEquals("Foreground marker visibility", !protected, markerVisible())
+        if (protected) {
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                automation.executeShellCommand("input keyevent KEYCODE_APP_SWITCH")
+            ).use { it.readBytes() }
+            ui.waitUntil(10000) { !ui.activityRule.scenario.state.isAtLeast(Lifecycle.State.RESUMED) }
+            automation.waitForIdle(1000, 10000)
+            assertFalse("Protected content visible in Recents", markerVisible())
+        }
+    }
+
+    @Test fun privateRecents() {
+        isolated()
+        unlockWith("291854")
+        waitTag("home-visibility")
+        checkCapture(true)
     }
 
     @Test fun disableAfterRestart() {
@@ -141,6 +186,7 @@ class LockTest {
         assertNull(LockStore(app).policy())
         ui.onNodeWithTag("locked").assertDoesNotExist()
         ui.runOnIdle { assertEquals(0, ui.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) }
+        if (android.os.Build.VERSION.SDK_INT == 35) checkCapture(false)
     }
 
     @Test fun protectedChangesAndPersistentThrottle() {

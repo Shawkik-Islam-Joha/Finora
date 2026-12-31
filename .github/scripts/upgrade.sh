@@ -182,12 +182,14 @@ for phase in deliver lockedNavigation; do
     adb -e shell am force-stop "$package"
 done
 lock_phase changeAndTimeout
+if [[ "$api" == 35 ]]; then lock_phase privateRecents; fi
 lock_phase disableAfterRestart
 lock_phase disabledColdStart
 # Check synthetic sensitive strings without printing any matching log lines.
-if adb -e logcat -d -v brief | grep -F -e 'synthetic-private-passphrase' -e 'Private payment 781' > /dev/null; then
-    echo "Private fixture text appeared in logcat" >&2
-    exit 1
-fi
+adb -e logcat -d -v brief | python3 -c '
+import sys
+if any(marker in line for line in sys.stdin for marker in ("synthetic-private-passphrase", "Private payment 781")):
+    sys.exit("Private fixture text appeared in logcat")
+'
 echo "No private reminder or passphrase marker in logcat"
 cleanup
