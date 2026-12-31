@@ -108,14 +108,31 @@ cleanup
 # Isolated install for app lock tests. Never enroll a PIN in the normal test suite.
 adb -e install --no-incremental -t app/build/outputs/apk/debug/app-debug.apk
 adb -e install --no-incremental -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-for phase in enroll coldStart; do
+lock_phase() {
+    local phase="$1" result
     result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.LockTest#$phase" \
         "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
     printf '%s\n' "$result"
     grep -Fxq 'OK (1 test)' <<< "$result"
     echo "App lock phase passed: $phase"
     adb -e shell am force-stop "$package"
-done
+}
+lock_phase enroll
+if [[ "$api" == 35 ]]; then
+    before="$(adb -e shell settings get global boot_count | tr -d '\r')"
+    adb -e reboot
+    timeout 180 adb -e wait-for-device
+    for attempt in {1..120}; do
+        if [[ "$(adb -e shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
+        if [[ "$attempt" == 120 ]]; then exit 1; fi
+        sleep 2
+    done
+    after="$(adb -e shell settings get global boot_count | tr -d '\r')"
+    [[ "$after" -gt "$before" ]]
+    adb -e shell wm dismiss-keyguard
+    echo "Emulator reboot verified before locked cold start"
+fi
+lock_phase coldStart
 # Opt in only on this disposable install. Exercise delivery while offline on API 35.
 if [[ "$api" -ge 33 ]]; then
     result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.NotificationTest#denied" \
@@ -164,4 +181,13 @@ for phase in deliver lockedNavigation; do
     fi
     adb -e shell am force-stop "$package"
 done
+lock_phase changeAndTimeout
+lock_phase disableAfterRestart
+lock_phase disabledColdStart
+# Check synthetic sensitive strings without printing any matching log lines.
+if adb -e logcat -d -v brief | grep -F -e 'synthetic-private-passphrase' -e 'Private payment 781' > /dev/null; then
+    echo "Private fixture text appeared in logcat" >&2
+    exit 1
+fi
+echo "No private reminder or passphrase marker in logcat"
 cleanup

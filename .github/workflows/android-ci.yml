@@ -43,6 +43,7 @@ jobs:
       - name: Verify checked-in Room schemas
         run: |
           python3 .github/scripts/check-inventory.py
+          python3 .github/scripts/check-privacy.py
           test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/10.json
           git ls-files --error-unmatch app/schemas/*/1.json app/schemas/*/2.json app/schemas/*/3.json app/schemas/*/4.json app/schemas/*/5.json app/schemas/*/6.json app/schemas/*/7.json app/schemas/*/8.json app/schemas/*/9.json app/schemas/*/10.json
           git add --intent-to-add -- app/schemas
@@ -116,6 +117,11 @@ jobs:
               "InvalidBackupTest.rejectsInvalidStructureAndAuthenticatedBadRecords",
               "BackupTest.failedDestinationsAndCancellation",
               "BackupTest.rejectInvalidArchiveAndRollbackAtEachBoundary",
+              "LockTest.protectedChangesAndPersistentThrottle",
+              "OfflinePolicyTest.installedAppDisablesAutomaticBackupAndHasNoInternetPermission",
+              "OfflinePolicyTest.interruptedTransfersLeaveNoNamedCacheFiles",
+              "HomeDashboardTest.privacyMasksEverySectionAndLayoutResetKeepsItHidden",
+              "HomeDashboardTest.optionalWealthAndInsightsShareBalancesAndPrivacy",
               "ReleaseBaselineTest.emptyLedger",
               "ReleaseBaselineTest.everydayLedger",
               "ReleasePortfolioTest.mixedPortfolioReconcilesAfterReopening",

@@ -215,7 +215,8 @@ internal fun FeaturePage(
         }
     }
     Dialog(back, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
-        securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit)) {
+        securePolicy = if (secure || LocalLock.current?.enabled == true) SecureFlagPolicy.SecureOn
+            else SecureFlagPolicy.Inherit)) {
         CompositionLocalProvider(LocalTabs provides navigation) {
             Scaffold(
                 modifier = Modifier.fillMaxSize().imePadding().watchActivity(LocalLock.current),

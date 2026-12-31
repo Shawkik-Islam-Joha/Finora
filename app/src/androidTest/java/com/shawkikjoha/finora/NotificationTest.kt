@@ -59,7 +59,9 @@ class NotificationTest {
             ui.waitUntil(15000) { posted() != null }
             val item = posted()!!
             assertEquals(Notification.VISIBILITY_PRIVATE, item.visibility)
-            assertFalse(item.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains(name))
+            assertEquals("Finora reminder", item.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+            assertEquals("Open Finora to review your reminder.", item.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+            assertFalse(item.actions.any { it.title.contains(name) })
             assertEquals(2, item.actions.size)
             item.actions[0].actionIntent.send()
             ui.waitUntil(15000) { (entry()?.snooze ?: 0) > 0 && posted() == null }
@@ -102,6 +104,8 @@ class NotificationTest {
         fun unlock() {
             waitFor("locked")
             ui.onNodeWithTag("reminder-detail").assertDoesNotExist()
+            ui.onNodeWithTag("nav-home").assertDoesNotExist()
+            ui.onNodeWithText(name, substring = true).assertDoesNotExist()
             ui.onNodeWithTag("unlock-pin").performScrollTo().performTextReplacement("582619")
             ui.onNodeWithTag("unlock-button").performScrollTo().performClick()
             waitFor("reminder-detail")

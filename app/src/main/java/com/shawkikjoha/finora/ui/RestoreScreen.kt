@@ -108,7 +108,7 @@ internal fun RestoreScreen(app: FinoraApplication, close: () -> Unit) {
         }
     }
     val leave = { if (!model.busy) { model.reset(); close() } }
-    FeaturePage(back = leave, busy = model.busy) {
+    FeaturePage(back = leave, busy = model.busy, secure = true) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Restore", style = MaterialTheme.typography.headlineSmall)

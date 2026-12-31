@@ -47,6 +47,8 @@ internal fun LockGate(host: FragmentActivity, model: LockModel, prompt: (Cipher)
     val visible = model.allowed
     val paused = model.paused
     SideEffect {
+        if (android.os.Build.VERSION.SDK_INT >= 33) host.setRecentsScreenshotEnabled(!protected)
+
         if (protected) host.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else host.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         if (!paused || !protected) host.window.decorView.alpha = 1f
