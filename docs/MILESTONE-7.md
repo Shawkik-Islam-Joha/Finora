@@ -1,0 +1,80 @@
+# Milestone 7 · Finora 1.0.0 release readiness
+
+[Roadmap](ROADMAP.md) · [Latest release v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) · [Starting commit dfb2276](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6)
+
+**Status** · Planned. Start with M7.1. The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
+
+Use synthetic data for destructive tests. Check a box only after recording the build SHA, environment, expected and observed results and a link to the evidence. Keep emulator results separate from physical checks. When a test fails, record the defect, fix it and repeat the affected checks.
+
+## M7.1 · Release criteria and test setup
+
+- [ ] Create the M7 QA record. Map the [outstanding M6 device checks](M6-QA.md#pending-physical-checks) and [reminder checks](M6-DATA.md#samsung-m14-verification) to the sections below.
+- [ ] Record package, current version code, Room schema, ZIP format, minimum Android version and signing requirements. Decide whether v1.0.0 will ship as source, a signed installable build or both.
+- [ ] Establish a clean baseline on API 26, 30 and 35. Prepare a Samsung M14 test plan and repeatable empty, typical, linked and large ledgers with known totals.
+- [ ] Define release blockers and performance targets before testing. Treat unexplained balance changes, data loss, privacy leaks and broken upgrades as blockers.
+
+## M7.2 · Financial accuracy and reconciliation
+
+- [ ] Independently reconcile opening balances, income, expenses, transfers, edits, deletions, Undo and Quick Add. Check poisha rounding, negative balances and Bangla input.
+- [ ] Check goal reserves, savings, DPS, FDR, loan principal, interest, investments and metals against account balances and net worth. Verify linked accounts cannot be deleted.
+- [ ] Compare Home, Activity, budgets, Insights and in-app reports over identical dates. Cover rollover, partial periods, leap days, month ends, custom ranges and missing valuations.
+- [ ] Confirm ৳ and BDT display the same values across summaries, entry forms, charts and reports. Verify the switch leaves stored amounts and CSV values unchanged.
+
+## M7.3 · Clean installs and in-place upgrades
+
+- [ ] Verify empty first launch, offline setup and restart on all three API levels. Check Android permissions before and after opt-in.
+- [ ] Extend upgrade coverage through the tagged v0.9.0 release while retaining v0.2.0–v0.5.0 fixtures. Install over the same package with the same signing key, without clearing storage.
+- [ ] Test the post-PR #7 build with custom RGB, pure black, BDT code, reordered Home and enabled lock. Check both legacy and extended appearance preferences after restart.
+- [ ] Verify schema integrity, stable IDs, counts, linked records, balances and preferences before and after upgrade. Repeat on the optimized candidate.
+
+## M7.4 · Backup, restore and CSV recovery
+
+- [ ] Restore a v0.9.0 encrypted ZIP and a new backup into isolated installs. Compare JSON records, settings, totals and readable CSV. Verify lock credentials remain device-local.
+- [ ] Exercise wrong passphrases, damaged or unsupported archives, low space, cancellation and interruption. Confirm the original data or a complete verified replacement survives restart.
+- [ ] On Samsung M14, use the system picker for ZIP and CSV. Check preview totals, a separate safety backup, early release of the hold button, confirmed replacement and recovery from the safety copy.
+- [ ] Round-trip filtered CSV with Bangla, commas, newlines, repeated IDs and linked entries. Confirm rejected rows are explained and a second import creates no duplicates.
+
+## M7.5 · App lock and privacy
+
+- [ ] Check PIN setup, change, retry delays, disable and automatic lock after backgrounding, timeout, process death and reboot.
+- [ ] On Samsung M14, verify live fingerprint success, cancellation, changed enrollment, PIN fallback and re-enrollment.
+- [ ] Inspect Recents, screen transitions, rotation and cold and warm notification taps for exposure of sensitive data. Verify masking and private notification text.
+- [ ] Review permissions, logs, temporary exports and automatic backup exclusions. Compare the About privacy explanation with actual behavior.
+
+## M7.6 · Reminder reliability and navigation
+
+- [ ] Test opt-in, denied permission, blocked channels, recovery, snooze and dismissal. Check locked and unlocked routes, including deleted targets.
+- [ ] Exercise restart, reboot, clock and time-zone changes, edits, payment completion and restore. Confirm each eligible alert appears once and obsolete alerts are canceled.
+- [ ] Follow the [Samsung M14 procedure](M6-DATA.md#samsung-m14-verification) offline in normal and power-saving modes. Record observed delays and confirm disabling delivery clears pending work.
+
+## M7.7 · Interface, accessibility and appearance
+
+- [ ] Walk all five tabs and nested screens. Verify Back, rotation, keyboard navigation, unsaved changes, drag reordering, hold-to-delete cancellation and single-tap Discard.
+- [ ] Test More, About, Settings search, App lock and all data tools. Verify version information, external links and graceful behavior offline.
+- [ ] Inspect narrow screens, cutouts and enlarged text. Check centered control labels, unbroken date and category choices, analytics breakdowns and transaction drill-down.
+- [ ] Run live TalkBack on the M14. Check reading order, selected states, chart values, error announcements and accessible alternatives to gestures.
+- [ ] Verify System, Light, Dark, pure black, Dynamic fallback, presets and RGB previews. Check contrast, save, discard, reset and persistence.
+
+## M7.8 · Launcher icon and Android presentation
+
+- [ ] Inspect the installed [Finora artwork](../branding/README.md) on the home screen, app drawer and Recents after a fresh install and upgrade.
+- [ ] Check adaptive clipping and padding across circle, rounded square and squircle masks. Inspect small icons and high-DPI displays for blur or cropped details.
+- [ ] Check light and dark launchers, Android 13+ themed icons and monochrome contrast on supported launchers. Record launcher, OS, density and screenshots. Verify the 512×512 asset if needed for distribution.
+
+## M7.9 · Performance, stability and release candidate
+
+- [ ] Repeat the [20,005-transaction workflow](M6-QA.md#large-ledger). Compare timings, memory and responsiveness with the recorded baseline and M7.1 targets.
+- [ ] Measure cold start, scrolling, search, analytics, backup and import on an optimized offline build. Stress rapid taps, repeated navigation, process recreation and low-storage recovery.
+- [ ] Resolve blockers, add regression tests and rerun affected flows. Record remaining limitations and outstanding device results before deciding release readiness.
+- [ ] Prepare version 1.0.0 with an increased version code. Confirm the candidate reports the expected version and uses the agreed build and signing process.
+
+## M7.10 · Final verification and v1.0.0 release
+
+- [ ] Update README, changelog, roadmap, upgrade and recovery instructions, privacy information and QA evidence. State exactly which artifacts will be available.
+- [ ] Review physical results and outstanding risks. Require passing JVM, lint, schema, migration, instrumentation and optimized offline checks on the candidate.
+- [ ] Merge the reviewed release PR. Verify main CI and confirm the tested commit and release artifacts match before tagging v1.0.0.
+- [ ] Publish release notes and agreed artifacts. Verify the tag, downloads and upgrade instructions, then clean up only confirmed merged milestone branches.
+
+## Scope
+
+Keep Finora offline-first with user-controlled encrypted backups, CSV portability and in-app reports. PDF generation, printing, cloud sync, automatic financial posting and currency conversion remain out of scope.
