@@ -59,9 +59,11 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 ## M6.7 · Local reminder rules
 
-- [ ] Add **More → Reminders** for creating, editing, pausing, resuming and removing reminders. Support one-time and repeating dates, local time and a next-occurrence preview.
-- [ ] Cover standalone payment reminders, DPS installments, deposit maturities, debt due dates and goal deadlines. Define behavior for completed, archived, edited and deleted source records.
-- [ ] Test month-end clamping, leap days, daylight-saving changes, travel and missed occurrences. A reminder never creates a transaction or executes Quick Add.
+[Android CI on 37f42d0](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52904712450) passed on API 26, 30 and 35 with 119 JVM tests. [Rule tests](../app/src/test/java/com/shawkikjoha/finora/domain/RemindersTest.kt) cover calendar boundaries, time zones, lifecycle changes and portable validation. Emulator tests covered creation, pause, reopening, resume and encrypted backup staging. See [local reminder rules](M6-DATA.md#local-reminder-rules). Notification delivery remains in M6.8.
+
+- [x] Add **More → Reminders** for creating, editing, pausing, resuming and removing reminders. Support one-time and repeating dates, local time and a next-occurrence preview.
+- [x] Cover standalone payment reminders, DPS installments, deposit maturities, debt due dates and goal deadlines. Define behavior for completed, archived, edited and deleted source records.
+- [x] Test month-end clamping, leap days, daylight-saving changes, travel and missed occurrences. A reminder never creates a transaction or executes Quick Add.
 
 ## M6.8 · Android notifications and navigation
 

@@ -98,7 +98,7 @@ The [archive reader](../app/src/main/java/com/shawkikjoha/finora/backup/ArchiveR
 
 The reader caches the encrypted ZIP privately and loads JSON into a separate Room database and two preference files. SQLite enforces primary and foreign keys. The app reopens the staged files and checks preferences, ledger calculations, reservations, debt, deposit schedules, holdings, budget projections and wealth before offering confirmation. A verification failure leaves current data active. Check the passphrase, original ZIP, available space and app version before retrying.
 
-A private [generation index](../app/src/main/java/com/shawkikjoha/finora/backup/Generation.kt) selects the three files as one set. Without an index the existing v0.5.0 files remain active. On confirmation, Finora syncs a temporary index then renames it atomically. If interrupted before the rename, startup uses the prior set. After the rename it uses the complete new set. Startup removes abandoned restore generations and retires the original files after a confirmed switch. Saved screens from an earlier dataset are discarded. This is process interruption recovery, not a user-facing undo feature. No device credentials, notification grants or OS jobs are restored. Schema 10 has no reminder rules. M6.7 and M6.8 must extend the inventory and reconcile eligible schedules on activation before enabling reminders.
+A private [generation index](../app/src/main/java/com/shawkikjoha/finora/backup/Generation.kt) selects the three files as one set. Without an index the existing v0.5.0 files remain active. On confirmation, Finora syncs a temporary index then renames it atomically. If interrupted before the rename, startup uses the prior set. After the rename it uses the complete new set. Startup removes abandoned restore generations and retires the original files after a confirmed switch. Saved screens from an earlier dataset are discarded. This is process interruption recovery, not a user-facing undo feature. No device credentials, notification grants or OS jobs are restored. Reminder rules travel with the dashboard settings. M6.8 will reconcile eligible schedules on activation.
 
 ## Standalone CSV export
 
@@ -125,6 +125,24 @@ The two exports share the same UTF-8 writer and header order. Rows are sorted by
 | `linked`, `role` | Whether a wealth event owns the posting, and its role when present. Keep `PRINCIPAL` separate from ordinary income and expenses. |
 
 Spreadsheet-sensitive fields receive a leading apostrophe, including formula prefixes after whitespace. Use the encrypted backup JSON for lossless original text. Account balances, settings, budgets, schedules and investment positions are outside the standalone export.
+
+## Local reminder rules
+
+**More → Reminders** saves rules and previews the next occurrence. M6.7 does not request Android permissions or deliver notifications. A reminder never posts a transaction, executes Quick Add or changes a balance.
+
+| Rule | Eligible dates |
+| --- | --- |
+| Payment | Once, daily, weekly, monthly or yearly from the chosen start date |
+| DPS installment | Each unpaid or partially paid installment on an open plan |
+| Deposit maturity | Maturity of an open DPS or FDR |
+| Debt due | Uncovered installments or the due date of an outstanding unscheduled debt |
+| Goal deadline | Deadline of an active, unarchived goal below its target |
+
+A link stores the record type and ID. Editing the record updates the dates and display name. Closing, archiving, completing or deleting a source leaves the rule available to edit or delete with no upcoming date. Reopening the same eligible record restores its future dates. A new record with a matching name never takes over the link. Pausing a rule suppresses its preview until resumed. Deleting a rule requires holding to confirm and leaves the source intact.
+
+The first occurrence strictly after now wins. Missed occurrences are skipped, including on resume and restore. Monthly and yearly repeats clamp to the last valid day using the original anchor each time. A January 31 start returns to March 31 after February. A February 29 start returns to February 29 in leap years. Device local time follows travel. A daylight-saving gap shifts the occurrence forward by the gap. An overlap uses the earlier offset only.
+
+The optional dashboard key **reminders-v1** holds a set of strings in settings.json. Each has eight pipe-separated fields in order — canonical UUID, local HH:mm, ISO start date or empty, cadence, paused boolean, kind, Base64 UTF-8 source ID or empty, and title (the remaining text, including any pipes). Linked dates come from the ledger. Restore rejects invalid fields and duplicate UUIDs. An older backup without the key restores an empty list. Older builds may reject an archive containing the new key.
 
 ## CSV import
 
@@ -157,7 +175,7 @@ App lock is off on new installs and upgrades. Enable it under **More → Privacy
 - Preserve instant fields as Unix milliseconds and calendar dates as epoch days. Keep cycle-day and frequency settings as rules. Never shift a due date when restoring across zones. Group transactions using the destination device zone and disclose possible period changes.
 - Reject unsupported versions, unknown required features, duplicate keys, invalid enums, dangling references, corrupt counts and invalid numeric ranges before replacement. Only explicitly optional, nonfinancial metadata may be skipped. Block export of unmapped durable fields until reviewed. Never silently drop user data.
 - Coordinate all writers, including recurring budget materialization, during snapshot capture. Stage Room and both preferences stores together. Verify SQLite integrity, foreign keys, reservations, balances, holdings, schedules and reports before activation. Preserve the old generation until a successful reopen. Use a durable recovery marker to finish or roll back interrupted swaps before exposing the UI.
-- Exclude Room implementation tables, WAL/SHM files, computed totals, caches, drafts, navigation, pending Undo, PIN material, Keystore keys, biometric enrollment, notification permissions, alarms, worker IDs, URI grants and logs. Keep existing device protection on replacement. New installs and upgrades without prior protection start with lock and notifications off. No permission prompt, schedule or new posting on upgrade. When reminder rules arrive, version and inventory the portable rules separately from device jobs.
+- Exclude Room implementation tables, WAL/SHM files, computed totals, caches, drafts, navigation, pending Undo, PIN material, Keystore keys, biometric enrollment, notification permissions, alarms, worker IDs, URI grants and logs. Keep existing device protection on replacement. New installs and upgrades without prior protection start with lock and notifications off. No permission prompt, schedule or new posting on upgrade. Keep portable reminder rules separate from device jobs.
 - CSV v1 is UTF-8 transaction exchange. Preserve ID, timestamp with offset, kind, exact BDT decimal, account/category IDs and names, destination, note and linkage marker. One transfer is one row. Linked or principal rows are informational only. Reject unsupported rows and unresolved mappings in preview. Reimporting an unchanged ID is a no-op. Flag conflicts and potential duplicates for review. CSV cannot reconstruct a backup.
 - Keep Android automatic backup disabled. No PDF, printing, network dependency or remote sync.
 

@@ -18,6 +18,8 @@ An offline-first personal finance manager for Android, built with Kotlin, Jetpac
 
 **More → Your data → Export CSV** in the development build exports all transactions or filters by date and account. Check the row count and choose a new file. The [CSV](docs/M6-DATA.md#standalone-csv-export) is readable without a password and cannot restore the app.
 
+Use **More → Reminders** in the development build to [preview upcoming payments and deadlines](docs/M6-DATA.md#local-reminder-rules). Reminders never move money. Android notifications are planned for M6.8.
+
 Use **More → Your data → Import CSV** to [review Finora CSV rows](docs/M6-DATA.md#csv-import) and their effect on balances before saving. Matching IDs are skipped when unchanged. Different IDs can represent legitimate repeat purchases, so review similar entries. Linked transactions require encrypted restore.
 
 ## App lock in the development build
