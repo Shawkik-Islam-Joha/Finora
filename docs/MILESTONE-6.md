@@ -33,7 +33,7 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 ## M6.4 · PIN and biometric app lock
 
-[Android CI on db18398](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52844751826) passed on API 26, 30 and 35 with 112 JVM tests. Disposable installs exercised PIN setup, force-stop, secure windows, rotation, failed unlock, PIN fallback and background return from Backup. The tests check that protected controls are absent while locked. Biometric cancellation, enrollment invalidation and stale callbacks used simulated responses. See [device-only protection](M6-DATA.md#device-only-app-lock). Notification routes arrive in M6.8.
+[Android CI on db18398](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52844751826) passed on API 26, 30 and 35 with 112 JVM tests. Disposable installs exercised PIN setup, force-stop, secure windows, rotation, failed unlock, PIN fallback and background return from Backup. The tests check that protected controls are absent while locked. Biometric cancellation, enrollment invalidation and stale callbacks used simulated responses. See [device-only protection](M6-DATA.md#device-only-app-lock). M6.8 covers notification routes.
 
 - [x] Add optional PIN setup, confirmation, change, disable and inactivity timeout. Require authentication to change protection. Document forgotten-PIN recovery before enrollment.
 - [x] Use platform-backed credential protection, retry throttling and optional Android biometric authentication with PIN fallback. Never store a plaintext PIN.
@@ -59,7 +59,7 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 ## M6.7 · Local reminder rules
 
-[Android CI on 37f42d0](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52904712450) passed on API 26, 30 and 35 with 119 JVM tests. [Rule tests](../app/src/test/java/com/shawkikjoha/finora/domain/RemindersTest.kt) cover calendar boundaries, time zones, lifecycle changes and portable validation. Emulator tests covered creation, pause, reopening, resume and encrypted backup staging. See [local reminder rules](M6-DATA.md#local-reminder-rules). Notification delivery remains in M6.8.
+[Android CI on 37f42d0](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52904712450) passed on API 26, 30 and 35 with 119 JVM tests. [Rule tests](../app/src/test/java/com/shawkikjoha/finora/domain/RemindersTest.kt) cover calendar boundaries, time zones, lifecycle changes and portable validation. Emulator tests covered creation, pause, reopening, resume and encrypted backup staging. See [local reminder rules](M6-DATA.md#local-reminder-rules). See M6.8 for delivery.
 
 - [x] Add **More → Reminders** for creating, editing, pausing, resuming and removing reminders. Support one-time and repeating dates, local time and a next-occurrence preview.
 - [x] Cover standalone payment reminders, DPS installments, deposit maturities, debt due dates and goal deadlines. Define behavior for completed, archived, edited and deleted source records.
@@ -67,8 +67,10 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 ## M6.8 · Android notifications and navigation
 
-- [ ] Schedule locally using Android-supported background work. Explain timing limits, request notification permission only on opt-in where required and handle denied permission or disabled channels.
-- [ ] Use private notification text by default. Support snooze and dismiss. Route taps through app lock to the correct record with a safe fallback for missing records. Check cold and warm delivery while locked without exposing record details.
+[Android CI on 83924bc](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52909261068) passed on API 26, 30 and 35 with 123 JVM tests. The [emulator fixture](../app/src/androidTest/java/com/shawkikjoha/finora/NotificationTest.kt) exercised private posting, snooze, dismissal, goal resolution, cancellation and cold and warm PIN-gated navigation. API 35 also checked permission denial and posting under Battery Saver in airplane mode. Tests advanced the scheduler clock and launched the notification intent directly. They did not measure real alarm latency. [Delivery tests](../app/src/test/java/com/shawkikjoha/finora/domain/DeliveryTest.kt) simulated missed dates, clock changes, restart state and stale records. The final item stays open for [Samsung M14 verification](M6-DATA.md#samsung-m14-verification).
+
+- [x] Schedule locally using Android-supported background work. Explain timing limits, request notification permission only on opt-in where required and handle denied permission or disabled channels.
+- [x] Use private notification text by default. Support snooze and dismiss. Route taps through app lock to the correct record with a safe fallback for missing records. Check cold and warm delivery while locked without exposing record details.
 - [ ] Reconcile schedules after restart, reboot, time changes, edits and restore. Deduplicate deliveries and cancel obsolete work. Verify offline behavior and battery restrictions on emulators and a Samsung M14.
 
 ## M6.9 · App icon and Android launcher integration
