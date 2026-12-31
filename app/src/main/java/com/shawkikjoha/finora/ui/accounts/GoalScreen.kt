@@ -26,12 +26,12 @@ internal enum class GoalAction { NEW, EDIT, ADD, RELEASE, WITHDRAW, MOVE, ARCHIV
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transactions: TransactionRepository, close: () -> Unit) {
+internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transactions: TransactionRepository, initialId: String? = null, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     val records by remember(goals) { goals.observe().catch { failed = true } }.collectAsStateWithLifecycle(null)
     val ledger by remember(transactions) { transactions.observeOverview().catch { failed = true } }.collectAsStateWithLifecycle(null)
     var archived by rememberSaveable { mutableStateOf(false) }
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable { mutableStateOf<String?>(initialId) }
     var form by rememberSaveable { mutableStateOf<GoalAction?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }

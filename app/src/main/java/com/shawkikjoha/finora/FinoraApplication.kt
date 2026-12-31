@@ -15,12 +15,14 @@ import com.shawkikjoha.finora.domain.LedgerRepository
 import com.shawkikjoha.finora.domain.TransactionRepository
 
 class FinoraApplication : Application() {
+    internal val reminderAlarms by lazy { com.shawkikjoha.finora.reminders.ReminderAlarms(this) }
     internal val index by lazy { GenerationIndex(noBackupFilesDir) }
     internal val active by lazy { MutableStateFlow(index.read()?.let { Generation(this, it) }) }
 
     override fun onCreate() {
         super.onCreate()
         clearAbandoned(this, active.value?.id)
+        reminderAlarms
     }
 
     private val original by lazy { Repositories(FinoraDatabase.open(this)) }

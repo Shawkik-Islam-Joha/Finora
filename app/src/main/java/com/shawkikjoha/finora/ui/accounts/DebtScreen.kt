@@ -32,11 +32,11 @@ private fun List<Debt>.gross(direction: LoanDirection) = Bdt.formatPoisha(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepository, close: () -> Unit) {
+internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepository, initialId: String? = null, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     val records by remember(repo) { repo.observe().catch { failed = true } }.collectAsStateWithLifecycle(null)
     val ledger by remember(transactions) { transactions.observeOverview().catch { failed = true } }.collectAsStateWithLifecycle(null)
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable { mutableStateOf<String?>(initialId) }
     var direction by rememberSaveable { mutableStateOf(LENT) }
     var archived by rememberSaveable { mutableStateOf(false) }
     var mode by rememberSaveable { mutableStateOf<DebtMode?>(null) }

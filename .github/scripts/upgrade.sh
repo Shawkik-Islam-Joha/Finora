@@ -102,4 +102,22 @@ for phase in enroll coldStart; do
     echo "App lock phase passed: $phase"
     adb -e shell am force-stop "$package"
 done
+# Opt in only on this disposable install. Exercise delivery while offline on API 35.
+if [[ "$api" -ge 33 ]]; then
+    adb -e shell pm grant "$package" android.permission.POST_NOTIFICATIONS
+fi
+if [[ "$api" == 35 && "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 0 ]]; then
+    trap 'adb -e shell cmd connectivity airplane-mode disable' EXIT
+    adb -e shell cmd connectivity airplane-mode enable
+    [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
+    echo "Testing notifications in airplane mode"
+fi
+for phase in deliver lockedNavigation; do
+    result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.NotificationTest#$phase" \
+        "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
+    printf '%s\n' "$result"
+    grep -Fxq 'OK (1 test)' <<< "$result"
+    echo "Notification phase passed: $phase"
+    adb -e shell am force-stop "$package"
+done
 cleanup

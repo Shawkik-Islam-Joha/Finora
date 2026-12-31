@@ -72,8 +72,7 @@ internal fun RemindersScreen(app: FinoraApplication, store: DataStore<Preference
                 Text("Reminders", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 TextButton(close, enabled = !busy) { Text("Close") }
             }
-            Text("Preview only. Notifications are unavailable in this build. Reminders never move money.",
-                style = MaterialTheme.typography.bodyMedium)
+            NotificationControl(app.reminderAlarms)
             if (failed) {
                 TextButton({ failed = false; attempt++ }) { Text("Could not load reminders. Retry") }
             } else if (data == null) CircularProgressIndicator()
