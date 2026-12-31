@@ -2,7 +2,7 @@
 
 [Roadmap](ROADMAP.md) · [Latest release v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) · [Starting commit dfb2276](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6)
 
-**Status** · M7.1–M7.3 complete on emulators. M7.4 and M7.5 automated checks passed. Samsung M14 picker and biometric checks remain open. Next is M7.6 · Reminder reliability and navigation. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
+**Status** · M7.1–M7.3 complete on emulators. M7.4–M7.6 automated checks passed. Samsung M14 picker, biometric, privacy and reminder timing checks remain open. Next is M7.7 · Interface, accessibility and appearance. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
 
 Use synthetic data for destructive tests. Check a box only after recording the build SHA, environment, expected and observed results and a link to the evidence. Keep emulator results separate from physical checks. When a test fails, record the defect, fix it and repeat the affected checks.
 
@@ -53,8 +53,10 @@ Use synthetic data for destructive tests. Check a box only after recording the b
 
 ## M7.6 · Reminder reliability and navigation
 
-- [ ] Test opt-in, denied permission, blocked channels, recovery, snooze and dismissal. Check locked and unlocked routes, including deleted targets.
-- [ ] Exercise restart, reboot, clock and time-zone changes, edits, payment completion and restore. Confirm each eligible alert appears once and obsolete alerts are canceled.
+[Reminder QA record](M7-QA.md#m76-reminder-reliability-and-navigation) · [Android CI on cc8964c](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53035354231) passed on API 26, 30 and 35.
+
+- [x] Test opt-in, denied permission, blocked channels, recovery, snooze and dismissal. Check locked and unlocked routes, including deleted targets.
+- [x] Exercise restart, reboot, clock and time-zone changes, edits, payment completion and restore. Confirm each eligible alert appears once and obsolete alerts are canceled.
 - [ ] Follow the [Samsung M14 procedure](M6-DATA.md#samsung-m14-verification) offline in normal and power-saving modes. Record observed delays and confirm disabling delivery clears pending work.
 
 ## M7.7 · Interface, accessibility and appearance

@@ -161,6 +161,25 @@ Use a disposable ledger and record the tested SHA, Android and One UI versions. 
 3. On a suitable test device, change biometric enrollment. Confirm the prior biometric authorization cannot unlock Finora. Use the PIN, save biometric protection again and verify a new fingerprint unlock.
 4. Tap a synthetic reminder from the notification drawer after a cold launch and while Finora is backgrounded. Confirm generic text and no private details until authentication. Record any unsupported biometric capability separately.
 
+## M7.6 reminder reliability and navigation
+
+[Android CI on cc8964c](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53035354231) · [Tested source](https://github.com/Shawkik-Islam-Joha/Finora/tree/cc8964c52c13b657fdbe321a30254524583955ca) · All six jobs passed on disposable Android emulators. [API 26](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53035354231/job/164221532760), [API 30](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53035354231/job/164221533149) and [API 35](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53035354231/job/164221533181) ran the notification phases separately from the regular connected suite.
+
+| Exercise | Expected and observed |
+| --- | --- |
+| Delivery and recovery on all three APIs | Opt-in scheduled the next occurrence. Repeated refresh kept the token stable. Simulated interruption recovered a missing post and preserved the timestamp of a visible alert. Snooze removed the alert and produced a new token after 15 simulated minutes. Dismissal invalidated the link. |
+| Navigation after restart | A locked launch concealed the reminder until PIN entry. An unlocked launch resolved its title. Reopening a deleted reminder showed the unavailable message. |
+| Linked data and restore | Full repayment removed a posted debt alert. Editing a rule canceled its previous alert. Encrypted ZIP replacement invalidated the old token and rebuilt the saved schedule. Disabling delivery cleared the rule and alarm token. |
+| Android 15 system controls | Denied permission and a blocked channel prevented opt-in. Enabling the channel in Android Settings allowed recovery. The alarm was registered before reboot and returned before app launch. A simulated time-zone change preserved local noon and a forward clock reset skipped the missed occurrence. |
+
+### M7.6 findings and retests
+
+Finora now saves outstanding post tokens with the schedule, checks visible notifications before retrying and checks delivery access and the active ledger when opening a reminder. Alarm cleanup looks up an existing token without creating a replacement.
+
+Earlier runs caught UI transition races, a missing test ZIP destination and a reboot that restored the package as stopped. The tests now wait for the relevant UI state, create a fresh destination and let Android persist the launched state before reboot. The final run passed with the alarm check still required before reopening Finora.
+
+API 35 exercised posting and snooze in airplane mode with battery saver. The tests advanced the scheduler clock, so actual delivery delays remain unknown. On the Samsung M14 record scheduled and observed times in normal and power-saving modes, then disable alerts and confirm no pending reminder fires.
+
 ## Samsung M14 plan
 
 All physical rows are pending. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.
