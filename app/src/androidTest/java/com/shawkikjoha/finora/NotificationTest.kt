@@ -99,6 +99,9 @@ class NotificationTest {
             }
             ui.onNodeWithTag("reminder-detail").assertTextContains(text, substring = true)
             ui.onNodeWithText("Close reminder").performClick()
+            ui.waitUntil(15000) {
+                ui.onAllNodesWithTag("reminder-detail").fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()
+            }
         }
         ActivityScenario.launch<MainActivity>(openReminder(app, token).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).use { scenario ->
             detail(name)
@@ -118,7 +121,7 @@ class NotificationTest {
         runBlocking {
             val saved = standalone()
             ReminderStore.change(app.homeStore, null, saved)
-            val file = java.io.File(app.cacheDir, "reminders.zip")
+            val file = java.io.File.createTempFile("reminders-", ".zip", app.filesDir)
             fun password() = "fixture-reminder-backup".toCharArray()
             createBackup(app.database, {
                 mapOf("dashboard" to app.homeStore.data.first(), "savings" to app.savingsStore.data.first())

@@ -102,6 +102,7 @@ class LockTest {
         openProtection()
         type("current-pin", "582619")
         ui.onNodeWithText("Change PIN").performScrollTo().performClick()
+        waitTag("new-pin")
         type("new-pin", "291854")
         type("confirm-pin", "291854")
         ui.onNodeWithText("After 1 min of inactivity").performScrollTo().performClick()
