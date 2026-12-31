@@ -9,7 +9,7 @@ import androidx.room.withTransaction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.*
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
@@ -322,6 +322,26 @@ class HomeDashboardTest {
         assertTrue(runBlocking { transactions.observeAll().first().isEmpty() })
     }
 
+    @Test fun accountDeletionProtectsTemplatesAndClearsOnlyMatchingProfile() = runBlocking {
+        val repo = RoomAccountRepository(db, home = store, savings = store)
+        repo.save(cash)
+        val key = stringSetPreferencesKey("quick-add-v1")
+        val digits = stringPreferencesKey("digits:cash")
+        val other = stringPreferencesKey("digits:other")
+        store.edit {
+            it[key] = setOf(QuickTemplate("Tea", TransactionDraft(source = cash.id, amount = "3")).encode())
+            it[digits] = "0123"
+            it[other] = "4567"
+        }
+        val error = runCatching { repo.delete(cash) }.exceptionOrNull() as AccountException
+        assertEquals(AccountIssue.TEMPLATE, error.issue)
+        assertEquals("0123", store.data.first()[digits])
+        store.edit { it.remove(key) }
+        repo.delete(cash)
+        assertNull(store.data.first()[digits])
+        assertEquals("4567", store.data.first()[other])
+    }
+
     @Test fun settingsPersistAcrossARealStoreReopen() = runBlocking {
         val settings = HomeSettings(disabled = setOf(HomeSection.CHART, HomeSection.ACCOUNTS),
             recent = 10, default = Selection(Period.CUSTOM, YearMonth.of(2025, 12)), masked = true)
@@ -336,7 +356,9 @@ class HomeDashboardTest {
         render()
         tap("home-customize")
         tap("section-QUICK")
-        tap("up-FLOW")
+        compose.onNodeWithTag("drag-FLOW").performScrollTo().performTouchInput {
+            swipe(center, center.copy(y = center.y - height * 1.15f), 400)
+        }
         compose.onNodeWithTag("count-3").performScrollTo()
         tap("count-3")
         compose.onNodeWithTag("home-default").performScrollTo()

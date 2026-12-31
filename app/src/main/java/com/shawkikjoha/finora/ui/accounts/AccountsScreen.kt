@@ -108,7 +108,8 @@ internal fun AccountsRoute(
                                         style = MaterialTheme.typography.titleMedium)
                                 }
                                 AccountCard(row, { model.open(row.account) },
-                                    { model.confirmArchive(row.account) }, { model.edit(row.account) })
+                                    { model.confirmArchive(row.account) }, { model.edit(row.account) },
+                                    { model.confirmDelete(row.account) })
                             }
                         }
                     }
@@ -122,6 +123,29 @@ internal fun AccountsRoute(
     }
     state.editor?.let {
         AccountEditor(it, state.issue, state.saving, model::change, model::dismiss, model::submit, model::close)
+    }
+    state.pendingDelete?.let { account ->
+        AlertDialog(
+            onDismissRequest = model::dismiss,
+            title = { Text(stringResource(R.string.account_delete)) },
+            text = {
+                when {
+                    state.checking -> CircularProgressIndicator()
+                    state.issue != null -> Text(stringResource(state.issue.message()))
+                    else -> Text(stringResource(R.string.account_delete_message, account.name, account.opening.format()))
+                }
+            },
+            confirmButton = {
+                if (!state.checking && state.issue == null) {
+                    HoldToConfirm(Modifier.testTag("confirm-delete-account"), enabled = !state.saving) { model.submit() }
+                } else if (!account.archived && state.issue == com.shawkikjoha.finora.domain.AccountIssue.LINKED) {
+                    TextButton({ model.dismiss(); model.confirmArchive(account) }) { Text(stringResource(R.string.archive_account)) }
+                }
+            },
+            dismissButton = {
+                TextButton(model::dismiss, enabled = !state.saving) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
     }
     state.pendingArchive?.let { account ->
         val action = if (account.archived) R.string.restore_account else R.string.archive_account
@@ -192,7 +216,7 @@ private fun Overview(data: AccountOverview) {
 }
 
 @Composable
-private fun AccountCard(row: AccountBalance, open: () -> Unit, changeStatus: () -> Unit, edit: () -> Unit) {
+private fun AccountCard(row: AccountBalance, open: () -> Unit, changeStatus: () -> Unit, edit: () -> Unit, delete: () -> Unit) {
     val account = row.account
     var expanded by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -237,6 +261,10 @@ private fun AccountCard(row: AccountBalance, open: () -> Unit, changeStatus: () 
                     DropdownMenuItem(text = { Text(stringResource(label)) },
                         modifier = Modifier.testTag(tag + account.id),
                         onClick = { expanded = false; changeStatus() })
+                    DropdownMenuItem(text = {
+                        Text(stringResource(R.string.account_delete), color = MaterialTheme.colorScheme.error)
+                    }, modifier = Modifier.testTag("delete-account-" + account.id),
+                        onClick = { expanded = false; delete() })
                 }
             }
         }

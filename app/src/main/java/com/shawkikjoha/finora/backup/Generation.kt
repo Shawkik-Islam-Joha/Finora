@@ -36,7 +36,7 @@ internal class Generation(private val context: Context, val id: String = "restor
     private val databaseName = "$id.db"
     private fun file(store: String) = context.preferencesDataStoreFile("$id-$store")
     val database = FinoraDatabase.open(context, databaseName)
-    val repositories by lazy { com.shawkikjoha.finora.Repositories(database) }
+    val repositories by lazy { com.shawkikjoha.finora.Repositories(database, home, savings) }
     val home = PreferenceDataStoreFactory.create(scope = scope) { file("dashboard") }
     val savings = PreferenceDataStoreFactory.create(scope = scope) { file("savings") }
 

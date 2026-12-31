@@ -45,6 +45,30 @@ class AccountsScreenTest {
 
     private fun savedAccount() = runBlocking { repository.observe().first().rows.single().account }
 
+    @Test fun unusedAccountRequiresHold() {
+        compose.onNodeWithTag("account-name").performScrollTo().performTextReplacement("Spare")
+        compose.onNodeWithTag("opening-amount").performScrollTo().performTextReplacement("25.00")
+        compose.onNodeWithTag("save-account").performClick()
+        waitFor(hasTestTag("account-total"))
+        val id = savedAccount().id
+        compose.onNodeWithTag("actions-$id").performScrollTo().performClick()
+        compose.onNodeWithTag("delete-account-$id").performClick()
+        waitFor(hasTestTag("confirm-delete-account"))
+        compose.onNodeWithText("opening balance of ৳25.00", substring = true).assertExists()
+        val confirm = compose.onNodeWithTag("confirm-delete-account")
+        confirm.performTouchInput { click() }
+        assertEquals(id, savedAccount().id)
+        compose.mainClock.autoAdvance = false
+        try {
+            confirm.performTouchInput { down(center) }
+            compose.mainClock.advanceTimeBy(1100)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        waitFor(hasText("Account deleted"))
+        assertEquals(0, runBlocking { repository.observe().first().rows.size })
+    }
+
     @Test
     fun createCustomizeEditArchiveAndRestore() {
         // Keep the keyboard closed while tapping controls in the scrollable editor.

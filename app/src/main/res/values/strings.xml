@@ -57,6 +57,11 @@
     <string name="discard_title">Discard changes?</string>
     <string name="discard">Discard</string>
     <string name="keep_editing">Keep editing</string>
+    <string name="account_delete">Delete account</string>
+    <string name="account_deleted">Account deleted</string>
+    <string name="account_delete_message">Permanently delete %1$s? This removes its opening balance of %2$s and any saved savings profile. You cannot undo this.</string>
+    <string name="account_linked">This account is linked to transactions, goals, deposits or loans. Keep it archived to preserve those records.</string>
+    <string name="account_template">Edit or remove the Quick Add templates that use this account before deleting it.</string>
     <string name="archive_account">Archive</string>
     <string name="restore_account">Restore</string>
     <string name="archive_message">Move “%1$s” to Archived? Its balance will stay in total funds and its history will be preserved.</string>

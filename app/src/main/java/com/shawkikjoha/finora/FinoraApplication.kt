@@ -1,5 +1,9 @@
 package com.shawkikjoha.finora
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import com.shawkikjoha.finora.ui.home.homeStore
+import com.shawkikjoha.finora.ui.accounts.savingsStore
 import android.app.Application
 import com.shawkikjoha.finora.backup.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +29,7 @@ class FinoraApplication : Application() {
         reminderAlarms
     }
 
-    private val original by lazy { Repositories(FinoraDatabase.open(this)) }
+    private val original by lazy { Repositories(FinoraDatabase.open(this), homeStore, savingsStore) }
     private val current get() = active.value?.repositories ?: original
 
     val database get() = current.database
@@ -42,7 +46,7 @@ class FinoraApplication : Application() {
     val transactions get() = current.transactions
 }
 
-internal class Repositories(val database: FinoraDatabase) {
+internal class Repositories(val database: FinoraDatabase, home: DataStore<Preferences>, savings: DataStore<Preferences>) {
     val budgets: com.shawkikjoha.finora.domain.BudgetRepository by lazy { com.shawkikjoha.finora.data.repository.RoomBudgetRepository(database) }
     val ledger: LedgerRepository by lazy { RoomLedgerRepository(database) }
     val debts by lazy { com.shawkikjoha.finora.data.repository.RoomDebtRepository(database) }
@@ -51,7 +55,7 @@ internal class Repositories(val database: FinoraDatabase) {
     val deposits by lazy { com.shawkikjoha.finora.data.repository.RoomDepositRepository(database) }
     val goals by lazy { com.shawkikjoha.finora.data.repository.RoomGoalRepository(database) }
     val wealth by lazy { RoomWealthRepository(database) }
-    val accounts: AccountRepository by lazy { RoomAccountRepository(database) }
+    val accounts: AccountRepository by lazy { RoomAccountRepository(database, home = home, savings = savings) }
     val categories: CategoryRepository by lazy { RoomCategoryRepository(database) }
     val transactions: TransactionRepository by lazy { RoomTransactionRepository(database) }
 }

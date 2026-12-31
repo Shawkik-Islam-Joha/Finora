@@ -167,6 +167,9 @@ private fun AccountOverviewList(
                 OutlinedButton({ accounts.confirmArchive(account) }, Modifier.testTag("detail-status")) {
                     Text(stringResource(if (account.archived) R.string.restore_account else R.string.archive_account))
                 }
+                TextButton({ accounts.confirmDelete(account) }, Modifier.testTag("detail-delete")) {
+                    Text(stringResource(R.string.account_delete), color = MaterialTheme.colorScheme.error)
+                }
             }
             if (account.archived) {
                 Text(stringResource(R.string.account_archived_hint), style = MaterialTheme.typography.bodyMedium)

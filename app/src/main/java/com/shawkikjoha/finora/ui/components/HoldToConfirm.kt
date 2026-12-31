@@ -88,8 +88,6 @@ internal fun HoldToConfirm(
     }, shape = MaterialTheme.shapes.extraLarge, color = colors.errorContainer) {
         Box(Modifier.heightIn(min = 48.dp).drawBehind {
             drawRect(colors.onErrorContainer.copy(alpha = .14f), size = Size(size.width * fraction, size.height))
-            drawRect(colors.onErrorContainer, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 4.dp.toPx()),
-                size = Size(size.width * fraction, 4.dp.toPx()))
         }.padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
             Text(label, color = colors.onErrorContainer, style = MaterialTheme.typography.labelLarge)
         }
