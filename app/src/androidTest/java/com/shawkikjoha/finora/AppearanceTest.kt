@@ -68,7 +68,7 @@ class AppearanceTest {
         ui.onNodeWithTag("settings-search").performClick()
         tap("base-currency")
         tap("currency-CODE")
-        tap("currency-save")
+        ui.onNodeWithTag("currency-save").performClick()
         ui.waitUntil(10000) { currencyStyle == CurrencyStyle.CODE }
         assertEquals("-BDT 1,23,456.78", com.shawkikjoha.finora.domain.Bdt(-12345678).displayAmount())
         ui.activityRule.scenario.recreate()
@@ -76,20 +76,20 @@ class AppearanceTest {
         tap("base-currency")
         tap("currency-unit")
         tap("unit-USD")
-        tap("currency-save")
+        ui.onNodeWithTag("currency-save").performClick()
         ui.waitUntil(10000) { baseCurrency == BaseCurrency.USD }
         assertEquals("-USD 123,456.78", com.shawkikjoha.finora.domain.Bdt(-12345678).displayAmount())
         ui.activityRule.scenario.recreate()
         ui.waitUntil(10000) { ui.onAllNodesWithText("US dollar · USD").fetchSemanticsNodes().isNotEmpty() }
         tap("base-currency")
         tap("currency-SIGN")
-        tap("currency-save")
+        ui.onNodeWithTag("currency-save").performClick()
         ui.waitUntil(10000) { currencyStyle == CurrencyStyle.SIGN }
         assertEquals("$123.45", com.shawkikjoha.finora.domain.Bdt(12345).displayAmount())
         tap("base-currency")
         tap("currency-unit")
         tap("unit-BDT")
-        tap("currency-save")
+        ui.onNodeWithTag("currency-save").performClick()
         ui.waitUntil(10000) { baseCurrency == BaseCurrency.BDT }
         ui.waitUntil(10000) { currencyStyle == CurrencyStyle.SIGN }
     }

@@ -193,6 +193,15 @@ class HomeDashboardTest {
         waitFor(hasText("Amounts are hidden on Home and Insights."))
         compose.onNodeWithTag("health-open").assertDoesNotExist()
         compose.onNodeWithTag("wealth-net").assertDoesNotExist()
+        tap("nav-more")
+        for (tag in listOf("financial-reports", "advanced-analytics")) {
+            compose.onNodeWithTag(tag).performScrollTo().performClick()
+            waitFor(hasTestTag("report-back"))
+            compose.onNodeWithTag("report-list").assertDoesNotExist()
+            compose.onNodeWithTag("analytics-groups").assertDoesNotExist()
+            compose.onNodeWithText("৳117.50").assertDoesNotExist()
+            tap("report-back")
+        }
         tap("nav-home")
         waitFor(hasTestTag("home-total") and hasText("••••"))
         compose.onNodeWithText("৳117.50").assertDoesNotExist()
