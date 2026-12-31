@@ -146,6 +146,11 @@ if [[ "$api" == 35 ]]; then
     }
     wait_for_tick
     echo "Finora alarm registered before reboot"
+    # PackageManager writes per-user stopped state asynchronously. Let it persist
+    # the launch before adb reboot interrupts the emulator.
+    adb -e shell dumpsys package "$package" | grep -F "stopped=false"
+    sleep 20
+    adb -e shell sync
     before="$(adb -e shell settings get global boot_count | tr -d '\r')"
     adb -e reboot
     timeout 180 adb -e wait-for-device
