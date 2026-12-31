@@ -56,7 +56,10 @@ internal fun AccountsRoute(
                 TextButton(onClick = model::load) { Text(stringResource(R.string.retry_load)) }
             }
             data == null -> CircularProgressIndicator()
-            data.rows.isEmpty() -> EmptyAccounts { model.edit(null) }
+            data.rows.isEmpty() -> {
+                EmptyAccounts { model.edit(null) }
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
+            }
             else -> {
                 val rows = remember(data.rows, state.options, state.archived) {
                     state.options.rows(data.rows, state.archived)

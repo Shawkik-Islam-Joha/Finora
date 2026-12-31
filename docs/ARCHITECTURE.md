@@ -10,7 +10,9 @@ Room schemas 8–10 add budgets, category limits and rollover settings. The rece
 
 RoomWealthRepository captures both comparison windows and portfolio inputs in one read transaction. FinancialPeriod and StatementBook rebuild accounts, opening balances and signed principal movements outside that transaction. Transfers net to zero across accounts. Health estimates include their inputs and reject missing denominators. A zero-spending confirmation applies only to the displayed view. Chart data uses at most 31 date buckets. Privacy masking stops Home planning and Insights collection.
 
-Quick Add stores named templates in the dashboard Preferences DataStore under quick-add-v1. Record creates a fresh ID and timestamp and uses the normal transactional validation, including reservations and principal protections. Undo targets that exact posted version. Editing or deleting a template never changes prior entries. Destructive confirmations use a one-second frame clock independent of animation scale. Partial holds do not survive dismissal or recreation.
+Quick Add stores named templates in the dashboard Preferences DataStore under quick-add-v1. Record creates a fresh ID and timestamp and uses the normal transactional validation, including reservations and principal protections. Undo targets that exact posted version. Editing or deleting a template never changes prior entries. Destructive confirmations use a one-second frame clock independent of animation scale. The button shade shows the hold duration. Partial holds do not survive dismissal or recreation.
+
+Customize Home uses draggable handles for all sections, including hidden ones. Dragging near an edge scrolls the editor. The drop target accounts for wrapped labels. Releasing changes the draft, and Save writes the order and visibility to DataStore. TalkBack actions and the up and down keys on a focused handle provide alternatives.
 
 ## Wealth architecture
 
@@ -63,6 +65,7 @@ The Accounts tab observes Room invalidations. Each refresh reads the account lis
 - The editor holds a stable submission ID and draft in an activity-scoped ViewModel during rotation. Saving checks the original account against the latest stored row to reject stale updates.
 - Names must be distinct across active and archived accounts after trimming and case-insensitive comparison. The name limit is 60 characters and the optional notes limit is 500.
 - The opening date defaults to today. It cannot be in the future or be moved beyond the first posting on either side of a transfer. The calendar picker converts UTC midnight directly to an epoch day.
+- Delete account is available from the card menu and account details, including archived accounts. The confirmation shows the opening balance that will be removed. A one-second hold permanently removes an unused account. Transactions on either side of a transfer, goal preferences and allocations, deposit and loan records, and Quick Add references prevent deletion. The repository rechecks links and stale edits inside the Room transaction, recomputes the remaining ledger and clears the matching savings profile. Previously exported files remain unchanged.
 - Archiving preserves the balance and history. Restore before editing. Every write rechecks the ledger totals inside the same transaction and rolls back on overflow.
 - A missing custom icon follows the account type. A missing custom color follows the Material theme.
 

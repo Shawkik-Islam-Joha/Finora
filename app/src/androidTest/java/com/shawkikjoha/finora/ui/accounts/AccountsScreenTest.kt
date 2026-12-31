@@ -66,6 +66,7 @@ class AccountsScreenTest {
             compose.mainClock.autoAdvance = true
         }
         waitFor(hasText("Account deleted"))
+        waitFor(hasText("Add account"))
         assertEquals(0, runBlocking { repository.observe().first().rows.size })
     }
 
