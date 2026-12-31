@@ -9,12 +9,12 @@ An offline-first personal finance manager for Android, built with Kotlin, Jetpac
 1. Create an account with its opening balance in **Accounts**. Record income, expenses and transfers in Bangla or Latin digits. Archive accounts to retain their history. Only unused accounts can be deleted.
 2. Drag sections in **Customize Home**. **More → Quick Add** saves frequent transactions for one-tap entry. Search and filter records in **Activity**. Hold for one second to confirm deletion.
 3. Open **More** for budgets, savings, DPS and FDR, goals, loans, investments and metals. **Insights** compares periods and shows financial health and in-app reports.
-4. In **More → Settings**, choose a theme, customize Home and manage protection and alerts. Themes include Dynamic, Forest, Mocha, Teal, Turquoise, Monochrome and custom RGB.
+4. In **More → Settings**, open **Appearance**, switch **Base currency** between ৳ and BDT, customize Home or manage protection and alerts. Palettes include Dynamic, Forest, Mocha, Teal, Turquoise, Monochrome and custom RGB.
 5. Use **More → Reminders** for payments and linked deadlines. Private alerts are optional. Battery restrictions can delay delivery. Reminders never post transactions.
 
 ## Protect your records
 
-**Back up before changing devices or enabling app lock.** In **More → Your data → Backup**, choose a new file and keep the passphrase separately. The [encrypted ZIP](docs/M6-DATA.md#encrypted-zip-backup-v1) includes records and portable settings in JSON and a readable transaction CSV. Automatic backup is off. An extracted file or standalone CSV is unencrypted.
+**Back up before changing devices or enabling app lock.** In **More → Settings → Your data → Backup**, choose a new file and keep the passphrase separately. The [encrypted ZIP](docs/M6-DATA.md#encrypted-zip-backup-v1) includes records and portable settings in JSON and a readable transaction CSV. Automatic backup is off. An extracted file or standalone CSV is unencrypted.
 
 **Restore replaces the current dataset.** Check the preview and make a separate safety backup first. For individual transactions use [CSV import](docs/M6-DATA.md#csv-import). Review proposed balances, skipped IDs, similar purchases and rejected rows before confirming. Linked records require the full ZIP.
 

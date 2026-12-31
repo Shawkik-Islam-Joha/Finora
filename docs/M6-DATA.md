@@ -49,7 +49,7 @@ Include these values in encrypted backups only. Exclude all preferences from CSV
 | dashboard | masked | Boolean | Apply before displaying amounts |
 | dashboard | quick-add-v1 | String set | Validate each JSON template and its unique ID, name, kind, decimal amount, source, destination, category and note. Keep archived references disabled for posting. Never execute a template on restore |
 | dashboard | reminders-v1 | String set | Validate unique rule IDs, title, local time, recurrence, date or typed record reference and pause state. Exclude Android jobs and permissions |
-| dashboard | appearance-v1 | String | Validate display mode, palette and the 24-bit custom RGB value. Dynamic uses the destination device wallpaper when supported. |
+| dashboard | appearance-v1 | String | Validate display mode, palette, 24-bit RGB and optional pure black and BDT display choices. Dynamic uses the destination device wallpaper when supported. |
 | savings | monthlyTarget | Long | Positive poisha when present |
 | savings | institution:$id | String | Savings profile, at most 80 characters |
 | savings | nickname:$id | String | Savings profile, at most 60 characters |
@@ -74,7 +74,7 @@ Stream entries without extracting arbitrary paths or leaving plaintext copies in
 
 ### Writer and compatibility notes
 
-In **More → Your data → Backup**, enter the same passphrase twice and choose a new file. The minimum is 12 characters after trimming for the length check. Spaces are significant in the actual passphrase. Keep a separate copy of it. Finora has no recovery key. Use a reader with AES ZIP support such as 7-Zip. Only the contents are encrypted. File names, sizes and ZIP timestamps may be visible.
+In **More → Settings → Your data → Backup**, enter the same passphrase twice and choose a new file. The minimum is 12 characters after trimming for the length check. Spaces are significant in the actual passphrase. Keep a separate copy of it. Finora has no recovery key. Use a reader with AES ZIP support such as 7-Zip. Only the contents are encrypted. File names, sizes and ZIP timestamps may be visible.
 
 The [writer](../app/src/main/java/com/shawkikjoha/finora/backup/Backup.kt) uses Zip4j 2.11.6. Room serializes writers during the snapshot. Home, Quick Add and savings edits share a gate while both immutable preferences are read. The archive is streamed to private cache, reopened and authenticated against per-entry fingerprints, then copied to an empty document. Finora compares the saved bytes with that verified copy before reporting success. A provider must support reading the new file. A cancelled or failed write can leave a partial new document. Discard it and keep the previous verified ZIP.
 
@@ -84,7 +84,7 @@ The [writer](../app/src/main/java/com/shawkikjoha/finora/backup/Backup.kt) uses 
 
 ### Restore and recovery
 
-Use **More → Your data → Restore** and choose the original Finora ZIP. Enter the backup passphrase. Review the source date, time zone and counts. Select **Show totals** to see funds, income and expenses. **Back up current data first** opens the backup flow. Save a separate file and keep its passphrase. Cancel to leave all current records active, or press and hold **Hold to replace data** for one second to switch to the verified backup. Finora returns to Home with fresh screens and no pending Undo. Restore replaces records and portable preferences together. It never merges transactions or executes Quick Add.
+Use **More → Settings → Your data → Restore** and choose the original Finora ZIP. Enter the backup passphrase. Review the source date, time zone and counts. Select **Show totals** to see funds, income and expenses. **Back up current data first** opens the backup flow. Save a separate file and keep its passphrase. Cancel to leave all current records active, or press and hold **Hold to replace data** for one second to switch to the verified backup. Finora returns to Home with fresh screens and no pending Undo. Restore replaces records and portable preferences together. It never merges transactions or executes Quick Add.
 
 The [archive reader](../app/src/main/java/com/shawkikjoha/finora/backup/ArchiveReader.kt) accepts Finora v1 single-disk ZIPs with exactly five fixed entry names. It checks the central directory and local names, AES protection, entry authentication, lengths and hashes before loading records. Both the writer and reader enforce the following limits.
 
@@ -103,7 +103,7 @@ A private [generation index](../app/src/main/java/com/shawkikjoha/finora/backup/
 
 ## Standalone CSV export
 
-Open **More → Your data → Export CSV**. Choose **All time**, **This month** or **Custom**, then select all accounts or one account. Archived accounts remain available. Both dates are inclusive in the device time zone. The end boundary is the start of the following local day, so daylight-saving changes do not add or lose an hour.
+Open **More → Settings → Your data → Export CSV**. Choose **All time**, **This month** or **Custom**, then select all accounts or one account. Archived accounts remain available. Both dates are inclusive in the device time zone. The end boundary is the start of the following local day, so daylight-saving changes do not add or lose an hour.
 
 Check the transaction count and choose a new file. The count excludes the header. An empty selection produces a header-only file. If the count changes while the picker is open, review the updated count and try again. The writer takes a consistent snapshot when the export starts. It checks that the destination is empty and verifies the saved bytes before reporting success. Discard incomplete files after cancellation or a storage error.
 
@@ -129,11 +129,13 @@ Spreadsheet-sensitive fields receive a leading apostrophe, including formula pre
 
 ## Settings and themes
 
-**More → Settings** groups Theme, Customize Home, notification preferences, app lock, privacy information and the version number. The existing shortcuts remain available. Only Theme changes the appearance.
+**More → Settings** groups Appearance, Base currency, Customize Home, notifications, App lock and data tools. Search by setting or keyword. **More → About** shows the installed version, privacy details and links to the project, releases, changelog and license.
 
-**More → Settings → Theme** previews System, Light and Dark with Dynamic, Forest, Mocha, Teal, Turquoise, Monochrome or Custom RGB. Dynamic follows the device palette starting on Android 12. Older versions use Forest. Custom RGB accepts each channel from 0 to 255 and displays the seed in hexadecimal. The app derives readable surface and foreground tones from the seed. Financial status colors and destructive warnings retain their meaning across palettes.
+**More → Settings → Appearance** previews System, Light and Dark with Dynamic, Forest, Mocha, Teal, Turquoise, Monochrome or Custom RGB. Dynamic follows the device palette starting on Android 12. Older versions use Forest. Custom RGB accepts each channel from 0 to 255 and displays the seed in hexadecimal. The app derives readable surface and foreground tones from the seed. Financial status colors and destructive warnings retain their meaning across palettes.
 
-Save theme commits the display mode, palette and last custom RGB seed to the dashboard store as one string. Reset to defaults previews System and Dynamic until saved. Older backups with no appearance key use these defaults. Restore validates all three fields before activation. Device wallpaper, PIN, biometric enrollment and notification permissions remain local.
+**Base currency** switches between ৳1,250.00 and BDT 1,250.00. The ledger remains in poisha. Neither the amount nor the CSV format changes.
+
+**Save appearance** applies the mode, palette, custom RGB and optional pure black dark surfaces. The existing three-field value remains valid and defaults to the taka sign with pure black off. When either preference changes from its default the saved value includes both extra fields. Use the updated build to restore these expanded preferences. Reset to defaults previews System and Dynamic until saved. Older backups with no appearance key use these defaults. Restore validates all fields before activation. Device wallpaper, PIN, biometric enrollment and notification permissions remain local.
 
 ## Local reminder rules
 
@@ -169,7 +171,7 @@ Use synthetic records. With airplane mode on, schedule a payment and a linked du
 
 ## CSV import
 
-Open **More → Your data → Import CSV** and select a UTF-8 file with all [13 Finora columns](#transaction-columns) exactly once. Column order can vary. The reader supports a UTF-8 byte order mark, quoted fields, escaped double quotes and multiline notes. Use the original export when possible. M6.6 doubles a literal leading apostrophe on export so the reader can distinguish it from spreadsheet protection. In older files an apostrophe immediately before a formula prefix can be ambiguous. Review the note before confirming.
+Open **More → Settings → Your data → Import CSV** and select a UTF-8 file with all [13 Finora columns](#transaction-columns) exactly once. Column order can vary. The reader supports a UTF-8 byte order mark, quoted fields, escaped double quotes and multiline notes. Use the original export when possible. M6.6 doubles a literal leading apostrophe on export so the reader can distinguish it from spreadsheet protection. In older files an apostrophe immediately before a formula prefix can be ambiguous. Review the note before confirming.
 
 Each preview row shows its starting line in the file. A malformed header, invalid UTF-8, unsafe file size or broken quoting stops the whole preview. Split large imports into files of at most 50,000 records and 16 million characters each. Keep individual fields within 8,192 characters and notes within 500.
 
@@ -184,7 +186,7 @@ Check the count and projected change in total funds and per-account balances. **
 
 ## Device-only app lock
 
-App lock is off on new installs and upgrades. Enable it under **More → Privacy → App lock**. Each cold launch requires authentication. The default idle timeout is one minute. Alternatives are five minutes, fifteen minutes or immediate locking when the activity stops in the background. Rotation retains the in-memory session without extending its lifetime. **Lock now** ends the session manually.
+App lock is off on new installs and upgrades. Enable it under **More → Settings → App lock**. Each cold launch requires authentication. The default idle timeout is one minute. Alternatives are five minutes, fifteen minutes or immediate locking when the activity stops in the background. Rotation retains the in-memory session without extending its lifetime. **Lock now** ends the session manually.
 
 - The [credential store](../app/src/main/java/com/shawkikjoha/finora/lock/LockStore.kt) keeps an atomic record in the app’s private no-backup directory, outside the active dataset. It contains a random salt, a keyed verifier, policy and retry state. PBKDF2-HMAC-SHA256 derives verifier input, and Android Keystore signs it with a non-exportable HMAC key. PIN input is never included in saved activity state. This controls access to the UI. Room storage itself is unchanged.
 - Five incorrect PIN attempts trigger a 30-second delay. Consecutive failures double the delay up to 15 minutes. A correct PIN resets the counter. The delay uses elapsed time and survives app restarts. The backup passphrase is independent.

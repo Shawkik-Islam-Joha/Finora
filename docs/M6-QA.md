@@ -8,6 +8,8 @@ This is a source release. No production-signed APK is attached. Use the same pac
 
 ## Make and check a recovery copy
 
+These paths describe the tagged v0.9.0 build. In the pre-M7 update, open **More → Settings → Your data**.
+
 1. Open **More → Your data → Backup**. Enter a passphrase twice, with at least 12 characters excluding outer spaces. Save a new ZIP. Preserve the exact passphrase separately, including spaces. Keep your last verified copy.
 2. Open **Restore**, select that ZIP and enter the passphrase. Check the date, record counts and **Show totals** against the live ledger. Cancel to finish verifying without replacing data.
 3. To recover, open the desired archive and choose **Back up current data first**. Save to a different file. Hold **Hold to replace data** for one second only after verifying the preview. This replaces the dataset and portable preferences. Existing device lock settings stay in place.
