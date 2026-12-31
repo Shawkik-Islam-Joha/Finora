@@ -2,7 +2,7 @@
 
 [Roadmap](ROADMAP.md) · [Latest release v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) · [Starting commit dfb2276](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6)
 
-**Status** · M7.1–M7.3 complete on emulators. M7.4 automated checks passed. The Samsung M14 picker test remains open. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
+**Status** · M7.1–M7.3 complete on emulators. M7.4 and M7.5 automated checks passed. Samsung M14 picker and biometric checks remain open. Next is M7.6 · Reminder reliability and navigation. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
 
 Use synthetic data for destructive tests. Check a box only after recording the build SHA, environment, expected and observed results and a link to the evidence. Keep emulator results separate from physical checks. When a test fails, record the defect, fix it and repeat the affected checks.
 
@@ -44,10 +44,12 @@ Use synthetic data for destructive tests. Check a box only after recording the b
 
 ## M7.5 · App lock and privacy
 
-- [ ] Check PIN setup, change, retry delays, disable and automatic lock after backgrounding, timeout, process death and reboot.
+[QA record and M14 procedure](M7-QA.md#m75-app-lock-and-privacy) · [Android CI on a9ba9e7](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53019750900) passed on API 26, 30 and 35. Reboot and Recents capture checks ran on API 35. Repeat transitions on One UI during physical verification.
+
+- [x] Check PIN setup, change, retry delays, disable and automatic lock after backgrounding, timeout, process death and reboot.
 - [ ] On Samsung M14, verify live fingerprint success, cancellation, changed enrollment, PIN fallback and re-enrollment.
-- [ ] Inspect Recents, screen transitions, rotation and cold and warm notification taps for exposure of sensitive data. Verify masking and private notification text.
-- [ ] Review permissions, logs, temporary exports and automatic backup exclusions. Compare the About privacy explanation with actual behavior.
+- [x] Inspect Recents, screen transitions, rotation and cold and warm notification taps for exposure of sensitive data. Verify masking and private notification text.
+- [x] Review permissions, logs, temporary exports and automatic backup exclusions. Compare the About privacy explanation with actual behavior.
 
 ## M7.6 · Reminder reliability and navigation
 

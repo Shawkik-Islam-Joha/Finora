@@ -133,6 +133,34 @@ Use an isolated test installation with synthetic data only. Record build SHA, An
 5. Select the exported CSV through Import CSV. Expect one accepted row and 87.50 after import. Select it again and check one skip and no duplicates.
 6. Add a temporary 1.00 expense to distinguish the live ledger from Safety. Restore Safety through the picker and restart. Expect 87.50, the original note and one posting.
 
+## M7.5 app lock and privacy
+
+[Android CI on a9ba9e7](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53019750900) passed all six jobs. The [API 26](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53019750900/job/164169747101), [API 30](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53019750900/job/164169747599) and [API 35](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53019750900/job/164169747419) jobs each reported 175 connected cases, including tests gated to isolated installs. API 30 reported 125 JVM cases. The [runner](../.github/scripts/upgrade.sh) separately requires each isolated phase to report one passing test.
+
+| Area | Expected and observed |
+| --- | --- |
+| [PIN lifecycle](../app/src/androidTest/java/com/shawkikjoha/finora/LockTest.kt) | Mismatched confirmation blocked setup. Wrong PINs failed. After five failed attempts a reopened store blocked unlock and policy changes during cooldown. The JVM checks covered delay boundaries and the 15-minute cap. After a PIN change the old PIN failed, the new PIN worked, and disabling required the new PIN. Cold start after disable showed Home. |
+| Session and restart | Backgrounding hid the protected window and denied operations. Immediate lock hid the backup screen on return. Cold starts and a verified API 35 emulator reboot required unlock. Recreation preserved a locked session and a valid timed session. One minute of real inactivity relocked the latter. |
+| Recents and masking | Protected windows use FLAG_SECURE. Android 13+ also disables Recents screenshots while protection is enabled. An API 35 synthetic marker was absent from protected foreground and overview captures and visible in the unprotected foreground control. Captures stayed in memory. Home, Insights and both report routes passed masking checks. Real One UI transitions remain pending. |
+| [Notifications](../app/src/androidTest/java/com/shawkikjoha/finora/NotificationTest.kt) | The posted notification had private visibility, generic title and body, and no reminder name in the actions. Cold and warm reminder intents exposed neither Home nor reminder details before unlock. A stale target showed an unavailable message after unlock. Physical drawer taps remain pending. |
+| [Privacy checks](../.github/scripts/check-privacy.py) | Installed permissions stayed within the biometric, boot, notification and app-private receiver allowlist. Internet access and automatic backup were absent. Legacy backup, cloud backup and device transfer excluded all nine storage domains. The source check found no direct production logging calls and the sampled logcat buffers contained neither synthetic sensitive marker. |
+
+Backup and restore now secure their own windows even when app lock is off. CSV export unlinks the plaintext temporary file before writing. Startup removes abandoned temporary ZIP and export files matching Finora’s generated names and preserves unrelated files. About → Privacy explains local storage, screenshot protection, optional reminders, external links and the distinction between encrypted ZIPs and readable CSV. App lock does not encrypt the database.
+
+### M7.5 findings and retests
+
+- On [2559250](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53013358445/job/164148396304) the test attempted to scroll a fixed Settings control. On [542fe60](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53014353828/job/164151725401) direct app switching did not report a pause. The runner now taps the fixed button directly, backgrounds the task, opens system overview and checks the host before inspecting the capture.
+- On [9fa9e01](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53016245663/job/164158039336) API 26 timed out waiting for Add lending. The list now reads loan records independently and loads transaction history only for details and forms. The [retry](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53016245663/job/164165345741) found a still-enabled policy after the test attempted to turn protection off. The test now requires the selected action, the correct confirmation label, disabled model state, an empty stored policy and a fresh unprotected launch. Both checks passed on all three APIs. Keep cold debt loads and policy transitions in M7.9 stress testing.
+
+### Samsung M14 lock check · pending
+
+Use a disposable ledger and record the tested SHA, Android and One UI versions. Keep the device credential, app PIN and fingerprints private. Changing biometric enrollment can affect other apps. Use a test device or leave that step pending.
+
+1. In More → Settings → App lock, enable a test PIN, immediate locking and strong biometrics if offered. Background and reopen Finora. Cancel the fingerprint prompt and confirm the ledger stays hidden. Unlock by PIN.
+2. Lock again and unlock with the enrolled fingerprint. Rotate while locked and while viewing synthetic data. Check Recents and switch between apps. No financial data should appear while protected or during return before unlock.
+3. On a suitable test device, change biometric enrollment. Confirm the prior biometric authorization cannot unlock Finora. Use the PIN, save biometric protection again and verify a new fingerprint unlock.
+4. Tap a synthetic reminder from the notification drawer after a cold launch and while Finora is backgrounded. Confirm generic text and no private details until authentication. Record any unsupported biometric capability separately.
+
 ## Samsung M14 plan
 
 All physical rows are pending. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.
