@@ -83,17 +83,22 @@ internal class ReminderAlarms(private val app: FinoraApplication) {
         }
     }
 
-    private fun intent(action: String, token: String = "") = PendingIntent.getBroadcast(app, 0,
+    private fun broadcast(action: String, token: String) =
         Intent(app, ReminderReceiver::class.java).setAction(action)
-            .setData(Uri.fromParts("finora-alarm", token.ifEmpty { "tick" }, null)), FLAGS)
+            .setData(Uri.fromParts("finora-alarm", token.ifEmpty { "tick" }, null))
+
+    private fun intent(action: String, token: String = "") =
+        PendingIntent.getBroadcast(app, 0, broadcast(action, token), FLAGS)
 
     private fun arm(time: Long?) {
-        val tick = intent("tick")
         if (time == null) {
+            val tick = PendingIntent.getBroadcast(app, 0, broadcast("tick", ""),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE) ?: return
             alarms.cancel(tick)
             tick.cancel()
+        } else {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, intent("tick"))
         }
-        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, tick)
     }
 
     private fun journal() = prefs.all.filterKeys { it.startsWith("rule:") }.mapKeys { it.key.removePrefix("rule:") }
