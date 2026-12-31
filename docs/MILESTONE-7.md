@@ -2,16 +2,18 @@
 
 [Roadmap](ROADMAP.md) · [Latest release v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) · [Starting commit dfb2276](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6)
 
-**Status** · M7.1 in progress. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
+**Status** · M7.1 complete. Next is M7.2 · Financial accuracy and reconciliation. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
 
 Use synthetic data for destructive tests. Check a box only after recording the build SHA, environment, expected and observed results and a link to the evidence. Keep emulator results separate from physical checks. When a test fails, record the defect, fix it and repeat the affected checks.
 
 ## M7.1 · Release criteria and test setup
 
-- [ ] Create the M7 QA record. Map the [outstanding M6 device checks](M6-QA.md#pending-physical-checks) and [reminder checks](M6-DATA.md#samsung-m14-verification) to the sections below.
-- [ ] Record package, current version code, Room schema, ZIP format, minimum Android version and signing requirements. Record the decision to ship both source and a production-signed APK.
-- [ ] Establish a clean baseline on API 26, 30 and 35. Prepare a Samsung M14 test plan and repeatable empty, typical, linked and large ledgers with known totals.
-- [ ] Define release blockers and performance targets before testing. Treat unexplained balance changes, data loss, privacy leaks and broken upgrades as blockers.
+[QA record and measured baseline](M7-QA.md#m71-results) · [Android CI on db08fc1](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52956188363) passed on API 26, 30 and 35. Physical checks and production signing remain pending.
+
+- [x] Create the M7 QA record. Map the [outstanding M6 device checks](M6-QA.md#pending-physical-checks) and [reminder checks](M6-DATA.md#samsung-m14-verification) to the sections below.
+- [x] Record package, current version code, Room schema, ZIP format, minimum Android version and signing requirements. Record the decision to ship both source and a production-signed APK.
+- [x] Establish a clean baseline on API 26, 30 and 35. Prepare a Samsung M14 test plan and repeatable empty, typical, linked and large ledgers with known totals.
+- [x] Define release blockers and performance targets before testing. Treat unexplained balance changes, data loss, privacy leaks and broken upgrades as blockers.
 
 ## M7.2 · Financial accuracy and reconciliation
 

@@ -47,6 +47,18 @@ Run [Android CI](../.github/workflows/android-ci.yml) on a clean checkout with d
 - [Planning commit 6d2f7b4](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52949463901) passed on all three APIs before the new fixtures.
 - [Main dfb2276](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52949150978) passed after two API 35 timeouts. The [debt test](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52949150978/job/163934129805) waited for Add lending. The [notification test](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52949150978/job/163939767048) waited for battery saver before delivery. Root causes remain unconfirmed. M7.1 checks the debt action by stable tag with a separate label assertion, surfaces load errors and checks emulator power state before starting delivery. Retain both scenarios in M7.9 stress testing.
 
+### M7.1 results
+
+[Android CI on db08fc1](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52956188363) passed all three jobs on the first attempt. Each job reported 165 connected cases, including tests gated to isolated runs. CI explicitly confirmed the empty, everyday and linked fixtures ran successfully. API 30 reported 124 JVM cases. API 26 passed independent ZIP and CSV reconciliation. API 35 passed battery-saver posting and snooze plus optimized offline light and dark smoke checks. Neither previous timeout recurred in this run.
+
+All three emulators verified 20,005 transactions, one reminder and 888,501 poisha before and after restart. The table gives one debug sample per API. Import includes parse, preview and commit. The report column uses the first calculation. Highest observed PSS includes the reopened process. Repeat measurements and physical-device performance remain in M7.9.
+
+| Job | Backup ms | Export ms | Restore ms | Import ms | Repeat preview ms | Report ms | Highest sampled PSS KiB | Longest heartbeat ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [26](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52956188363/job/163957648421) | 1,015 | 254 | 2,207 | 2,868 | 505 | 589 | 97,953 | 55 |
+| [30](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52956188363/job/163957648796) | 673 | 163 | 1,589 | 2,672 | 688 | 824 | 220,998 | 52 |
+| [35](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52956188363/job/163957648975) | 694 | 373 | 685 | 1,149 | 212 | 189 | 163,607 | 53 |
+
 ## Samsung M14 plan
 
 All physical rows are pending. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.
