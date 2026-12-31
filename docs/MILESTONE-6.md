@@ -75,9 +75,11 @@ See [Data inventory, compatibility rules and upgrade fixture](M6-DATA.md). [Andr
 
 ## M6.9 · App icon and Android launcher integration
 
-- [ ] Design an original Finora mark, review small-size legibility and contrast, and retain editable artwork.
-- [ ] Replace placeholder launcher resources with adaptive foreground and background layers, a monochrome layer for Android 13+ themed icons and suitable density and round-icon resources.
-- [ ] Verify manifest references, preview common launcher masks and prepare a 512×512 Play Store asset if needed. Keep final adaptive clipping, light/dark, themed and high-DPI release verification in M7.
+[Android CI on 30f445d](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52911361788) passed on API 26, 30 and 35. The [launcher test](../app/src/androidTest/java/com/shawkikjoha/finora/LauncherIconTest.kt) verified the packaged icons and safe circle at 4× density. API 35 also confirmed matching monochrome coverage. Reviewed circle, rounded square, squircle and sample themed previews, plus 48, 96 and 192 pixel exports. See [editable artwork, previews and Play asset](../branding/README.md). Final launcher testing remains in M7.
+
+- [x] Design an original Finora mark, review small-size legibility and contrast, and retain editable artwork.
+- [x] Replace placeholder launcher resources with adaptive foreground and background layers, a monochrome layer for Android 13+ themed icons and suitable density and round-icon resources.
+- [x] Verify manifest references, preview common launcher masks and prepare a 512×512 Play Store asset if needed. Keep final adaptive clipping, light/dark, themed and high-DPI release verification in M7.
 
 ## M6.10 · Integration, device QA and v0.9.0 release
 

@@ -51,3 +51,33 @@ try {
 } finally {
     rmSync(temp, { recursive: true, force: true })
 }
+
+// Illustrative launcher masks. Android chooses the actual shape and themed palette.
+const variants = [
+    ['Circle', '#000000', '#FFFFFF', '<circle cx="624" cy="624" r="624"/>'],
+    ['Rounded square', '#000000', '#FFFFFF', '<rect width="1248" height="1248" rx="270"/>'],
+    ['Squircle', '#000000', '#FFFFFF', '<path d="M624 0 C1140 0 1248 108 1248 624 S1140 1248 624 1248 S0 1140 0 624 S108 0 624 0Z"/>'],
+    ['Light theme', '#B2F0D7', '#00382C', '<circle cx="624" cy="624" r="624"/>'],
+    ['Dark theme', '#104D43', '#B2F0D7', '<circle cx="624" cy="624" r="624"/>']
+]
+const marks = variants.map(([label, bg, fg, shape], i) => `  <g transform="translate(${36 + 176*i} 36)">
+    <g transform="scale(0.096153846)">
+      <g fill="${bg}">${shape}</g>
+      <use xlink:href="#mark" fill="${fg}"/>
+    </g>
+    <text x="60" y="157" fill="${i < 3 ? '#18211F' : '#F1F7F4'}">${label}</text>
+  </g>`).join('\n')
+writeFileSync('branding/launcher-preview.svg', `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="896" height="228" viewBox="0 0 896 228">
+  <title>Finora launcher mask and themed color simulations</title>
+  <defs>
+    <g id="mark" transform="translate(${x-312} ${y-312})" fill-rule="evenodd">
+${paths.map(([, , d]) => '      <path d="' + d + '"/>').join('\n')}
+    </g>
+  </defs>
+  <rect width="896" height="228" fill="#F0F3F1"/>
+  <rect x="536" width="360" height="228" fill="#171C1B"/>
+  <g font-family="sans-serif" font-size="15" text-anchor="middle">
+${marks}
+  </g>
+</svg>
+`)

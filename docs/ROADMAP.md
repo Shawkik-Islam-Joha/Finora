@@ -12,7 +12,7 @@
 
 ## Current focus
 
-M1–M5 are released. [Milestone 6](MILESTONE-6.md) is underway for v0.9.0. M6.1–M6.7 are complete on the development branch. Finora supports encrypted ZIP backup and restore, optional app lock, [filtered CSV export](M6-DATA.md#standalone-csv-export), [CSV import](M6-DATA.md#csv-import) and [local reminder rules](M6-DATA.md#local-reminder-rules). M6.8 adds [opt-in private notifications and lock-gated navigation](M6-DATA.md#reminder-notifications). Emulator checks passed. Samsung M14 verification is pending. M6.9 covers the app and launcher icons. See the [v0.5.0 upgrade and QA guide](M5-QA.md) for the baseline.
+M1–M5 are released. [Milestone 6](MILESTONE-6.md) is underway for v0.9.0. M6.1–M6.7 are complete on the development branch. Finora supports encrypted ZIP backup and restore, optional app lock, [filtered CSV export](M6-DATA.md#standalone-csv-export), [CSV import](M6-DATA.md#csv-import) and [local reminder rules](M6-DATA.md#local-reminder-rules). M6.8 adds [opt-in private notifications and lock-gated navigation](M6-DATA.md#reminder-notifications). Emulator checks passed. Samsung M14 verification is pending. M6.9 is complete with [adaptive icons, themed artwork and the Play asset](../branding/README.md). M6.10 covers integration, device QA and the v0.9.0 release. See the [v0.5.0 upgrade and QA guide](M5-QA.md) for the baseline.
 
 ## Scope exclusions
 
