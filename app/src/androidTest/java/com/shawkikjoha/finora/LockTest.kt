@@ -151,11 +151,16 @@ class LockTest {
         automation.waitForIdle(500, 10000)
         assertEquals("Foreground marker visibility", !protected, markerVisible())
         if (protected) {
-            android.os.ParcelFileDescriptor.AutoCloseInputStream(
-                automation.executeShellCommand("input keyevent KEYCODE_APP_SWITCH")
-            ).use { it.readBytes() }
+            // Go Home first. Opening overview directly can leave the activity
+            // resumed underneath the launcher on gesture-navigation devices.
+            ui.activityRule.scenario.onActivity { assertTrue(it.moveTaskToBack(true)) }
             ui.waitUntil(10000) { !ui.activityRule.scenario.state.isAtLeast(Lifecycle.State.RESUMED) }
+            automation.waitForIdle(500, 10000)
+            assertTrue(automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS))
             automation.waitForIdle(1000, 10000)
+            val owner = requireNotNull(automation.rootInActiveWindow).packageName.toString()
+            assertNotEquals(app.packageName, owner)
+            println("Overview host $owner")
             assertFalse("Protected content visible in Recents", markerVisible())
         }
     }
