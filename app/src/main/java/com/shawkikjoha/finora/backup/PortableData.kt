@@ -87,16 +87,11 @@ internal fun JsonWriter.table(db: SupportSQLiteDatabase, table: String, job: Job
     return count
 }
 
-private fun csvCell(raw: String): String {
-    val first = raw.trimStart { it.isWhitespace() || it == '\uFEFF' }.firstOrNull()
-    val escaped = if (first != null && first in "=+-@＝＋－＠" || raw.firstOrNull() in listOf('\t','\r','\n'))
-        "'" + raw else raw
-    return "\"" + escaped.replace("\"", "\"\"") + "\""
-}
+private fun csvCell(raw: String) = "\"" + spreadsheetText(raw).replace("\"", "\"\"") + "\""
 
 // One posting per row. Preserve missing references as empty fields, including uncategorized expenses.
 internal fun Writer.transactionCsv(db: SupportSQLiteDatabase, filter: CsvFilter, job: Job): Long {
-    write("id,timestamp,kind,amount_bdt,account_id,account,category_id,category,destination_id,destination,note,linked,role\r\n")
+    write(CSV_HEADER + "\r\n")
     var count = 0L
     val zone = filter.zone
     db.query(filter.query("""

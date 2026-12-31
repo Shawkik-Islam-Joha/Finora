@@ -248,6 +248,7 @@ private enum class MoreItem(val title: Int, val icon: Int, val tag: String) {
     BACKUP(R.string.backup_title, R.drawable.ic_backup, "backup"),
     RESTORE(R.string.restore_title, R.drawable.ic_restore, "restore"),
     EXPORT(R.string.export_csv, R.drawable.ic_csv, "export-csv"),
+    IMPORT(R.string.import_csv, R.drawable.ic_import_csv, "import-csv"),
 }
 
 @Composable
@@ -300,7 +301,7 @@ private fun MoreScreen(
     MoreSection(R.string.more_assets, listOf(MoreItem.INVESTMENTS, MoreItem.METALS)) { page = it }
     val lock = LocalLock.current
     if (lock != null) MoreSection(R.string.privacy, listOf(MoreItem.LOCK)) { page = it }
-    MoreSection(R.string.your_data, listOf(MoreItem.BACKUP, MoreItem.RESTORE, MoreItem.EXPORT)) { page = it }
+    MoreSection(R.string.your_data, listOf(MoreItem.BACKUP, MoreItem.RESTORE, MoreItem.EXPORT, MoreItem.IMPORT)) { page = it }
     EmptyPanel(R.drawable.ic_more, R.string.privacy, R.string.privacy_detail)
     Text(stringResource(R.string.foundation_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -318,6 +319,7 @@ private fun MoreScreen(
         MoreItem.BACKUP -> BackupScreen(app, close)
         MoreItem.RESTORE -> RestoreScreen(app, close)
         MoreItem.EXPORT -> CsvExportScreen(app, close)
+        MoreItem.IMPORT -> CsvImportScreen(app, close)
         MoreItem.CATEGORIES, null -> Unit
     }
 }

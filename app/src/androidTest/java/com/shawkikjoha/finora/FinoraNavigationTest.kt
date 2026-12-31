@@ -95,6 +95,15 @@ class FinoraNavigationTest {
         compose.onNodeWithText("Your finances").assertIsDisplayed()
     }
 
+    @Test fun csvImportCanBeDismissedBeforeReading() {
+        compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("import-csv").performScrollTo().performClick()
+        compose.onNodeWithTag("csv-choose").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("confirm-import").assertDoesNotExist()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithTag("import-csv").assertIsDisplayed()
+    }
+
     @Test fun csvExportOpensFromMoreAndKeepsFiltersOnRotation() {
         compose.onNodeWithTag("nav-more").performClick()
         compose.onNodeWithTag("export-csv").performScrollTo().performClick()
