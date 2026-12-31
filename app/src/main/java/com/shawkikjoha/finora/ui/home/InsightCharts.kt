@@ -137,7 +137,7 @@ private fun Plot(
     val inset = 10.dp * fontScale
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.widthIn(max = 110.dp)) {
-            Text("BDT", style = MaterialTheme.typography.labelSmall, color = muted)
+            Text(currencyStyle.mark, style = MaterialTheme.typography.labelSmall, color = muted)
             Column(Modifier.height(height), verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.End) {
                 axis.ticks.forEach { tick ->

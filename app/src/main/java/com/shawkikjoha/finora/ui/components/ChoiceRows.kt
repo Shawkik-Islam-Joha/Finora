@@ -29,6 +29,15 @@ internal fun ChoiceRows(modifier: Modifier = Modifier, content: @Composable () -
             used += sizes[i] + if (i == start) 0 else gap
         }
         if (start < children.size) rows.add((start until children.size).toList())
+        // Avoid a single full-width Custom chip after four shorter ranges.
+        if (rows.size > 1 && rows.last().size == 1) {
+            val previous = rows[rows.lastIndex - 1]
+            val last = rows.last().single()
+            if (previous.size >= 3 && sizes[previous.last()] + gap + sizes[last] <= width) {
+                rows[rows.lastIndex - 1] = previous.dropLast(1)
+                rows[rows.lastIndex] = listOf(previous.last(), last)
+            }
+        }
         val measured = rows.map { row ->
             val spare = width - gap * (row.size - 1) - row.sumOf { sizes[it] }
             val equal = (width - gap * (row.size - 1)) / row.size
@@ -56,7 +65,7 @@ internal fun ChoiceRows(modifier: Modifier = Modifier, content: @Composable () -
 
 @Composable
 internal fun ChoiceChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    FilterChip(selected, onClick, { Text(label, Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, modifier)
+    FilterChip(selected, onClick, { ChoiceLabel(label) }, modifier)
 }
 
 @Composable

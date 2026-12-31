@@ -67,8 +67,7 @@ internal fun SettingsScreen(app: FinoraApplication, store: DataStore<Preferences
             }
             if (searching) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 singleLine = true, label = { Text("Search settings") })
-            val scroll = rememberScrollState()
-            LaunchedEffect(filter) { scroll.scrollTo(0) }
+            val scroll = key(filter) { rememberScrollState() }
             Column(Modifier.verticalScroll(scroll).padding(bottom = 16.dp)) {
                 var any = false
                 @Composable fun entry(icon: Int, title: String, detail: String, tag: String,
