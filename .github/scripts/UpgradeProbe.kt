@@ -39,7 +39,7 @@ class UpgradeProbe {
     private fun version(code: Int) {
         val installed = app.packageManager.getPackageInfo(app.packageName, 0)
         assertEquals(code, installed.versionCode)
-        assertEquals(if (code == 6) "0.9.0-dev" else "0.$code.0", installed.versionName)
+        assertEquals(if (code == 6) "0.9.0" else "0.$code.0", installed.versionName)
         assertEquals(when (code) { 5, 6 -> 10; 4 -> 7; else -> 1 }, app.database.openHelper.readableDatabase.version)
     }
 

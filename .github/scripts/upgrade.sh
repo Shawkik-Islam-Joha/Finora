@@ -91,6 +91,20 @@ for baseline in 2 3 4 5; do
     fi
 done
 
+# Separate disposable 0.5.0 install, so the existing upgrade oracle stays unchanged.
+baseline=5
+masked=true
+seed
+probe seedVolume SchemaTenProbe
+adb -e shell am force-stop "$package"
+adb -e install --no-incremental -t -r app/build/outputs/apk/debug/app-debug.apk
+adb -e install --no-incremental -t -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+probe roundTrip ReleaseIntegrationTest
+adb -e shell am force-stop "$package"
+probe reopen ReleaseIntegrationTest
+adb -e logcat -d -s FinoraRelease:I | grep "FinoraRelease"
+cleanup
+
 # Isolated install for app lock tests. Never enroll a PIN in the normal test suite.
 adb -e install --no-incremental -t app/build/outputs/apk/debug/app-debug.apk
 adb -e install --no-incremental -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk

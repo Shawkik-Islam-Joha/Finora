@@ -1,6 +1,8 @@
 package com.shawkikjoha.finora
 
 import androidx.datastore.preferences.core.*
+import androidx.room.withTransaction
+import com.shawkikjoha.finora.data.local.entity.TransactionEntity
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.entity.GoalEntity
 import com.shawkikjoha.finora.data.repository.RoomDebtRepository
@@ -60,6 +62,17 @@ class SchemaTenProbe {
         app.homeStore.edit { it[quick] = setOf(tea.encode()) }
         app.savingsStore.edit { it[monthlyTarget] = 12345L; profile.save(it, "s") }
         verify(5, false)
+    }
+
+    @Test fun seedVolume() = runBlocking {
+        verify(5, false)
+        val timestamp = LocalDate.of(2025, 7, 1).atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+        app.database.withTransaction {
+            repeat(10_000) { i ->
+                app.database.transactions().insert(TransactionEntity("income-$i", "cash", TransactionKind.INCOME,
+                    100L, timestamp + i, timestamp + i, description = "আয় $i"))
+            }
+        }
     }
 
     @Test fun upgrade() = runBlocking {
