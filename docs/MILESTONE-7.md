@@ -2,7 +2,7 @@
 
 [Roadmap](ROADMAP.md) · [Latest release v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) · [Starting commit dfb2276](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6)
 
-**Status** · M7.1 and M7.2 complete. Next is M7.3 · Clean installs and in-place upgrades. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
+**Status** · M7.1–M7.3 complete on emulators. Next is M7.4 · Backup, restore and CSV recovery. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
 
 Use synthetic data for destructive tests. Check a box only after recording the build SHA, environment, expected and observed results and a link to the evidence. Keep emulator results separate from physical checks. When a test fails, record the defect, fix it and repeat the affected checks.
 
@@ -26,10 +26,12 @@ Use synthetic data for destructive tests. Check a box only after recording the b
 
 ## M7.3 · Clean installs and in-place upgrades
 
-- [ ] Verify empty first launch, offline setup and restart on all three API levels. Check Android permissions before and after opt-in.
-- [ ] Extend upgrade coverage through the tagged v0.9.0 release while retaining v0.2.0–v0.5.0 fixtures. Install over the same package with the same signing key, without clearing storage.
-- [ ] Test the post-PR #7 build with custom RGB, pure black, BDT code, reordered Home and enabled lock. Check both legacy and extended appearance preferences after restart.
-- [ ] Verify schema integrity, stable IDs, counts, linked records, balances and preferences before and after upgrade. Repeat on the optimized candidate.
+[Install evidence](M7-QA.md#m73-install-and-upgrade-results) · [Android CI on 426dfa9](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52970842490) passed all six jobs. Production certificate compatibility and physical M14 testing remain open.
+
+- [x] Verify empty first launch, offline setup and restart on all three API levels. Check Android permissions before and after opt-in.
+- [x] Extend upgrade coverage through the tagged v0.9.0 release while retaining v0.2.0–v0.5.0 fixtures. Install over the same package with the same signing key, without clearing storage.
+- [x] Test the post-PR #7 build with custom RGB, pure black, BDT code, reordered Home and enabled lock. Check both legacy and extended appearance preferences after restart.
+- [x] Verify schema integrity, stable IDs, counts, linked records, balances and preferences before and after upgrade. Repeat on the optimized candidate.
 
 ## M7.4 · Backup, restore and CSV recovery
 
