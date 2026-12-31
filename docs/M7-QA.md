@@ -59,6 +59,35 @@ All three emulators verified 20,005 transactions, one reminder and 888,501 poish
 | [30](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52956188363/job/163957648796) | 673 | 163 | 1,589 | 2,672 | 688 | 824 | 220,998 | 52 |
 | [35](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52956188363/job/163957648975) | 694 | 373 | 685 | 1,149 | 212 | 189 | 163,607 | 53 |
 
+## M7.2 financial reconciliation
+
+[Android CI on 2a8fa2f](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52960325198) passed on [API 26](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52960325198/job/163971339436), [API 30](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52960325198/job/163971339908) and [API 35](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52960325198/job/163971339833). Each emulator reported 169 connected cases including gated tests. The workflow requires successful results for the named reconciliation cases. API 30 also reported 125 JVM cases. The separate large workflow again retained 20,005 transactions, BDT 8,885.01 and one reminder after restart.
+
+### Posting, correction and Undo
+
+[FinancialReconciliationTest](../app/src/androidTest/java/com/shawkikjoha/finora/data/repository/FinancialReconciliationTest.kt) compares stored balances, net worth and combined and individual statements with fixed poisha amounts. Cash starts at 100.00 and Savings at 20.00. Income of 12.50 followed by an expense entered as ১২০.০১ leaves Cash at −7.51. Correcting that expense to 100.01 gives 32.49 total. Transferring 5.00 from Savings to Cash, deleting the transfer and restoring it once preserves 32.49 throughout. A second Undo is rejected. All statement differences were zero.
+
+[Quick Add](../app/src/androidTest/java/com/shawkikjoha/finora/ui/home/HomeDashboardTest.kt) posted one expense after a double tap. A separate Bangla ৭.২৫ entry and Undo restored 100.00 with no remaining row. [Rounding checks](../app/src/test/java/com/shawkikjoha/finora/domain/WealthTest.kt) verify half-even maturity estimates of 50 and 152 poisha for 50.5 and 151.5, and a half-up analytics mean of 51 for 50.5. Amounts entered with three fractional digits are rejected.
+
+### Date boundaries and rollover
+
+The fixture uses Asia/Dhaka and transactions one millisecond before and exactly at local midnight. Independent SQLite sums and the Android assertions agreed on every row below. Values are BDT. Internal transfers appear in Activity turnover and contribute zero to combined cash flow.
+
+| Inclusive dates in 2024 | Opening | Income | Expenses | Transfers | Closing |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1–29 Feb | 119.00 | 200.01 | 100.01 | 150.00 | 219.00 |
+| 29 Feb–1 Mar | 316.00 | 0.00 | 98.01 | 150.00 | 217.99 |
+| 1–15 Mar | 219.00 | 2.00 | 1.01 | 0.00 | 219.99 |
+| 1–29 Feb after correction | 119.00 | 200.01 | 99.99 | 150.00 | 219.02 |
+
+Activity, budget analytics, Insights charts and in-app statements matched for each range. Home matched the calendar-month and month-to-date windows it supports. The March 16 expense was excluded from March 1–15. With February and March limits of 100.00 and 50.00, the correction reduced February spending by 0.02. March carry changed from −0.01 to +0.01 and remaining budget through March 16 changed from 45.98 to 46.00.
+
+### Linked wealth and display
+
+- [Mixed portfolio](../app/src/androidTest/java/com/shawkikjoha/finora/data/repository/ReleasePortfolioTest.kt) confirmed that missing metal pricing leaves net worth unknown. Once priced, the dashboard and report agreed after reopening on funds of 6,105.99 and net worth of −7,144.00. Total assets of 7,856.00 included metals, investments and receivables. Liabilities were 15,000.00. The 500.00 goal reserve and 1,000.00 DPS principal stayed inside funds. Principal paid was 5,000.00, principal recovered was 200.00 and debt service was 5,201.00. All three linked account deletion attempts failed as expected.
+- [FDR](../app/src/androidTest/java/com/shawkikjoha/finora/data/repository/RoomDepositTest.kt) retained 1,750.00 locked after partial settlement. Interest of 50.00 less 2.00 in fees raised net worth from 54,000.00 to 54,048.00. Renewal and closure preserved that value.
+- [Display checks](../app/src/androidTest/java/com/shawkikjoha/finora/ui/home/InsightChartsTest.kt) compared the summary, chart and unchanged Bangla field value under ৳ and BDT. The [annual report](../app/src/androidTest/java/com/shawkikjoha/finora/ui/transactions/FinanceScreenTest.kt) showed the same 12.34 expense. [CSV exports](../app/src/androidTest/java/com/shawkikjoha/finora/CsvExportTest.kt) were byte-identical and transaction rows were unchanged. [Activity search](../app/src/test/java/com/shawkikjoha/finora/ui/transactions/ActivityQueryTest.kt) now accepts a pasted BDT amount as well as a taka sign. The standalone word BDT remains searchable.
+
 ## Samsung M14 plan
 
 All physical rows are pending. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.

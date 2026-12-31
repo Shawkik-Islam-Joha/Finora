@@ -2,7 +2,7 @@
 
 [Roadmap](ROADMAP.md) · [Latest release v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) · [Starting commit dfb2276](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6)
 
-**Status** · M7.1 complete. Next is M7.2 · Financial accuracy and reconciliation. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
+**Status** · M7.1 and M7.2 complete. Next is M7.3 · Clean installs and in-place upgrades. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
 
 Use synthetic data for destructive tests. Check a box only after recording the build SHA, environment, expected and observed results and a link to the evidence. Keep emulator results separate from physical checks. When a test fails, record the defect, fix it and repeat the affected checks.
 
@@ -17,10 +17,12 @@ Use synthetic data for destructive tests. Check a box only after recording the b
 
 ## M7.2 · Financial accuracy and reconciliation
 
-- [ ] Independently reconcile opening balances, income, expenses, transfers, edits, deletions, Undo and Quick Add. Check poisha rounding, negative balances and Bangla input.
-- [ ] Check goal reserves, savings, DPS, FDR, loan principal, interest, investments and metals against account balances and net worth. Verify linked accounts cannot be deleted.
-- [ ] Compare Home, Activity, budgets, Insights and in-app reports over identical dates. Cover rollover, partial periods, leap days, month ends, custom ranges and missing valuations.
-- [ ] Confirm ৳ and BDT display the same values across summaries, entry forms, charts and reports. Verify the switch leaves stored amounts and CSV values unchanged.
+[Expected and observed totals](M7-QA.md#m72-financial-reconciliation) · [Android CI on 2a8fa2f](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52960325198) passed on API 26, 30 and 35. Activity search now accepts amounts prefixed with BDT.
+
+- [x] Independently reconcile opening balances, income, expenses, transfers, edits, deletions, Undo and Quick Add. Check poisha rounding, negative balances and Bangla input.
+- [x] Check goal reserves, savings, DPS, FDR, loan principal, interest, investments and metals against account balances and net worth. Verify linked accounts cannot be deleted.
+- [x] Compare Home, Activity, budgets, Insights and in-app reports over identical dates. Cover rollover, partial periods, leap days, month ends, custom ranges and missing valuations.
+- [x] Confirm ৳ and BDT display the same values across summaries, entry forms, charts and reports. Verify the switch leaves stored amounts and CSV values unchanged.
 
 ## M7.3 · Clean installs and in-place upgrades
 
