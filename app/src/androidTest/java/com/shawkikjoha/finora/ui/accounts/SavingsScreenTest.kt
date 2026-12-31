@@ -52,10 +52,20 @@ class SavingsScreenTest {
         runBlocking {
             RoomAccountRepository(db).save(Account("s", "Savings", AccountType.SAVINGS,
                 LocalDate.of(2020, 1, 1), Bdt(5000000)))
+            // Finish first-use category setup before the two screen observers start.
+            kotlinx.coroutines.withTimeout(15000) {
+                org.junit.Assert.assertEquals("s", transactions.observeOverview().first().accounts.rows.single().account.id)
+                org.junit.Assert.assertTrue(goals.observe().first().isEmpty())
+            }
         }
+        val loadError = InstrumentationRegistry.getInstrumentation().targetContext
+            .getString(com.shawkikjoha.finora.R.string.sv_load_error)
         compose.setContent { FinoraTheme { GoalScreen(goals, wealth, transactions) {} } }
         fun awaitTag(tag: String) {
-            compose.waitUntil(15000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(15000) {
+                compose.onNodeWithText(loadError).assertDoesNotExist()
+                compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+            }
         }
         fun fill(label: Int, value: String) {
             compose.onNodeWithTag("goal-field-" + label).performScrollTo().performTextReplacement(value)
