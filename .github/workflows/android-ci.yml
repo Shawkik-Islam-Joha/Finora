@@ -112,6 +112,10 @@ jobs:
           outputs = Path("app/build/outputs/androidTest-results/connected")
           reports = list(outputs.rglob("TEST-*.xml"))
           required = {
+              "CsvImportTest.filteredRecoveryExplainsLinkedAndRepeatedRows",
+              "InvalidBackupTest.rejectsInvalidStructureAndAuthenticatedBadRecords",
+              "BackupTest.failedDestinationsAndCancellation",
+              "BackupTest.rejectInvalidArchiveAndRollbackAtEachBoundary",
               "ReleaseBaselineTest.emptyLedger",
               "ReleaseBaselineTest.everydayLedger",
               "ReleasePortfolioTest.mixedPortfolioReconcilesAfterReopening",
@@ -194,7 +198,7 @@ jobs:
             cp .github/scripts/{SchemaTenProbe,InstallProbe}.kt "$target/"
             tasks=(:app:assembleDebug :app:assembleDebugAndroidTest)
             if [[ "$dir" == . ]]; then
-              cp .github/scripts/InstallUiProbe.kt "$target/"
+              cp .github/scripts/{InstallUiProbe,RecoveryProbe}.kt "$target/"
               if [[ "${{ matrix.api }}" == 35 ]]; then tasks+=(:app:assembleRelease); fi
             fi
             (cd "$dir" && bash gradlew --no-daemon "${tasks[@]}")

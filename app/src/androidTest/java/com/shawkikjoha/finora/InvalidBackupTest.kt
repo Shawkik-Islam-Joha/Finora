@@ -82,8 +82,10 @@ class InvalidBackupTest {
         reject(repack(entries, "transactions.csv"))
         reject(repack((good + ("transactions.csv" to "different".toByteArray())).toList()))
         val meta = JSONObject(good.getValue("manifest.json").decodeToString())
-        reject(repack((good + ("manifest.json" to meta.put("roomVersion", 11).toString().toByteArray())).toList()))
-        meta.put("roomVersion", 10)
+        for (key in listOf("archiveVersion", "payloadVersion", "roomVersion")) {
+            val future = JSONObject(meta.toString()).put(key, meta.getInt(key) + 1)
+            reject(repack((good + ("manifest.json" to future.toString().toByteArray())).toList()))
+        }
         for ((key, value) in listOf("amountMinor" to -1, "accountId" to "missing")) {
             val payload = JSONObject(good.getValue("transactions.json").decodeToString())
             payload.getJSONArray("transactions").getJSONObject(0).put(key, value)

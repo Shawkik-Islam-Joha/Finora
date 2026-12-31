@@ -72,3 +72,25 @@ for origin in tagged9 post7; do
         cleanup
     done
 done
+
+# Only the synthetic ZIP and independent row oracle cross the uninstall boundary.
+temp="$(mktemp -d)"
+trap 'rm -rf "$temp"' EXIT
+for origin in tagged9 current; do
+    if [[ "$origin" == tagged9 ]]; then install_pair .tagged9; else install_pair .; fi
+    probe writeArchive InstallProbe
+    for file in source.zip install-fixture.txt; do
+        adb -e exec-out run-as "$package" cat "files/$file" > "$temp/$file"
+        test -s "$temp/$file"
+    done
+    cleanup
+    install_pair .
+    adb -e shell run-as "$package" mkdir -p files
+    for file in source.zip install-fixture.txt; do
+        adb -e shell -T "run-as $package sh -c 'cat > files/$file'" < "$temp/$file"
+    done
+    for phase in interrupt verifyOriginal replace verifyReplacement recoverSafety verifySafety; do
+        probe "$phase" RecoveryProbe
+    done
+    cleanup
+done
