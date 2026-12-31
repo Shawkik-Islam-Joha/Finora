@@ -2,7 +2,7 @@
 
 [Roadmap](ROADMAP.md) · [Latest release v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) · [Starting commit dfb2276](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6)
 
-**Status** · M7.1–M7.3 complete on emulators. Next is M7.4 · Backup, restore and CSV recovery. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
+**Status** · M7.1–M7.3 complete on emulators. M7.4 automated checks passed. The Samsung M14 picker test remains open. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
 
 Use synthetic data for destructive tests. Check a box only after recording the build SHA, environment, expected and observed results and a link to the evidence. Keep emulator results separate from physical checks. When a test fails, record the defect, fix it and repeat the affected checks.
 
@@ -35,10 +35,12 @@ Use synthetic data for destructive tests. Check a box only after recording the b
 
 ## M7.4 · Backup, restore and CSV recovery
 
-- [ ] Restore a v0.9.0 encrypted ZIP and a new backup into isolated installs. Compare JSON records, settings, totals and readable CSV. Verify lock credentials remain device-local.
-- [ ] Exercise wrong passphrases, damaged or unsupported archives, low space, cancellation and interruption. Confirm the original data or a complete verified replacement survives restart.
+[QA results and Samsung steps](M7-QA.md#m74-backup-restore-and-csv-recovery) · [Android CI on 8747a45](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52994994644) passed on API 26, 30 and 35 after one install job retry.
+
+- [x] Restore a v0.9.0 encrypted ZIP and a new backup into isolated installs. Compare JSON records, settings, totals and readable CSV. Verify lock credentials remain device-local.
+- [x] Exercise wrong passphrases, damaged or unsupported archives, low space, cancellation and interruption. Confirm the original data or a complete verified replacement survives restart.
 - [ ] On Samsung M14, use the system picker for ZIP and CSV. Check preview totals, a separate safety backup, early release of the hold button, confirmed replacement and recovery from the safety copy.
-- [ ] Round-trip filtered CSV with Bangla, commas, newlines, repeated IDs and linked entries. Confirm rejected rows are explained and a second import creates no duplicates.
+- [x] Round-trip filtered CSV with Bangla, commas, newlines, repeated IDs and linked entries. Confirm rejected rows are explained and a second import creates no duplicates.
 
 ## M7.5 · App lock and privacy
 

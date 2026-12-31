@@ -12,7 +12,7 @@
 
 ## Current focus
 
-[Milestone 7](MILESTONE-7.md) targets v1.0.0. [M7.1 release criteria and QA setup](M7-QA.md) are complete. Distribution includes source and a production-signed APK. [M7.2 financial reconciliation](M7-QA.md#m72-financial-reconciliation) passed. [M7.3 clean installs and in-place upgrades](M7-QA.md#m73-install-and-upgrade-results) passed on emulators. Next is M7.4 · Backup, restore and CSV recovery. The [v0.9.0 source release](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) is the upgrade baseline. [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7) added the analytics, Settings, Appearance and BDT display refinements on main.
+[Milestone 7](MILESTONE-7.md) targets v1.0.0. [M7.1 release criteria and QA setup](M7-QA.md) are complete. Distribution includes source and a production-signed APK. [M7.2 financial reconciliation](M7-QA.md#m72-financial-reconciliation) passed. [M7.3 clean installs and in-place upgrades](M7-QA.md#m73-install-and-upgrade-results) passed on emulators. [M7.4 backup, restore and CSV recovery](M7-QA.md#m74-backup-restore-and-csv-recovery) passed automated checks. Samsung M14 picker verification remains open. Next is M7.5 · App lock and privacy. The [v0.9.0 source release](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) is the upgrade baseline. [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7) added the analytics, Settings, Appearance and BDT display refinements on main.
 
 [Samsung M14 and live TalkBack checks](M6-QA.md#pending-physical-checks) remain open. M7 carries these forward alongside financial reconciliation, upgrade and recovery testing, performance checks and final launcher verification.
 

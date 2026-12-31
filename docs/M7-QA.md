@@ -104,6 +104,35 @@ The [first Oreo setup](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs
 
 **Physical verification remains pending.** These tests use disposable keys. Record the M14 certificate comparison and repeat the offline setup and same-key update with the final signed APK before release.
 
+## M7.4 backup, restore and CSV recovery
+
+[Android CI on 8747a45](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52994994644) passed all six jobs after one API 35 install retry. The [runner](../.github/scripts/install-check.sh) used disposable offline API 26, 30 and 35 emulators. The [source writer](../.github/scripts/InstallProbe.kt) ran separately on tagged v0.9.0 (code 6) and the current checkout (runner code 7). Only a synthetic encrypted ZIP and an independent row snapshot crossed each uninstall. The snapshot was used for assertions only.
+
+| Check | Expected and observed |
+| --- | --- |
+| [Cross-install recovery](../.github/scripts/RecoveryProbe.kt) | Both archives restored three accounts and five transactions with 1,385.01 total and 1,135.01 available. Room rows, links, reserves, Home order, Quick Add, appearance, reminder and savings preferences matched after a cold start. JSON IDs, accounts, amounts and kinds matched CSV. The Bangla note, transfer destination and loan role survived. |
+| Preview and privacy | Totals started hidden. The legacy ZIP showed ৳1,385.01 and the new one showed EUR 1,385.01 on the same BDT destination. Releasing after 500 ms triggered zero confirmations. A 1,100 ms hold triggered one. The destination PIN worked and the source PIN failed after replacement and safety recovery. |
+| Interruptions and safety | A wrong password, truncated ZIP, simulated out-of-space exception during staging, discarded preview and force-stop with an open preview left the original 78.90 intact. Confirmed replacement survived restart. A separate encrypted safety ZIP restored the original account, settings and 78.90 after another restart. Disk exhaustion was simulated. |
+| [Invalid files](../app/src/androidTest/java/com/shawkikjoha/finora/InvalidBackupTest.kt) and [write errors](../app/src/androidTest/java/com/shawkikjoha/finora/BackupTest.kt) | Future archive, payload and Room versions were rejected. Cancellation and failed writes cleaned up temporary files. Injected failures through the final pointer switch preserved the previous active generation. |
+| [Filtered CSV](../app/src/androidTest/java/com/shawkikjoha/finora/CsvImportTest.kt) | Account and date filters excluded two unrelated rows. A transfer and a Bangla expense with quotes, comma and newline posted once. The repeated ID was skipped. The linked principal was rejected with encrypted restore guidance. After reopening, the second preview accepted zero, skipped three and rejected one. Balances stayed 67.50 and 20.00. |
+
+### Findings and retests
+
+- Restore totals previously used the destination label, which could misidentify EUR as BDT. The preview now uses the validated archive preference, with BDT for older backups. No amounts are converted. The [API 35 retest](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52994994644/job/164095618163) passed both currency cases.
+- Regression runs exposed a [notification window transition](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52989241935/job/164067354598), a [goal list stuck loading](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52991022957/job/164073372552) and an [unselected draft filter](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52993238659/job/164080862419). The notification assertion waits for a window. Goals now load transaction history only for details and forms. The filter test asserts selection before and after recreation. All passed on 8747a45.
+- The [first API 35 install attempt](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52994994644/job/164086789952) stopped before recovery when Home recomposed on a thread without a Looper. The same commit passed on retry. The cause remains open. Repeat Home cold starts, goal loading and filter recreation in M7.9.
+
+### Samsung M14 recovery check · pending
+
+Use an isolated test installation with synthetic data only. Record build SHA, Android and One UI versions, picker provider and observed values. Never replace a personal ledger for this test.
+
+1. Create a cash account with 100.00 opening balance. In More → Settings → Backup, use the Android picker to save an encrypted ZIP named Opening.
+2. Add one 12.50 expense with a Bangla note containing a comma. Export that account and date using Export CSV. Confirm 87.50 on Home.
+3. In Restore, select Opening. Try a wrong passphrase, then cancel and reopen. Verify 87.50 remains. Use the correct passphrase and reveal the preview total of 100.00. Choose Back up current data first and save a separate Safety ZIP.
+4. Release the hold before one second. Cancel and confirm 87.50 remains. Reopen Opening, confirm by holding and restart. Expect 100.00 and zero postings.
+5. Select the exported CSV through Import CSV. Expect one accepted row and 87.50 after import. Select it again and check one skip and no duplicates.
+6. Add a temporary 1.00 expense to distinguish the live ledger from Safety. Restore Safety through the picker and restart. Expect 87.50, the original note and one posting.
+
 ## Samsung M14 plan
 
 All physical rows are pending. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.
