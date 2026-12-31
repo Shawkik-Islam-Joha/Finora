@@ -60,6 +60,7 @@ class FinoraNavigationTest {
         compose.onNodeWithText("Income").assertIsSelected()
         compose.onNodeWithContentDescription("Back to More").performClick()
         compose.onNodeWithText("Your money").assertIsDisplayed()
+        compose.onNodeWithTag("settings").performScrollTo().performClick()
         compose.onNodeWithText("Finora ${BuildConfig.VERSION_NAME}").performScrollTo().assertIsDisplayed()
     }
 

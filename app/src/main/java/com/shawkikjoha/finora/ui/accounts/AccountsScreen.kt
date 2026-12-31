@@ -280,7 +280,7 @@ private fun AccountCard(row: AccountBalance, open: () -> Unit, changeStatus: () 
 @Composable
 private fun OrganizeMenu(options: AccountOptions, change: (AccountOptions) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
+    Box(Modifier.size(48.dp).testTag("account-sort-slot"), contentAlignment = Alignment.Center) {
         IconButton(onClick = { expanded = true }, modifier = Modifier.testTag("organize-accounts")) {
             Icon(painterResource(R.drawable.ic_activity_sort), stringResource(R.string.account_options),
                 tint = if (options == AccountOptions()) LocalContentColor.current else MaterialTheme.colorScheme.primary)

@@ -84,7 +84,7 @@ class AccountsScreenTest {
         val row = savedAccount()
         val active = compose.onNodeWithTag("active-filter").fetchSemanticsNode().boundsInRoot
         val archived = compose.onNodeWithTag("archived-filter").fetchSemanticsNode().boundsInRoot
-        val sort = compose.onNodeWithTag("organize-accounts").fetchSemanticsNode().boundsInRoot
+        val sort = compose.onNodeWithTag("account-sort-slot").fetchSemanticsNode().boundsInRoot
         assertEquals(active.width, archived.width, 1f)
         assertEquals(compose.onNodeWithTag("account-list").fetchSemanticsNode().boundsInRoot.right - sort.right, active.left, 2f)
         assertEquals(AccountType.MOBILE_WALLET, row.type)

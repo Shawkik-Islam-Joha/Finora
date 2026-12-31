@@ -90,9 +90,12 @@ internal fun SettingsScreen(app: FinoraApplication, store: DataStore<Preferences
 }
 
 @Composable
-private fun Swatch(color: Color) {
+private fun Swatch(color: Color, selected: Boolean = false) {
     Box(Modifier.size(26.dp).background(color, CircleShape)
-        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape))
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape), contentAlignment = Alignment.Center) {
+        if (selected) Icon(painterResource(R.drawable.ic_account_check), null, Modifier.size(18.dp),
+            tint = Color.White.onSurfaceOf(color))
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -145,10 +148,9 @@ private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close:
                                 .selectable(selected, enabled = !busy, role = Role.RadioButton) { palette = entry }
                                 .padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Swatch(swatch)
+                                Swatch(swatch, selected)
                                 Text(entry.label, style = MaterialTheme.typography.labelLarge,
                                     color = if (selected) colors.onPrimaryContainer else colors.onSurface)
-                                if (selected) Icon(painterResource(R.drawable.ic_account_check), null, Modifier.size(18.dp))
                             }
                         }
                     }

@@ -95,13 +95,11 @@ internal fun seededScheme(rgb: Int, dark: Boolean): ColorScheme {
 internal fun AppearanceTheme(appearance: Appearance, content: @Composable () -> Unit) {
     val dark = appearance.dark(isSystemInDarkTheme())
     val palette = appearance.palette
-    if (palette == Palette.DYNAMIC || palette == Palette.FOREST) {
-        FinoraTheme(darkTheme = dark, dynamicColor = palette == Palette.DYNAMIC, content = content)
-    } else {
-        val seed = if (palette == Palette.CUSTOM) appearance.rgb else palette.rgb
-        val colors = remember(seed, dark) { seededScheme(seed, dark) }
-        CompositionLocalProvider(LocalFinanceColors provides if (dark) DarkFinance else LightFinance) {
-            MaterialTheme(colorScheme = colors, typography = Typography, content = content)
-        }
+    val seed = when (palette) {
+        Palette.DYNAMIC, Palette.FOREST -> null
+        Palette.CUSTOM -> appearance.rgb
+        else -> palette.rgb
     }
+    // Keep one composition identity so switching palettes preserves dialogs and navigation.
+    FinoraTheme(darkTheme = dark, dynamicColor = palette == Palette.DYNAMIC, seed = seed, content = content)
 }

@@ -127,6 +127,14 @@ The two exports share the same UTF-8 writer and header order. Rows are sorted by
 
 Spreadsheet-sensitive fields receive a leading apostrophe, including formula prefixes after whitespace. Use the encrypted backup JSON for lossless original text. Account balances, settings, budgets, schedules and investment positions are outside the standalone export.
 
+## Settings and themes
+
+**More → Settings** groups Theme, Customize Home, notification preferences, app lock, privacy information and the version number. The existing shortcuts remain available. Only Theme changes the appearance.
+
+**More → Settings → Theme** previews System, Light and Dark with Dynamic, Forest, Mocha, Teal, Turquoise, Monochrome or Custom RGB. Dynamic follows the device palette starting on Android 12. Older versions use Forest. Custom RGB accepts each channel from 0 to 255 and displays the seed in hexadecimal. The app derives readable surface and foreground tones from the seed. Financial status colors and destructive warnings retain their meaning across palettes.
+
+Save theme commits the display mode, palette and last custom RGB seed to the dashboard store as one string. Reset to defaults previews System and Dynamic until saved. Older backups with no appearance key use these defaults. Restore validates all three fields before activation. Device wallpaper, PIN, biometric enrollment and notification permissions remain local.
+
 ## Local reminder rules
 
 **More → Reminders** saves rules and previews the next occurrence. Delivery is off until you enable it on this device. A reminder never posts a transaction, executes Quick Add or changes a balance.
