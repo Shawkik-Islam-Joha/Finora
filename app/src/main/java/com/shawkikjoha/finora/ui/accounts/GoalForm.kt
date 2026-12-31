@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.baseCurrency
 import com.shawkikjoha.finora.ui.components.ChoiceLabel
 
 import com.shawkikjoha.finora.ui.theme.displayPoisha
@@ -41,7 +42,7 @@ private fun Choices(values: List<Pair<String, String>>, selected: String?, selec
 @Composable
 private fun GoalField(label: Int, text: String, limit: Int, numeric: Boolean = false, change: (String) -> Unit) {
     OutlinedTextField(text, { if (it.length <= limit) change(it) }, Modifier.fillMaxWidth().testTag("goal-field-" + label),
-        label = { Text(stringResource(label)) }, singleLine = limit < 500,
+        label = { Text(stringResource(label).replace("BDT", baseCurrency.name)) }, singleLine = limit < 500,
         keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text))
 }
 

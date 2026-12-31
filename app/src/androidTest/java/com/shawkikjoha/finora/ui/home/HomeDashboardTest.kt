@@ -115,6 +115,23 @@ class HomeDashboardTest {
         compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag(tag))
     }
 
+    private fun openCustomization() {
+        compose.onNodeWithTag("home-customize").assertDoesNotExist()
+        compose.onNodeWithTag("home-budgets").assertDoesNotExist()
+        tap("nav-more")
+        tap("settings")
+        tap("settings-home")
+        waitFor(hasTestTag("home-save"))
+    }
+
+    private fun saveAndReturnHome() {
+        tap("home-save")
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("home-save").fetchSemanticsNodes().isEmpty() }
+        tap("settings-close")
+        tap("nav-home")
+        waitFor(hasTestTag("home-total"))
+    }
+
     private fun render() {
         runBlocking {
             accounts.save(cash)
@@ -224,10 +241,9 @@ class HomeDashboardTest {
         scroll("tx-current")
         compose.onNodeWithTag("tx-current").assertTextContains("••••")
         compose.onNodeWithText("Tea with friends").assertDoesNotExist()
-        tap("home-customize")
+        openCustomization()
         tap("home-reset")
-        tap("home-save")
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("home-save").fetchSemanticsNodes().isEmpty() }
+        saveAndReturnHome()
         scroll("home-total")
         compose.onNodeWithTag("home-total").assertTextEquals("••••")
         tap("home-visibility")
@@ -355,7 +371,7 @@ class HomeDashboardTest {
 
     @Test fun customizeReordersAndHidesSectionsAndKeepsPostingAvailable() {
         render()
-        tap("home-customize")
+        openCustomization()
         tap("section-QUICK")
         compose.onNodeWithTag("drag-FLOW").performScrollTo().performTouchInput {
             swipe(center, center.copy(y = center.y - height * 1.15f), 400)
@@ -365,7 +381,7 @@ class HomeDashboardTest {
         compose.onNodeWithTag("home-default").performScrollTo()
         tap("home-default")
         tap("period-ALL")
-        tap("home-save")
+        saveAndReturnHome()
         waitFor(hasTestTag("add-tx"))
         val saved = runBlocking { HomePreferences.decode(store.data.first()) }
         assertEquals(3, saved.recent)

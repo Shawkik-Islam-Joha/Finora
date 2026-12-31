@@ -26,7 +26,7 @@ class FinoraNavigationTest {
     @Test
     fun categoryDraftKeepsNameAndColorAcrossRecreation() {
         compose.onNodeWithTag("nav-more").performClick()
-        compose.onNodeWithText("Categories").performClick()
+        compose.onNodeWithText("Categories").performScrollTo().performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("add-category").fetchSemanticsNodes().isNotEmpty()
         }
@@ -48,7 +48,7 @@ class FinoraNavigationTest {
     @Test
     fun categoriesSurviveRecreationAndBackReturnsToMore() {
         compose.onNodeWithTag("nav-more").performClick()
-        compose.onNodeWithText("Categories").performClick()
+        compose.onNodeWithText("Categories").performScrollTo().performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithText("Expenses").fetchSemanticsNodes().isNotEmpty()
         }
@@ -61,7 +61,7 @@ class FinoraNavigationTest {
         compose.onNodeWithContentDescription("Back to More").performClick()
         compose.onNodeWithText("Your money").assertIsDisplayed()
         compose.onNodeWithTag("settings").performScrollTo().performClick()
-        compose.onNodeWithText("Finora ${BuildConfig.VERSION_NAME}").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("settings-about").assertDoesNotExist()
     }
 
     @Test
@@ -83,7 +83,7 @@ class FinoraNavigationTest {
         compose.onNodeWithTag("wealth-list").assertIsDisplayed()
         compose.onNodeWithTag("nav-more").performClick()
         compose.onNodeWithText("Your money").assertIsDisplayed()
-        compose.onNodeWithText("Categories").performClick()
+        compose.onNodeWithText("Categories").performScrollTo().performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithText("Expenses").fetchSemanticsNodes().isNotEmpty()
         }
@@ -161,7 +161,7 @@ class FinoraNavigationTest {
         compose.onNodeWithText("Close").performScrollTo().performClick()
     }
 
-    @Test fun planningToolsOpenFromMoreAndReturnToTheGrid() {
+    @Test fun planningToolsOpenFromMoreAndReturnToTheList() {
         compose.onNodeWithTag("nav-accounts").performClick()
         val tools = listOf("manage-savings" to "Savings", "deposits" to "DPS and fixed deposits",
             "goals" to "Financial goals")
@@ -188,18 +188,19 @@ class FinoraNavigationTest {
         fun await(tag: String) {
             compose.waitUntil(15000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
         }
-        await("insight-Reports")
-        compose.onNodeWithTag("insight-Reports").performScrollTo().performClick()
+        await("insight-Overview")
+        compose.onNodeWithTag("insight-Reports").assertDoesNotExist()
+        compose.onNodeWithTag("nav-more").performClick()
         await("financial-reports")
-        compose.onNodeWithTag("financial-reports").performClick()
+        compose.onNodeWithTag("financial-reports").performScrollTo().performClick()
         await("report-YEAR")
         compose.onNodeWithTag("report-YEAR").performClick()
         compose.activityRule.scenario.recreate()
         await("report-list")
         compose.onNodeWithTag("report-YEAR").assertIsSelected()
         compose.onNodeWithText("Close").performClick()
-        await("insight-Reports")
-        compose.onNodeWithTag("insight-Reports").assertIsSelected()
+        await("financial-reports")
+        compose.onNodeWithTag("nav-more").assertIsSelected()
     }
 
     @Test fun activityQueryAndUnappliedFilterChoicesSurviveRecreation() {

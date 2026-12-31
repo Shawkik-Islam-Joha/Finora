@@ -32,12 +32,10 @@ import com.shawkikjoha.finora.ui.components.AmountLine
 import com.shawkikjoha.finora.ui.components.DayPicker
 import java.math.BigInteger
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 
 private enum class SectionChoice(val title: String) { SPENDING("Spending"), INCOME("Income"), WEALTH("Wealth") }
@@ -68,15 +66,7 @@ private data class Result(val report: FinancialReport? = null, val failed: Boole
 @Composable
 internal fun AdvancedAnalytics(close: () -> Unit) {
     val repo = LocalWealth.current
-    val calendar by remember {
-        flow {
-            while (true) {
-                val zone = ZoneId.systemDefault()
-                emit(zone to LocalDate.now(zone))
-                delay(60000L)
-            }
-        }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(ZoneId.systemDefault() to LocalDate.now())
+    val calendar = reportingCalendar()
     val today = calendar.second
     val weekStart = WeekFields.of(Locale.getDefault()).firstDayOfWeek
     var range by rememberSaveable { mutableStateOf(AnalysisRange.MONTH) }

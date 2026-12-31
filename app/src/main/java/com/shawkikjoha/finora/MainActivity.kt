@@ -127,6 +127,7 @@ class MainActivity : FragmentActivity() {
             val appearance = savedAppearance(app.homeStore) ?: Appearance()
             val lightBars = !appearance.dark(isSystemInDarkTheme())
             SideEffect {
+                baseCurrency = appearance.unit
                 currencyStyle = appearance.currency
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = lightBars

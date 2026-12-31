@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora
 
+import com.shawkikjoha.finora.domain.BaseCurrency
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
@@ -67,12 +68,29 @@ class AppearanceTest {
         ui.onNodeWithTag("settings-search").performClick()
         tap("base-currency")
         tap("currency-CODE")
+        tap("currency-save")
         ui.waitUntil(10000) { currencyStyle == CurrencyStyle.CODE }
         assertEquals("-BDT 1,23,456.78", com.shawkikjoha.finora.domain.Bdt(-12345678).displayAmount())
         ui.activityRule.scenario.recreate()
         ui.waitUntil(10000) { ui.onAllNodesWithText("Bangladeshi taka · BDT").fetchSemanticsNodes().isNotEmpty() }
         tap("base-currency")
+        tap("currency-unit")
+        tap("unit-USD")
+        tap("currency-save")
+        ui.waitUntil(10000) { baseCurrency == BaseCurrency.USD }
+        assertEquals("-USD 123,456.78", com.shawkikjoha.finora.domain.Bdt(-12345678).displayAmount())
+        ui.activityRule.scenario.recreate()
+        ui.waitUntil(10000) { ui.onAllNodesWithText("US dollar · USD").fetchSemanticsNodes().isNotEmpty() }
+        tap("base-currency")
         tap("currency-SIGN")
+        tap("currency-save")
+        ui.waitUntil(10000) { currencyStyle == CurrencyStyle.SIGN }
+        assertEquals("$123.45", com.shawkikjoha.finora.domain.Bdt(12345).displayAmount())
+        tap("base-currency")
+        tap("currency-unit")
+        tap("unit-BDT")
+        tap("currency-save")
+        ui.waitUntil(10000) { baseCurrency == BaseCurrency.BDT }
         ui.waitUntil(10000) { currencyStyle == CurrencyStyle.SIGN }
     }
 
@@ -93,7 +111,11 @@ class AppearanceTest {
             }
         }
         assertEquals(Appearance(DisplayMode.DARK, Palette.MOCHA, 1), Appearance.decode("DARK:MOCHA:1"))
-        for (bad in listOf("DARK:MOCHA:1:true:USD", "DARK:MOCHA:1:bad:CODE", "DARK:CUSTOM:-1", "LIGHT:CUSTOM:16777216", "FAKE:MOCHA:0", "SYSTEM:NONE:0")) {
+        for (unit in BaseCurrency.entries) for (style in CurrencyStyle.entries) {
+            val appearance = Appearance(unit = unit, currency = style)
+            assertEquals(appearance, Appearance.decode(appearance.encode()))
+        }
+        for (bad in listOf("DARK:MOCHA:1:true:SIGN:XYZ", "DARK:MOCHA:1:true:USD", "DARK:MOCHA:1:bad:CODE", "DARK:CUSTOM:-1", "LIGHT:CUSTOM:16777216", "FAKE:MOCHA:0", "SYSTEM:NONE:0")) {
             assertTrue(runCatching { Appearance.decode(bad) }.isFailure)
         }
     }

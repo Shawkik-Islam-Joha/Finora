@@ -7,9 +7,9 @@ An offline-first personal finance manager for Android, built with Kotlin, Jetpac
 ## Get started
 
 1. Create an account with its opening balance in **Accounts**. Record income, expenses and transfers in Bangla or Latin digits. Archive accounts to retain their history. Only unused accounts can be deleted.
-2. Drag sections in **Customize Home**. **More → Quick Add** saves frequent transactions for one-tap entry. Search and filter records in **Activity**. Hold for one second to confirm deletion.
-3. Open **More** for budgets, savings, DPS and FDR, goals, loans, investments and metals. **Insights** compares periods and shows financial health and in-app reports.
-4. In **More → Settings**, open **Appearance**, switch **Base currency** between ৳ and BDT, customize Home or manage protection and alerts. Palettes include Dynamic, Forest, Mocha, Teal, Turquoise, Monochrome and custom RGB.
+2. Drag sections in **More → Settings → Customize Home**. **More → Quick Add** saves frequent transactions for one-tap entry. Search and filter records in **Activity**. Hold for one second to confirm deletion.
+3. Open **More** for budgets, savings, DPS and FDR, goals, loans, investments and metals. **More → Your money** includes Financial reports and Advanced analytics. **Insights** shows charts and financial health.
+4. In **More → Settings**, open **Appearance**, choose a currency and its symbol or code in **Base currency**, customize Home or manage protection and alerts. Currency labels apply to the whole ledger without exchange-rate conversion. CSV retains its original amount_bdt field and numeric values. Palettes include Dynamic, Forest, Mocha, Teal, Turquoise, Monochrome and custom RGB.
 5. Use **More → Reminders** for payments and linked deadlines. Private alerts are optional. Battery restrictions can delay delivery. Reminders never post transactions.
 
 ## Protect your records

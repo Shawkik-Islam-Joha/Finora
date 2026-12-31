@@ -70,15 +70,12 @@ class FinanceScreenTest {
             }
         }
         waitFor(hasTestTag("finance-list"))
-        tap("nav-insights")
-        waitFor(hasTestTag("insight-Reports") or hasContentDescription("Show amounts"))
-        if (compose.onAllNodesWithContentDescription("Show amounts").fetchSemanticsNodes().isNotEmpty()) {
-            compose.onNodeWithContentDescription("Show amounts").performClick()
+        tap("nav-more")
+        compose.onNodeWithTag("financial-reports").performScrollTo().performClick()
+        waitFor(hasTestTag("report-YEAR") or hasText("Show amounts"))
+        if (compose.onAllNodesWithText("Show amounts").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithText("Show amounts").performClick()
         }
-        waitFor(hasTestTag("insight-Reports"))
-        compose.onNodeWithTag("insight-Reports").performScrollTo().performClick()
-        waitFor(hasTestTag("financial-reports"))
-        tap("financial-reports")
         waitFor(hasTestTag("report-YEAR"))
         tap("report-YEAR")
         waitFor(hasTestTag("report-list"))
@@ -115,15 +112,12 @@ class FinanceScreenTest {
             }
         }
         waitFor(hasTestTag("finance-list"))
-        tap("nav-insights")
-        waitFor(hasTestTag("insight-Reports") or hasContentDescription("Show amounts"))
-        if (compose.onAllNodesWithContentDescription("Show amounts").fetchSemanticsNodes().isNotEmpty()) {
-            compose.onNodeWithContentDescription("Show amounts").performClick()
+        tap("nav-more")
+        compose.onNodeWithTag("advanced-analytics").performScrollTo().performClick()
+        waitFor(hasTestTag("analytics-groups") or hasText("Show amounts"))
+        if (compose.onAllNodesWithText("Show amounts").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithText("Show amounts").performClick()
         }
-        waitFor(hasTestTag("insight-Reports"))
-        compose.onNodeWithTag("insight-Reports").performScrollTo().performClick()
-        waitFor(hasTestTag("advanced-analytics"))
-        tap("advanced-analytics")
         waitFor(hasTestTag("analytics-groups"))
         compose.onNodeWithTag("analytics-groups").performScrollToNode(hasTestTag("analytics-breakdown"))
         tap("analytics-breakdown")
@@ -242,7 +236,7 @@ class FinanceScreenTest {
     }
 
     private fun start(kind: TransactionKind, amount: String) {
-        if (compose.onAllNodesWithTag("home-customize").fetchSemanticsNodes().isNotEmpty()) {
+        if (compose.onAllNodesWithTag("home-visibility").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag("home-quick-" + kind.name))
             tap("home-quick-" + kind.name)
             compose.onNodeWithTag("kind-" + kind.name).assertIsSelected()
@@ -255,7 +249,7 @@ class FinanceScreenTest {
 
     private fun total(tag: String, text: String) {
         if (tag == "home-income" || tag == "home-expenses") {
-            waitFor(hasTestTag("home-customize"))
+            waitFor(hasTestTag("home-visibility"))
             compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag(tag))
         }
         waitFor(hasTestTag(tag) and hasText(text))

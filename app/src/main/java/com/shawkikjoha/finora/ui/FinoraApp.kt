@@ -17,7 +17,12 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import com.shawkikjoha.finora.lock.*
 import com.shawkikjoha.finora.ui.components.DiscardDialog
-import androidx.compose.ui.Alignment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.shawkikjoha.finora.ui.home.HomeViewModel
+import com.shawkikjoha.finora.ui.home.FinancialReports
+import com.shawkikjoha.finora.ui.home.AdvancedAnalytics
+import com.shawkikjoha.finora.ui.home.reportingCalendar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -98,7 +103,9 @@ private fun FinoraContent(
                             selected == Destination.HOME -> R.string.app_name
                             else -> selected.label
                         }
-                        Text(stringResource(title), Modifier.semantics { heading() })
+                        Text(stringResource(title), Modifier.semantics { heading() },
+                            style = if (selected == Destination.HOME) MaterialTheme.typography.headlineSmall
+                                else LocalTextStyle.current)
                     },
                     navigationIcon = {
                         if (showCategories) {
@@ -148,8 +155,7 @@ private fun FinoraContent(
                     .fillMaxSize()
                     .padding(insets)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(bottom = 16.dp)
             ) {
                 MoreScreen(transactions, preferences, onCategories = { showCategories = true }) { id ->
                     previewId = id
@@ -232,51 +238,57 @@ internal fun FeaturePage(
 
 }
 
-private enum class MoreItem(val title: Int, val icon: Int, val tag: String) {
-    ABOUT(R.string.about, R.drawable.ic_info, "about"),
-    SETTINGS(R.string.app_settings, R.drawable.ic_settings, "settings"),
-    REMINDERS(R.string.reminders, R.drawable.ic_account_calendar, "reminders"),
-    QUICK(R.string.quick_add, R.drawable.ic_category_bolt, "quick-add"),
-    CATEGORIES(R.string.categories, R.drawable.ic_category_tag, "categories"),
-    BUDGETS(R.string.monthly_budgets, R.drawable.ic_account_calendar, "budgets"),
-    SAVINGS(R.string.sv_savings, R.drawable.ic_account_savings, "manage-savings"),
-    DEPOSITS(R.string.short_deposits, R.drawable.ic_account_deposit, "deposits"),
-    GOALS(R.string.short_goals, R.drawable.ic_category_flag, "goals"),
-    DEBTS(R.string.debts_title, R.drawable.ic_account_wallet, "debts"),
-    INVESTMENTS(R.string.assets_title, R.drawable.ic_insights, "investments"),
-    METALS(R.string.metals_title, R.drawable.ic_accounts, "metals"),
+private enum class MoreItem(val title: Int, val icon: Int, val tag: String, val detail: String) {
+    ABOUT(R.string.about, R.drawable.ic_info, "about", "Version and app information"),
+    SETTINGS(R.string.app_settings, R.drawable.ic_settings, "settings", "Appearance, currency, privacy and data"),
+    REMINDERS(R.string.reminders, R.drawable.ic_account_calendar, "reminders", "Manage upcoming payments and alerts"),
+    QUICK(R.string.quick_add, R.drawable.ic_category_bolt, "quick-add", "Save and reuse frequent transactions"),
+    CATEGORIES(R.string.categories, R.drawable.ic_category_tag, "categories", "Organize income and expenses"),
+    BUDGETS(R.string.monthly_budgets, R.drawable.ic_account_calendar, "budgets", "Set spending limits and track progress"),
+    SAVINGS(R.string.sv_savings, R.drawable.ic_account_savings, "manage-savings", "Review savings accounts and targets"),
+    DEPOSITS(R.string.short_deposits, R.drawable.ic_account_deposit, "deposits", "Track installments and maturities"),
+    GOALS(R.string.short_goals, R.drawable.ic_category_flag, "goals", "Set targets and allocate savings"),
+    DEBTS(R.string.debts_title, R.drawable.ic_account_wallet, "debts", "Track borrowing, lending and repayments"),
+    REPORTS(R.string.financial_reports, R.drawable.ic_csv, "financial-reports", "Review statements, budgets and wealth"),
+    ANALYTICS(R.string.advanced_analytics, R.drawable.ic_insights, "advanced-analytics", "Compare periods and explore transactions"),
+    INVESTMENTS(R.string.assets_title, R.drawable.ic_insights, "investments", "Review holdings and valuations"),
+    METALS(R.string.metals_title, R.drawable.ic_accounts, "metals", "Track purchases, sales and prices"),
 }
 
 @Composable
 private fun MoreSection(title: Int, items: List<MoreItem>, open: (MoreItem) -> Unit) {
-    Text(stringResource(title), Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = if (maxWidth < 320.dp || LocalDensity.current.fontScale > 1.2f) 1 else 2
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items.chunked(columns).forEach { group ->
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    group.forEach { item ->
-                        OutlinedCard(
-                            onClick = { open(item) },
-                            modifier = Modifier.weight(1f).fillMaxHeight().testTag(item.tag),
-                            shape = MaterialTheme.shapes.large,
-                        ) {
-                            Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(painterResource(item.icon), null, Modifier.size(24.dp),
-                                    tint = MaterialTheme.colorScheme.primary)
-                                Text(stringResource(item.title), Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    style = MaterialTheme.typography.titleSmall)
-                            }
-                        }
+    HorizontalDivider()
+    Text(stringResource(title), Modifier.padding(16.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+    items.forEach { item ->
+        SettingsRow(item.icon, stringResource(item.title), item.detail, item.tag) { open(item) }
+    }
+}
+
+@Composable
+private fun ReportPage(item: MoreItem, store: DataStore<Preferences>, close: () -> Unit) {
+    val model = viewModel<HomeViewModel> { HomeViewModel(store) }
+    val state by model.state.collectAsStateWithLifecycle()
+    val prefs = state.settings
+    if (prefs == null || prefs.masked) {
+        FeaturePage(close) {
+            Column {
+                PageTitle(stringResource(item.title), close, "report-back")
+                when {
+                    prefs != null -> {
+                        Text("Amounts are hidden. Showing them also reveals Home and Insights.", Modifier.padding(16.dp))
+                        TextButton({ model.save(prefs.copy(masked = false)) }, enabled = !state.saving) { Text("Show amounts") }
+                        if (state.failed) Text(stringResource(R.string.home_save_error))
                     }
+                    state.failed -> TextButton(model::load) { Text("Retry preferences") }
+                    else -> CircularProgressIndicator()
                 }
             }
         }
-    }
+    } else if (item == MoreItem.REPORTS) {
+        val (zone, today) = reportingCalendar()
+        FinancialReports(today, zone, close)
+    } else AdvancedAnalytics(close)
 }
 
 @Composable
@@ -293,10 +305,11 @@ private fun MoreScreen(
     MoreSection(R.string.more_app, listOf(MoreItem.SETTINGS, MoreItem.ABOUT)) { page = it }
     MoreSection(R.string.more_heading, listOf(
         MoreItem.CATEGORIES, MoreItem.BUDGETS, MoreItem.QUICK, MoreItem.SAVINGS, MoreItem.DEPOSITS,
-        MoreItem.GOALS, MoreItem.DEBTS, MoreItem.REMINDERS,
+        MoreItem.GOALS, MoreItem.DEBTS, MoreItem.REMINDERS, MoreItem.REPORTS, MoreItem.ANALYTICS,
     )) { if (it == MoreItem.CATEGORIES) onCategories() else page = it }
     MoreSection(R.string.more_assets, listOf(MoreItem.INVESTMENTS, MoreItem.METALS)) { page = it }
-    when (page) {
+    when (val current = page) {
+        MoreItem.REPORTS, MoreItem.ANALYTICS -> ReportPage(current, preferences, close)
         MoreItem.ABOUT -> AboutScreen(close)
         MoreItem.SETTINGS -> SettingsScreen(app, preferences, close)
         MoreItem.REMINDERS -> RemindersScreen(app, preferences, close)

@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.ui.theme.baseCurrency
 import com.shawkikjoha.finora.ui.components.ChoiceRows
 
 import com.shawkikjoha.finora.ui.components.ChoiceLabel
@@ -116,7 +117,7 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                     OutlinedTextField(
                         value = draft.amount, onValueChange = { value -> model.change { it.copy(amount = value) } },
                         modifier = Modifier.fillMaxWidth().testTag("tx-amount"),
-                        label = { Text(stringResource(R.string.tx_amount)) },
+                        label = { Text(stringResource(R.string.tx_amount).replace("BDT", baseCurrency.name)) },
                         prefix = { Text(currencyStyle.prefix) }, placeholder = { Text("0.00") },
                         singleLine = true, enabled = !busy, isError = error == R.string.tx_amount_error ||
                             (draft.amount.isNotEmpty() && (draft.parsedAmount() ?: Bdt.ZERO) <= Bdt.ZERO),
