@@ -51,6 +51,7 @@ internal fun JsonReader.readSettings(meta: Metadata): Map<String, Preferences> {
                     "month" -> prefs[stringPreferencesKey(key)] = text().also { YearMonth.parse(it) }
                     "masked" -> prefs[booleanPreferencesKey(key)] = nextBoolean()
                     "quick-add-v1" -> prefs[stringSetPreferencesKey(key)] = strings().also(::validateTemplates)
+                    "reminders-v1" -> prefs[stringSetPreferencesKey(key)] = strings().also { com.shawkikjoha.finora.data.ReminderStore.decode(it) }
                     else -> error("Unknown Home preference")
                 }
                 "savings" -> if (key == "monthlyTarget") {

@@ -98,4 +98,5 @@
     <string name="app_lock">App lock</string>
     <string name="export_csv">Export CSV</string>
     <string name="import_csv">Import CSV</string>
+    <string name="reminders">Reminders</string>
 </resources>

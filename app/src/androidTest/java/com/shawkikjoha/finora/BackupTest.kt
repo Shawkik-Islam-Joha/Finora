@@ -1,5 +1,7 @@
 package com.shawkikjoha.finora
 
+import com.shawkikjoha.finora.data.ReminderStore
+import com.shawkikjoha.finora.domain.Reminder
 import androidx.datastore.preferences.core.*
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
@@ -35,6 +37,8 @@ class BackupTest {
     private suspend fun save(to: BackupDestination = target) {
         createBackup(db, {
             mapOf("dashboard" to preferencesOf(booleanPreferencesKey("masked") to false,
+                ReminderStore.key to setOf(ReminderStore.encode(Reminder(java.util.UUID.randomUUID().toString(),
+                    "Rent", java.time.LocalTime.NOON, java.time.LocalDate.of(2030, 1, 1)))),
                 stringSetPreferencesKey("disabled") to emptySet<String>()),
                 "savings" to preferencesOf(stringPreferencesKey("digits:s") to "0123"))
         }, dir, secret.toCharArray(), to)
@@ -60,6 +64,8 @@ class BackupTest {
             assertEquals(4, manifest.getJSONObject("files").length())
             val settings = JSONObject(read("settings.json"))
             assertEquals("0123", settings.getJSONObject("savings").getString("digits:s"))
+            assertEquals("Rent", ReminderStore.decode(setOf(settings.getJSONObject("dashboard")
+                .getJSONArray("reminders-v1").getString(0))).single().title)
             assertFalse(settings.getJSONObject("dashboard").getBoolean("masked"))
             val data = JSONObject(read("data.json"))
             assertEquals(25, data.length())

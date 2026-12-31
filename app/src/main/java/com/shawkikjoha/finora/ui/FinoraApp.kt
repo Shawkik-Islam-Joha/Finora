@@ -235,6 +235,7 @@ internal fun FeaturePage(
 }
 
 private enum class MoreItem(val title: Int, val icon: Int, val tag: String) {
+    REMINDERS(R.string.reminders, R.drawable.ic_account_calendar, "reminders"),
     QUICK(R.string.quick_add, R.drawable.ic_category_bolt, "quick-add"),
     CATEGORIES(R.string.categories, R.drawable.ic_category_tag, "categories"),
     BUDGETS(R.string.monthly_budgets, R.drawable.ic_account_calendar, "budgets"),
@@ -296,7 +297,7 @@ private fun MoreScreen(
     val close = { page = null }
     MoreSection(R.string.more_heading, listOf(
         MoreItem.CATEGORIES, MoreItem.BUDGETS, MoreItem.QUICK, MoreItem.SAVINGS, MoreItem.DEPOSITS,
-        MoreItem.GOALS, MoreItem.DEBTS,
+        MoreItem.GOALS, MoreItem.DEBTS, MoreItem.REMINDERS,
     )) { if (it == MoreItem.CATEGORIES) onCategories() else page = it }
     MoreSection(R.string.more_assets, listOf(MoreItem.INVESTMENTS, MoreItem.METALS)) { page = it }
     val lock = LocalLock.current
@@ -307,6 +308,7 @@ private fun MoreScreen(
         color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     when (page) {
+        MoreItem.REMINDERS -> RemindersScreen(app, preferences, close)
         MoreItem.QUICK -> com.shawkikjoha.finora.ui.transactions.QuickAddScreen(transactions, preferences, close)
         MoreItem.BUDGETS -> BudgetScreen(app.budgets) { close() }
         MoreItem.SAVINGS -> SavingsScreen(transactions, close, { editSavings(it.id) })

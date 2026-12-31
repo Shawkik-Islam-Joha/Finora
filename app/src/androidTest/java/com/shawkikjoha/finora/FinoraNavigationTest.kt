@@ -95,6 +95,25 @@ class FinoraNavigationTest {
         compose.onNodeWithText("Your finances").assertIsDisplayed()
     }
 
+    @Test fun reminderSurvivesReopening() {
+        compose.onNodeWithTag("nav-more").performClick()
+        compose.onNodeWithTag("reminders").performScrollTo().performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithTag("new-reminder").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("new-reminder").performClick()
+        compose.onNodeWithTag("reminder-title").performTextReplacement("Rent reminder")
+        Espresso.closeSoftKeyboard()
+        compose.onNodeWithTag("save-reminder").performScrollTo().assertIsEnabled().performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Pause").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Pause").performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Resume").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithTag("reminders").performScrollTo().performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Resume").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Rent reminder").assertIsDisplayed()
+        compose.onNodeWithText("Resume").performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Pause").fetchSemanticsNodes().isNotEmpty() }
+    }
+
     @Test fun csvImportCanBeDismissedBeforeReading() {
         compose.onNodeWithTag("nav-more").performClick()
         compose.onNodeWithTag("import-csv").performScrollTo().performClick()

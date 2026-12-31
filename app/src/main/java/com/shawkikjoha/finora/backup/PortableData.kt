@@ -36,7 +36,7 @@ internal fun JsonWriter.settings(stores: Map<String, Preferences>) {
         for ((key, item) in prefs.asMap()) {
             val field = key.name
             val allowed = when (store) {
-                "dashboard" -> field in setOf("order", "disabled", "recent", "period", "month", "masked", "quick-add-v1")
+                "dashboard" -> field in setOf("order", "disabled", "recent", "period", "month", "masked", "quick-add-v1", "reminders-v1")
                 "savings" -> field == "monthlyTarget" || (':' in field &&
                     field.substringBefore(':') in setOf("institution", "nickname", "digits", "rate"))
                 else -> false
