@@ -27,6 +27,8 @@ class ReleaseIntegrationTest {
     private fun fixture() = org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("baseline") == "5")
 
     private class Document(val file: File) : BackupDestination {
+        // The document picker creates an empty file before returning its URI.
+        init { check(file.createNewFile()) }
         override fun read() = file.inputStream()
         override fun write() = file.outputStream()
     }
