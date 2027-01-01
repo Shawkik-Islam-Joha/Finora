@@ -55,7 +55,11 @@ class PerformanceProbe {
             while (!tab.isClickable) tab = requireNotNull(tab.parent)
             check(tab.performAction(Node.ACTION_CLICK))
             await("search box") { it.isEditable }
-            await("transaction list") { it.isScrollable }
+            val bounds = android.graphics.Rect()
+            await("transaction list") { it.isScrollable }.getBoundsInScreen(bounds)
+            val x = bounds.left + bounds.width() / 4
+            val startY = bounds.bottom - bounds.height() / 5
+            val endY = bounds.top + bounds.height() / 5
             SystemClock.sleep(500)
             var total = 0
             var janky = 0
@@ -72,12 +76,13 @@ class PerformanceProbe {
                 screen.window.addOnFrameMetricsAvailableListener(listener, android.os.Handler(screen.mainLooper))
             }
             repeat(5) {
-                check(await("scroll") { it.isScrollable }.performAction(Node.ACTION_SCROLL_FORWARD))
-                SystemClock.sleep(450)
+                val result = instrumentation.uiAutomation.executeShellCommand("input swipe $x $startY $x $endY 600")
+                android.os.ParcelFileDescriptor.AutoCloseInputStream(result).use { check(it.readBytes().isEmpty()) }
+                SystemClock.sleep(300)
             }
             instrumentation.runOnMainSync {
                 screen.window.removeOnFrameMetricsAvailableListener(listener)
-                check(total > 0)
+                check(total >= 30)
                 Log.i("FinoraUI", "frames=$total missed=$janky longestMs=${longest / 1000000} dropped=$dropped")
             }
             val input = await("search") { it.isEditable }

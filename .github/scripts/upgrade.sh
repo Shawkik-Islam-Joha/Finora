@@ -131,6 +131,15 @@ if [[ "$variant" == release ]]; then exit 0; fi
 # Isolated install for app lock tests. Never enroll a PIN in the normal test suite.
 adb -e install --no-incremental -t app/build/outputs/apk/debug/app-debug.apk
 adb -e install --no-incremental -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+# Repeat the historically intermittent cold screen transitions in separate processes.
+if [[ "$api" == 30 || "$api" == 35 ]]; then
+    for pass in 1 2; do
+        probe openDpsWithoutPostingFutureInstallments ui.accounts.SavingsScreenTest
+        probe createGoalWithInitialSavingsAndReleaseWithoutPostingCash ui.accounts.SavingsScreenTest
+        probe openingBalanceCollectionAndCorrection ui.accounts.DebtScreenTest
+        echo "Cold savings, goal and debt pass $pass"
+    done
+fi
 lock_phase() {
     local phase="$1" result
     result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.LockTest#$phase" \
