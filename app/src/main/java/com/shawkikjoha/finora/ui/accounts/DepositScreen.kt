@@ -27,8 +27,6 @@ import kotlinx.coroutines.flow.catch
 @Composable
 internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRepository, initialId: String? = null, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
-    val records by remember(repo) { repo.observe().catch { failed = true } }.collectAsStateWithLifecycle(null)
-    val accounts by remember(repo) { repo.observeAccounts().catch { failed = true } }.collectAsStateWithLifecycle(null)
     var selected by rememberSaveable { mutableStateOf<String?>(initialId) }
     var mode by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -39,14 +37,17 @@ internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRep
         if (!busy) { error = false; mode = value }
     }
     FeaturePage(back, leave = close, busy = busy) {
+        val overview by remember(repo) {
+            repo.observeOverview().catch { failed = true }
+        }.collectAsStateWithLifecycle(null)
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.deposits_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     TextButton({ back() }) { Text(stringResource(if (selected == null) R.string.sv_close else R.string.goal_back)) }
                 }
-                val all = records
-                val list = accounts
+                val all = overview?.records
+                val list = overview?.accounts
                 if (failed) Text("Couldn’t load deposits. Close and reopen to retry.")
                 else if (all == null || list == null) CircularProgressIndicator()
                 else {

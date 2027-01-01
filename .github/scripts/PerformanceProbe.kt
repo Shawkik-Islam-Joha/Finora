@@ -77,7 +77,12 @@ class PerformanceProbe {
             }
             repeat(5) {
                 val result = instrumentation.uiAutomation.executeShellCommand("input swipe $x $startY $x $endY 600")
-                android.os.ParcelFileDescriptor.AutoCloseInputStream(result).use { check(it.readBytes().isEmpty()) }
+                val output = android.os.ParcelFileDescriptor.AutoCloseInputStream(result)
+                try {
+                    check(output.read() == -1)
+                } finally {
+                    output.close()
+                }
                 SystemClock.sleep(300)
             }
             instrumentation.runOnMainSync {
