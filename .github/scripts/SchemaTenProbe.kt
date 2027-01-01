@@ -80,13 +80,13 @@ class SchemaTenProbe {
     }
 
     @Test fun upgrade() = runBlocking {
-        verify(6, false)
+        verify(7, false)
         app.investments.save(info, InvestmentEntry("price", date.plusDays(1), InvestmentAction.UNIT,
             amount = Bdt(1500)), app.investments.observe().first().single())
-        verify(6, true)
+        verify(7, true)
     }
 
-    @Test fun reopen() = runBlocking { verify(6, true) }
+    @Test fun reopen() = runBlocking { verify(7, true) }
 
     @Suppress("DEPRECATION")
     internal suspend fun verify(code: Int, priced: Boolean, expectedHome: HomeSettings = settings) {

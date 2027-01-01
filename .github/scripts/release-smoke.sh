@@ -16,7 +16,7 @@ fi
 package=com.shawkikjoha.finora
 expected="${1:-}"
 metadata="$("$(dirname "$tools")/aapt" dump badging "$apk")"
-grep -Fq "package: name='$package' versionCode='${2:-6}' versionName='0.9.0'" <<< "$metadata"
+grep -Fq "package: name='$package' versionCode='${2:-7}' versionName='1.0.0'" <<< "$metadata"
 # Run only on the disposable API 35 emulator. Restore its network for other CI steps.
 offline="$(adb -e shell settings get global airplane_mode_on | tr -d '\r')"
 if [[ "$offline" == 0 ]]; then
@@ -24,7 +24,7 @@ if [[ "$offline" == 0 ]]; then
     adb -e shell cmd connectivity airplane-mode enable
 fi
 [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
-echo "Verified v0.9.0 metadata and airplane mode"
+echo "Verified v1.0.0 metadata and airplane mode"
 if [[ -z "$expected" ]]; then
     adb -e logcat -d -s FinoraProfile:I
     find app/build/outputs -name "finora-profile-*.txt" -exec cat {} +

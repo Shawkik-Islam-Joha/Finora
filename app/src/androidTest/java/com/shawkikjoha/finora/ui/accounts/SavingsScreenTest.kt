@@ -114,19 +114,31 @@ class SavingsScreenTest {
             accounts.save(Account("d", "Deposit", AccountType.DEPOSIT, LocalDate.of(2020,1,1)))
             accounts.save(Account("c", "Cash", AccountType.CASH, LocalDate.of(2020,1,1), Bdt(5000000)))
         }
-        compose.setContent { FinoraTheme { DepositScreen(deposits, transactions) {} } }
+        var ledgerRequests = 0
+        val tracked = object : TransactionRepository by transactions {
+            override fun observeOverview(): kotlinx.coroutines.flow.Flow<FinanceOverview> {
+                ledgerRequests++
+                return transactions.observeOverview()
+            }
+        }
+        compose.setContent { FinoraTheme { DepositScreen(deposits, tracked) {} } }
         fun awaitText(text: String) {
             compose.waitUntil(15000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         }
         awaitText("New DPS")
+        compose.runOnIdle { org.junit.Assert.assertEquals(0, ledgerRequests) }
         compose.onNodeWithText("New DPS").performClick()
         compose.waitUntil(15000) { compose.onAllNodesWithTag("deposit-save").fetchSemanticsNodes().isNotEmpty() }
+        compose.runOnIdle { org.junit.Assert.assertEquals(1, ledgerRequests) }
         compose.onNodeWithTag("Institution").performScrollTo().performTextReplacement("Test Bank")
         compose.onNodeWithTag("Monthly installment (BDT)").performScrollTo().performTextReplacement("২০০০")
         compose.onNodeWithTag("deposit-save").performClick()
         awaitText("DPS · Test Bank")
         compose.onNodeWithText("DPS · Test Bank").performClick()
+        compose.waitUntil(15000) { compose.onAllNodesWithTag("deposit-details").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("deposit-details").performScrollToNode(hasText("Pay installments"))
         awaitText("Pay installments")
+        compose.runOnIdle { org.junit.Assert.assertEquals(1, ledgerRequests) }
         runBlocking {
             org.junit.Assert.assertEquals(Bdt(2400000), deposits.observe().first().single().terms.total)
             org.junit.Assert.assertTrue(transactions.observeAll().first().isEmpty())

@@ -95,6 +95,7 @@ data class DepositRecord(val terms: DepositTerms, val schedule: List<Installment
 }
 
 interface DepositRepository {
+    fun observeAccounts(): Flow<List<Account>>
     fun observe(): Flow<List<DepositRecord>>
     suspend fun open(terms: DepositTerms, initial: DepositEvent? = null)
     suspend fun post(plan: String, event: DepositEvent)

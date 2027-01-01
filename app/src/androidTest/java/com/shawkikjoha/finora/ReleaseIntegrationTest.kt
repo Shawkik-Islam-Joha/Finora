@@ -10,6 +10,9 @@ import com.shawkikjoha.finora.data.local.entity.TransactionEntity
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.accounts.savingsStore
 import com.shawkikjoha.finora.ui.home.homeStore
+import com.shawkikjoha.finora.ui.transactions.ActivityIndex
+import com.shawkikjoha.finora.ui.transactions.ActivityCalendar
+import com.shawkikjoha.finora.ui.transactions.ActivityQuery
 import java.io.File
 import java.time.*
 import java.util.UUID
@@ -45,7 +48,8 @@ class ReleaseIntegrationTest {
     @Test fun roundTrip() {
         fixture()
         runBlocking(Dispatchers.Default) {
-            assertEquals("0.9.0", BuildConfig.VERSION_NAME)
+            assertEquals("1.0.0", BuildConfig.VERSION_NAME)
+            assertEquals(7, BuildConfig.VERSION_CODE)
             assertEquals(10005L, app.database.csvCount(CsvFilter()).first())
             assertEquals(Bdt(1138501), app.ledger.snapshot().summary().total)
             val reminder = Reminder(UUID.randomUUID().toString(), "Synthetic", LocalTime.NOON,
@@ -128,6 +132,12 @@ class ReleaseIntegrationTest {
         }
         assertEquals(250000.toBigInteger(), report.selected.spending.total)
         assertEquals(888501.toBigInteger(), report.selected.statements.all.closing)
+        val overview = measure("overview") { app.transactions.observeOverview().first() }
+        val index = ActivityIndex(overview, ActivityCalendar(zone))
+        val found = measure("search") { index.run(ActivityQuery(search = "expense 9999")) }
+        assertEquals("expense-9999", found.rows.single().entry.id)
+        val again = measure("indexed") { index.run(ActivityQuery(search = "expense 9998")) }
+        assertEquals("expense-9998", again.rows.single().entry.id)
         database.openHelper.readableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
         Log.i("FinoraRelease", "verified rows=20005 reminders=1 fundsPoisha=888501")
     }

@@ -27,6 +27,9 @@ class RoomDepositRepository(private val db: FinoraDatabase, private val clock: C
     private val dao = db.deposits()
     private val wealth = db.wealth()
     private val ledger = RoomTransactionRepository(db, clock)
+    override fun observeAccounts() = db.accounts().observe(includeArchived = true)
+        .map { rows -> rows.map { it.toModel() } }.flowOn(Dispatchers.Default)
+
     override fun observe() = db.invalidationTracker.createFlow("deposit_terms", "deposit_plans", "deposit_actions",
         "deposit_installments", "deposit_payments").conflate().map { db.withTransaction { records() } }.flowOn(Dispatchers.Default)
 

@@ -70,6 +70,7 @@ restore_fixture() (
 )
 
 api="$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')"
+if [[ "${1:-}" != profile ]]; then
 for baseline in 2 3 4 5; do
     echo "Debug upgrade from v0.$baseline.0"
     masked=true
@@ -91,19 +92,41 @@ for baseline in 2 3 4 5; do
     fi
 done
 
-# Separate disposable 0.5.0 install, so the existing upgrade oracle stays unchanged.
+fi
+
+# Repeat on independent ledgers, including a new process after every restore.
 baseline=5
-masked=true
-seed
-probe seedVolume SchemaTenProbe
-adb -e shell am force-stop "$package"
-adb -e install --no-incremental -t -r app/build/outputs/apk/debug/app-debug.apk
-adb -e install --no-incremental -t -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-probe roundTrip ReleaseIntegrationTest
-adb -e shell am force-stop "$package"
-probe reopen ReleaseIntegrationTest
-adb -e logcat -d -s FinoraRelease:I | grep "FinoraRelease"
-cleanup
+masked=false
+candidate=app/build/outputs/apk
+variant=debug
+if [[ "${1:-}" == profile ]]; then
+    variant=release
+    adb -e shell cmd connectivity airplane-mode enable
+    adb -e shell svc wifi disable
+    adb -e shell svc data disable
+    [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
+    bash .github/scripts/startup.sh
+fi
+for sample in {1..5}; do
+    echo "FinoraSample api=$api build=$variant sample=$sample"
+    adb -e logcat -c
+    seed
+    probe seedVolume SchemaTenProbe
+    adb -e shell am force-stop "$package"
+    adb -e install --no-incremental -t -r "$candidate/$variant/app-$variant.apk"
+    adb -e install --no-incremental -t -r "$candidate/androidTest/$variant/app-$variant-androidTest.apk"
+    probe roundTrip ReleaseIntegrationTest
+    adb -e shell am force-stop "$package"
+    probe reopen ReleaseIntegrationTest
+    adb -e logcat -d -s FinoraRelease:I | grep "FinoraRelease"
+    if [[ "$variant" == release ]]; then
+        adb -e shell am force-stop "$package"
+        probe activity PerformanceProbe
+        adb -e logcat -d -s FinoraUI:I | grep FinoraUI
+    fi
+    cleanup
+done
+if [[ "$variant" == release ]]; then exit 0; fi
 
 # Isolated install for app lock tests. Never enroll a PIN in the normal test suite.
 adb -e install --no-incremental -t app/build/outputs/apk/debug/app-debug.apk

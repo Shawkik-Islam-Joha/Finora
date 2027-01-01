@@ -6,7 +6,7 @@ packages="$(adb -e shell pm list packages | tr -d '\r')"
 if grep -Ex 'package:com[.]shawkikjoha[.]finora([.]test)?' <<< "$packages"; then exit 1; fi
 api="$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')"
 code="$(awk '/versionCode =/{print $3}' app/build.gradle.kts)"
-((code > 6))
+((code == 7))
 if ((api >= 30)); then
     adb -e shell cmd connectivity airplane-mode enable
     adb -e shell svc wifi disable

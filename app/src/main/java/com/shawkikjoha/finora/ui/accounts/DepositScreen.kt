@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.catch
 internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRepository, initialId: String? = null, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     val records by remember(repo) { repo.observe().catch { failed = true } }.collectAsStateWithLifecycle(null)
-    val ledger by remember(transactions) { transactions.observeOverview().catch { failed = true } }.collectAsStateWithLifecycle(null)
+    val accounts by remember(repo) { repo.observeAccounts().catch { failed = true } }.collectAsStateWithLifecycle(null)
     var selected by rememberSaveable { mutableStateOf<String?>(initialId) }
     var mode by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -46,17 +46,17 @@ internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRep
                     TextButton({ back() }) { Text(stringResource(if (selected == null) R.string.sv_close else R.string.goal_back)) }
                 }
                 val all = records
-                val data = ledger
+                val list = accounts
                 if (failed) Text("Couldn’t load deposits. Close and reopen to retry.")
-                else if (all == null || data == null) CircularProgressIndicator()
+                else if (all == null || list == null) CircularProgressIndicator()
                 else {
                     val record = all.find { it.terms.id == selected }
-                    val rows = data.accounts.rows.filterNot { it.account.archived }
-                    val names = data.accounts.rows.associate { it.account.id to it.account.name }
+                    val rows = list.filterNot { it.archived }
+                    val names = list.associate { it.id to it.name }
                     val occupied = remember(all) { all.filterNot { it.closed }.mapTo(hashSetOf()) { it.terms.account } }
-                    val free = rows.filter { it.account.type == AccountType.DEPOSIT && it.account.id !in occupied }
+                    val free = rows.filter { it.type == AccountType.DEPOSIT && it.id !in occupied }
                     if (record == null) {
-                        val ready = free.isNotEmpty() && rows.any { it.account.type != AccountType.DEPOSIT }
+                        val ready = free.isNotEmpty() && rows.any { it.type != AccountType.DEPOSIT }
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
                             item {
                                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -76,7 +76,19 @@ internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRep
                     }
                     mode?.let { action ->
                         key(action, selected) {
-                            DepositForm(action, record, data, free, repo, busy, error, { open(null) }) { operation ->
+                            // Only an open form needs balances and candidate transfer links.
+                            val ledger by remember(transactions) {
+                                transactions.observeOverview().catch { failed = true }
+                            }.collectAsStateWithLifecycle(null)
+                            val data = ledger
+                            if (data == null) {
+                                CircularProgressIndicator()
+                                return@key
+                            }
+                            val available = data.accounts.rows.filter {
+                                !it.account.archived && it.account.type == AccountType.DEPOSIT && it.account.id !in occupied
+                            }
+                            DepositForm(action, record, data, available, repo, busy, error, { open(null) }) { operation ->
                                 if (!busy) {
                                     busy = true
                                     scope.launch {

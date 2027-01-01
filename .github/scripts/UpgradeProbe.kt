@@ -39,8 +39,8 @@ class UpgradeProbe {
     private fun version(code: Int) {
         val installed = app.packageManager.getPackageInfo(app.packageName, 0)
         assertEquals(code, installed.versionCode)
-        assertEquals(if (code == 6) "0.9.0" else "0.$code.0", installed.versionName)
-        assertEquals(when (code) { 5, 6 -> 10; 4 -> 7; else -> 1 }, app.database.openHelper.readableDatabase.version)
+        assertEquals(if (code == 7) "1.0.0" else "0.$code.0", installed.versionName)
+        assertEquals(when (code) { 5, 6, 7 -> 10; 4 -> 7; else -> 1 }, app.database.openHelper.readableDatabase.version)
     }
 
     // Keep storage-level checks independent of repository mapping and data class equality.
@@ -105,7 +105,7 @@ class UpgradeProbe {
     }
 
     @Test fun upgrade() = runBlocking {
-        version(6)
+        version(7)
         assertEquals(raw.readText(), stored())
         assertEquals(snapshot.readText(), verify())
         val original = requireNotNull(app.transactions.find("4"))
@@ -115,7 +115,7 @@ class UpgradeProbe {
     }
 
     @Test fun reopen() = runBlocking {
-        version(6)
+        version(7)
         assertEquals(raw.readText(), stored())
         assertEquals(snapshot.readText(), verify(1))
     }

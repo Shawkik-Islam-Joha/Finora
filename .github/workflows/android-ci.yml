@@ -16,7 +16,7 @@ jobs:
       matrix:
         api: [26, 30, 35]
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
         with:
@@ -194,10 +194,8 @@ jobs:
           ref: dfb2276a19f35a217ac3957ca6488a8813264aa6
           path: .post7
           persist-credentials: false
-      - name: Build independent install fixtures and higher-code candidate
+      - name: Build independent install fixtures and release candidate
         run: |
-          # Simulate the next code on this runner only until the release bump.
-          sed -i 's/^        versionCode = 6$/        versionCode = 7/' app/build.gradle.kts
           for dir in .tagged9 .post7 .; do
             cmp "$dir"/app/schemas/*/10.json app/schemas/*/10.json
             target="$dir/app/src/androidTest/java/com/shawkikjoha/finora"
@@ -231,3 +229,45 @@ jobs:
           path: launcher-evidence/
           if-no-files-found: error
           retention-days: 30
+
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+      - uses: actions/checkout@v5
+        with:
+          ref: 97752538688186d6ea97f0eb5574870e82432442
+          path: .baseline5
+          persist-credentials: false
+      - name: Build isolated release instrumentation with disposable signing
+        run: |
+          target=app/src/androidTest/java/com/shawkikjoha/finora
+          cp .github/scripts/SchemaTenProbe.kt ".baseline5/$target/"
+          (cd .baseline5 && bash gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest)
+          # Limit test sources to the benchmark. Keep measurement code outside the application.
+          mv app/src/androidTest/java "$RUNNER_TEMP/debug-tests"
+          mkdir -p app/src/androidTest/java
+          cp "$RUNNER_TEMP/debug-tests/com/shawkikjoha/finora/ReleaseIntegrationTest.kt" .github/scripts/PerformanceProbe.kt app/src/androidTest/java/
+          sed -i '/^android {$/a\    testBuildType = "release"' app/build.gradle.kts
+          sed -i '/^        release {$/a\            signingConfig = signingConfigs.getByName("debug")' app/build.gradle.kts
+          bash gradlew --no-daemon :app:assembleRelease :app:assembleReleaseAndroidTest
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - name: Five offline optimized samples on API 35
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          target: google_apis
+          script: bash .github/scripts/upgrade.sh profile
