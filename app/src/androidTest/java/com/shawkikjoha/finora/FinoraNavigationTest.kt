@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import android.accessibilityservice.AccessibilityService
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.espresso.Espresso
 import org.junit.Rule
 import org.junit.Test
@@ -159,7 +161,20 @@ class FinoraNavigationTest {
         compose.onNodeWithTag("backup-confirm").performTextReplacement("different password")
         compose.onNodeWithTag("backup-save").assertIsNotEnabled()
         compose.onNodeWithTag("backup-confirm").performTextReplacement("sample backup test")
-        compose.onNodeWithTag("backup-save").assertIsEnabled()
+        Espresso.closeSoftKeyboard()
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        compose.onNodeWithTag("backup-save").assertIsEnabled().performScrollTo().performClick()
+        // Exercise the system picker on the Android CI images without writing a file.
+        compose.waitUntil(20_000) {
+            automation.rootInActiveWindow?.packageName?.toString()
+                ?.endsWith(".documentsui", ignoreCase = true) == true
+        }
+        check(automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))
+        compose.waitUntil(20_000) {
+            compose.onAllNodesWithText("Backup cancelled.")
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        compose.onNodeWithTag("backup-save").assertIsNotEnabled()
         compose.onNodeWithText("Close").performScrollTo().performClick()
     }
 
