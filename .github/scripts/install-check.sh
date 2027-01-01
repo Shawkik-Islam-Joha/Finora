@@ -46,6 +46,12 @@ cleanup() {
     adb -e uninstall "$package"
 }
 
+if [[ "$api" == 35 ]]; then
+    bash .github/scripts/release-smoke.sh "" "$code"
+    python3 .github/scripts/launcher-check.py clean
+    adb -e uninstall "$package"
+fi
+
 origin=clean
 install_pair .
 probe offlineSetup
@@ -64,6 +70,7 @@ for origin in tagged9 post7; do
             expected='৳1,135.01'
             if [[ "$origin" == post7 ]]; then expected=locked; fi
             bash .github/scripts/release-smoke.sh "$expected" "$code"
+            if [[ "$origin" == tagged9 ]]; then python3 .github/scripts/launcher-check.py upgrade; fi
         fi
         # Android enforces the same signer for -r. Only replace binaries for inspection.
         install_pair .

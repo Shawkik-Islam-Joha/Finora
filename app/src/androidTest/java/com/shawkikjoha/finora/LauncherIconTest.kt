@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora
 
+import android.graphics.Path
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -44,6 +45,75 @@ class LauncherIconTest {
                 val themed = draw(requireNotNull(icon.monochrome), 432)
                 assertTrue(foreground.sameAs(themed))
             }
+        }
+    }
+
+    @Test fun launcherEntryAndMasksAtSmallAndHighDensitySizes() {
+        val pm = context.packageManager
+        val intent = requireNotNull(pm.getLaunchIntentForPackage(context.packageName))
+        assertEquals(MainActivity::class.java.name, intent.component?.className)
+        val icon = pm.getActivityIcon(intent) as AdaptiveIconDrawable
+        for (size in listOf(24, 48, 72, 96, 144, 192)) {
+            val actual = draw(icon, size)
+            val round = draw(requireNotNull(context.getDrawable(R.mipmap.ic_launcher_round)), size)
+            assertTrue("Round entry differs at $size", actual.sameAs(round))
+            val edge = size.toFloat()
+            val mid = edge / 2
+            val radius = edge * .216f
+            val masks = listOf(
+                Path().apply { addCircle(mid, mid, mid, Path.Direction.CW) },
+                Path().apply { addRoundRect(0f, 0f, edge, edge, radius, radius, Path.Direction.CW) },
+                Path().apply {
+                    val k = edge * .0865f
+                    moveTo(mid, 0f)
+                    cubicTo(edge-k, 0f, edge, k, edge, mid)
+                    cubicTo(edge, edge-k, edge-k, edge, mid, edge)
+                    cubicTo(k, edge, 0f, edge-k, 0f, mid)
+                    cubicTo(0f, k, k, 0f, mid, 0f)
+                    close()
+                }
+            )
+            // The launcher shows the central 72 dp of a 108 dp adaptive layer.
+            val layer = draw(requireNotNull(icon.foreground), size * 3 / 2)
+            val start = size / 4
+            val wallet = Bitmap.createBitmap(layer, start, start, size, size)
+            val pixels = IntArray(size * size)
+            wallet.getPixels(pixels, 0, size, 0, 0, size, size)
+            val opaque = pixels.count { Color.alpha(it) >= 128 }
+            assertTrue("Missing detail at $size", opaque in pixels.size / 5..pixels.size / 3)
+            for (mask in masks) {
+                val clipped = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                Canvas(clipped).apply {
+                    clipPath(mask)
+                    drawBitmap(wallet, 0f, 0f, null)
+                }
+                for (y in 0 until size) for (x in 0 until size) {
+                    if (Color.alpha(wallet.getPixel(x, y)) >= 128) {
+                        assertEquals(wallet.getPixel(x, y), clipped.getPixel(x, y))
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun themedWalletPreservesCutoutsWithSystemTints() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val icon = context.getDrawable(R.mipmap.ic_launcher) as AdaptiveIconDrawable
+        val layer = requireNotNull(icon.monochrome).mutate()
+        for ((ink, paper) in listOf(
+            android.R.color.system_accent1_900 to android.R.color.system_accent1_100,
+            android.R.color.system_accent1_100 to android.R.color.system_accent1_800
+        )) {
+            val foreground = context.getColor(ink)
+            val background = context.getColor(paper)
+            assertTrue(androidx.core.graphics.ColorUtils.calculateContrast(foreground, background) >= 4.5)
+            layer.setTint(foreground)
+            val output = Bitmap.createBitmap(432, 432, Bitmap.Config.ARGB_8888)
+            output.eraseColor(background)
+            layer.setBounds(0, 0, 432, 432)
+            layer.draw(Canvas(output))
+            assertEquals(foreground, output.getPixel(161, 210))
+            assertEquals(background, output.getPixel(195, 210))
         }
     }
 }
