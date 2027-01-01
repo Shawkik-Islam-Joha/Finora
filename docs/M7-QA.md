@@ -159,7 +159,9 @@ Backup and restore now secure their own windows even when app lock is off. CSV e
 - On [2559250](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53013358445/job/164148396304) the test attempted to scroll a fixed Settings control. On [542fe60](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53014353828/job/164151725401) direct app switching did not report a pause. The runner now taps the fixed button directly, backgrounds the task, opens system overview and checks the host before inspecting the capture.
 - On [9fa9e01](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53016245663/job/164158039336) API 26 timed out waiting for Add lending. The list now reads loan records independently and loads transaction history only for details and forms. The [retry](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53016245663/job/164165345741) found a still-enabled policy after the test attempted to turn protection off. The test now requires the selected action, the correct confirmation label, disabled model state, an empty stored policy and a fresh unprotected launch. Both checks passed on all three APIs. Keep cold debt loads and policy transitions in M7.9 stress testing.
 
-### Samsung M14 lock check · pending
+### Samsung M14 lock check · partial
+
+The owner confirmed PIN setup, fingerprint unlock, cancellation and PIN fallback, Recents privacy and screenshot protection. Changed enrollment, biometric re-enrollment, rotation and locked reminder routing are still unverified.
 
 Use a disposable ledger and record the tested SHA, Android and One UI versions. Keep the device credential, app PIN and fingerprints private. Changing biometric enrollment can affect other apps. Use a test device or leave that step pending.
 
@@ -185,7 +187,11 @@ Finora now saves outstanding post tokens with the schedule, checks visible notif
 
 Earlier runs caught UI transition races, a missing test ZIP destination and a reboot that restored the package as stopped. The tests now wait for the relevant UI state, create a fresh destination and let Android persist the launched state before reboot. The final run passed with the alarm check still required before reopening Finora.
 
-API 35 exercised posting and snooze in airplane mode with battery saver. The tests advanced the scheduler clock, so actual delivery delays remain unknown. On the Samsung M14 record scheduled and observed times in normal and power-saving modes, then disable alerts and confirm no pending reminder fires.
+API 35 exercised posting and snooze in airplane mode with battery saver. These emulator tests advanced the scheduler clock.
+
+**Samsung M14 (SM-M145F, Android 15, debug build).** The owner reported that both normal and power-saving reminders arrived within one minute of the scheduled time. These are estimates. Turning alerts off cleared visible notifications and prevented the pending reminder from firing.
+
+The owner initially could not see Snooze. Build 270462e added Snooze 15 min inside standalone payment details alongside the expanded notification action. The owner reported a successful retest after this change and the addition of date and clock preferences in Appearance. Exact snooze delay was not measured. [All seven Android CI jobs passed on f2519f4](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53172135896).
 
 ## M7.7 interface, accessibility and appearance
 
@@ -291,4 +297,4 @@ The M7.4 debug retest is recorded above. Physical release-build checks remain pe
 
 | Check | Build and environment | Expected | Observed | Evidence or issue | Retest |
 | --- | --- | --- | --- | --- | --- |
-| M6 carryover | Samsung M14 | M7.5–M7.7 conditions above | Pending | [Open physical checks](M6-QA.md#pending-physical-checks) | Pending |
+| M6 carryover | Samsung M14 | M7.5 and M7.7 conditions above | Pending | [Open physical checks](M6-QA.md#pending-physical-checks) | Pending |
