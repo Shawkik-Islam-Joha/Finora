@@ -216,7 +216,7 @@ The screenshot sheets show light mode above dark mode. Columns show Home, drawer
 
 ![Finora on Pixel Launcher at 480 dpi](evidence/m78-detail.webp)
 
-The [initial run](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53063406086) captured the launcher but timed out reopening a deleted reminder on API 26 and reported a Compose measurement error in the API 35 Insights date test. Both passed on the full rerun without changing those tests. Monitor recurrence in M7.9.
+The [initial run](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53063406086) captured the launcher but timed out reopening a deleted reminder on API 26 and reported a Compose measurement error in the API 35 Insights date test. Both passed on the full rerun without changing those tests. A [subsequent run](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53068698131) encountered an unresponsive Pixel Launcher and another API 26 deleted-link timeout. The test now waits for the activity to regain window focus before opening the stale link. Keep these transitions under observation in M7.9.
 
 The install job retains original screenshots in the launcher-api35 artifact for 30 days. The linked sheets remain in the repository. Physical One UI behavior and launcher animations still need observation on the M14.
 

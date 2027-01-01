@@ -111,6 +111,14 @@ class NotificationTest {
                 assertNull(alarms.target(token))
                 ui.waitUntil(15000) { alert(rule) == null }
             }
+            // On Oreo the dialog semantics can disappear before the activity window
+            // is ready for the next intent. Wait for the actual focus handoff.
+            ui.waitUntil(15000) {
+                var focused = false
+                scenario.onActivity { focused = it.hasWindowFocus() }
+                focused
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { it.startActivity(openReminder(app, token)) }
             detail("no longer available")
         }
