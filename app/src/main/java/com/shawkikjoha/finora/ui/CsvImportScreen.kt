@@ -127,7 +127,9 @@ internal fun CsvImportScreen(app: FinoraApplication, close: () -> Unit) {
                     item {
                         Button(onClick = {
                             try {
-                                picker.launch(arrayOf("text/csv", "text/plain", "application/vnd.ms-excel", "application/octet-stream"))
+                                // Providers may assign a device-specific MIME type to our own .csv export.
+                                // Validate the selected stream with readCsv before showing any changes.
+                                picker.launch(arrayOf("*/*"))
                             } catch (_: ActivityNotFoundException) { model.message = "No file picker is available." }
                         }, modifier = Modifier.fillMaxWidth().testTag("csv-choose")) { Text("Choose CSV") }
                     }
