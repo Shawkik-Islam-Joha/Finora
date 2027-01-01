@@ -12,7 +12,7 @@ probe() {
     result="$(adb -e shell am instrument -w -e baseline "$baseline" -e masked "$masked" -e class "$package.${2:-UpgradeProbe}#$1" \
         "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
     printf '%s\n' "$result"
-    grep -Fxq 'OK (1 test)' <<< "$result"
+    grep -Fxq 'OK (1 test)' <<< "$result" || { adb -e logcat -d -b crash -t 60; exit 1; }
     echo "Upgrade phase passed: $1"
 }
 
@@ -136,7 +136,7 @@ lock_phase() {
     result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.LockTest#$phase" \
         "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
     printf '%s\n' "$result"
-    grep -Fxq 'OK (1 test)' <<< "$result"
+    grep -Fxq 'OK (1 test)' <<< "$result" || { adb -e logcat -d -b crash -t 60; exit 1; }
     echo "App lock phase passed: $phase"
     adb -e shell am force-stop "$package"
 }
@@ -145,7 +145,7 @@ notification_phase() {
     result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.NotificationTest#$phase" \
         "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
     printf '%s\n' "$result"
-    grep -Fxq 'OK (1 test)' <<< "$result"
+    grep -Fxq 'OK (1 test)' <<< "$result" || { adb -e logcat -d -b crash -t 60; exit 1; }
     echo "Notification phase passed: $phase"
 }
 lock_phase enroll
@@ -242,7 +242,7 @@ if [[ "$api" == 35 ]]; then
         result="$(adb -e shell am instrument -w -e windowFixture yes -e class "$package.WindowTest#offlineRotationWithCutout" \
             "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
         printf '%s\n' "$result"
-        grep -Fxq 'OK (1 test)' <<< "$result"
+        grep -Fxq 'OK (1 test)' <<< "$result" || { adb -e logcat -d -b crash -t 60; exit 1; }
         echo "Offline navigation and cutout rotation passed"
     )
 fi

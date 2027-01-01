@@ -264,6 +264,10 @@ jobs:
           # Compile-time-only annotation on AndroidX Test tracing, absent at runtime.
           echo '-dontwarn com.google.errorprone.annotations.MustBeClosed' > app/profile-test.pro
           echo '-keep class com.shawkikjoha.finora.** { *; }' >> app/profile-test.pro
+          echo '-keep class androidx.test.** { *; }' >> app/profile-test.pro
+          echo '-keep class org.junit.** { *; }' >> app/profile-test.pro
+          sed -i '/androidTestImplementation(libs.androidx.compose.ui.test.junit4)/d; /androidTestImplementation(libs.androidx.espresso.core)/d' app/build.gradle.kts
+          sed -i '/^dependencies {$/a\    androidTestImplementation("androidx.test:runner:1.5.2")' app/build.gradle.kts
           sed -i '/^        release {$/a\            testProguardFiles("profile-test.pro")' app/build.gradle.kts
           bash gradlew --no-daemon :app:assembleRelease :app:assembleReleaseAndroidTest
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm

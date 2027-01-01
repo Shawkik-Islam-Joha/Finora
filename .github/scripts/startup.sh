@@ -7,7 +7,7 @@ adb -e install --no-incremental -t app/build/outputs/apk/release/app-release.apk
 adb -e install --no-incremental -t app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
 adb -e shell am instrument -w -e class "$package.PerformanceProbe#everyday" \
     "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r' | tee "$RUNNER_TEMP/seed.log"
-grep -Fx 'OK (1 test)' "$RUNNER_TEMP/seed.log"
+grep -Fx 'OK (1 test)' "$RUNNER_TEMP/seed.log" || { adb -e logcat -d -b crash -t 60; exit 1; }
 adb -e shell wm dismiss-keyguard
 for sample in {1..5}; do
     adb -e shell am force-stop "$package"
