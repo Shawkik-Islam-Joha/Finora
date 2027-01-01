@@ -122,7 +122,14 @@ The [first Oreo setup](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs
 - Regression runs exposed a [notification window transition](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52989241935/job/164067354598), a [goal list stuck loading](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52991022957/job/164073372552) and an [unselected draft filter](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52993238659/job/164080862419). The notification assertion waits for a window. Goals now load transaction history only for details and forms. The filter test asserts selection before and after recreation. All passed on 8747a45.
 - The [first API 35 install attempt](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52994994644/job/164086789952) stopped before recovery when Home recomposed on a thread without a Looper. The same commit passed on retry. The cause remains open. Repeat Home cold starts, goal loading and filter recreation in M7.9.
 
-### Samsung M14 recovery check · pending
+### Samsung M14 recovery check · debug retest passed
+
+The owner tested a disposable ledger on the SM-M145F running Android 15 with Google DocumentsUI. Version 0.9.0 crashed before ZIP selection because FragmentActivity rejected the Activity Result request code. The [API 26 regression test](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53164918091/job/164633656358) reproduced it.
+
+- c01cdfa updated AndroidX Fragment. The owner confirmed ZIP picker cancellation and saving, early release of the restore hold, confirmed replacement, recovery from a second safety ZIP and CSV export.
+- The exported CSV was unavailable for selection. 365f337 removed the picker MIME restriction while keeping content validation and preview. The owner confirmed the same-file import preview worked on retest.
+
+Exact totals, row counts and One UI version were not recorded. Repeat on the production-signed build using the fixture below.
 
 Use an isolated test installation with synthetic data only. Record build SHA, Android and One UI versions, picker provider and observed values. Never replace a personal ledger for this test.
 
@@ -268,7 +275,7 @@ Run `bash scripts/verify-candidate.sh Finora-1.0.0.apk "$EXPECTED_CERT_SHA256"` 
 
 ## Samsung M14 plan
 
-All physical rows are pending. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.
+The M7.4 debug retest is recorded above. Physical release-build checks remain pending. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.
 
 | Milestone | Exercise | Pass condition |
 | --- | --- | --- |
@@ -284,4 +291,4 @@ All physical rows are pending. Use synthetic data on a test installation, record
 
 | Check | Build and environment | Expected | Observed | Evidence or issue | Retest |
 | --- | --- | --- | --- | --- | --- |
-| M6 carryover | Samsung M14 | M7.4–M7.7 conditions above | Pending | [Open physical checks](M6-QA.md#pending-physical-checks) | Pending |
+| M6 carryover | Samsung M14 | M7.5–M7.7 conditions above | Pending | [Open physical checks](M6-QA.md#pending-physical-checks) | Pending |
