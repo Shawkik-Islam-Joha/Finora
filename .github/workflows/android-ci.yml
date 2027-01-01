@@ -261,6 +261,17 @@ jobs:
           cp "$RUNNER_TEMP/debug-tests/com/shawkikjoha/finora/ReleaseIntegrationTest.kt" .github/scripts/PerformanceProbe.kt app/src/androidTest/java/
           sed -i '/^android {$/a\    testBuildType = "release"' app/build.gradle.kts
           sed -i '/^        release {$/a\            signingConfig = signingConfigs.getByName("debug")' app/build.gradle.kts
+          # Preserve cross-APK entry points used only by the measurement runner.
+          cat > app/profile-bridge.pro <<'EOF'
+          -keep,allowoptimization class androidx.tracing.** { *; }
+          -keep,allowoptimization class androidx.room.RoomDatabaseKt** { *; }
+          -keep,allowoptimization class kotlinx.coroutines.BuildersKt** { *; }
+          -keep,allowoptimization class kotlinx.coroutines.flow.FlowKt** { *; }
+          -keep,allowoptimization class kotlinx.coroutines.JobKt** { *; }
+          -keep,allowoptimization class kotlinx.coroutines.Dispatchers { *; }
+          -keep,allowoptimization class kotlinx.coroutines.DelayKt { *; }
+          EOF
+          sed -i '/^        release {$/a\            proguardFiles("profile-bridge.pro")' app/build.gradle.kts
           # Compile-time-only annotation on AndroidX Test tracing, absent at runtime.
           echo '-dontwarn com.google.errorprone.annotations.MustBeClosed' > app/profile-test.pro
           echo '-keep class com.shawkikjoha.finora.** { *; }' >> app/profile-test.pro
