@@ -2,7 +2,7 @@
 
 [Roadmap](ROADMAP.md) · [Latest release v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) · [Starting commit dfb2276](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6)
 
-**Status** · M7.1–M7.3 complete on emulators. M7.4–M7.7 automated checks passed. Samsung M14 picker, biometric, privacy, reminder timing and live TalkBack checks remain open. Next is M7.8 · Launcher icon and Android presentation. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
+**Status** · M7.1–M7.3 complete on emulators. M7.4–M7.7 automated checks passed. Samsung M14 picker, biometric, privacy, reminder timing and live TalkBack checks remain open. Pixel Launcher verification passed. Samsung One UI remains unverified. Next is M7.9 · Performance, stability and release candidate. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
 
 Use synthetic data for destructive tests. Check a box only after recording the build SHA, environment, expected and observed results and a link to the evidence. Keep emulator results separate from physical checks. When a test fails, record the defect, fix it and repeat the affected checks.
 
@@ -71,9 +71,11 @@ Use synthetic data for destructive tests. Check a box only after recording the b
 
 ## M7.8 · Launcher icon and Android presentation
 
-- [ ] Inspect the installed [Finora artwork](../branding/README.md) on the home screen, app drawer and Recents after a fresh install and upgrade.
-- [ ] Check adaptive clipping and padding across circle, rounded square and squircle masks. Inspect small icons and high-DPI displays for blur or cropped details.
-- [ ] Check light and dark launchers, Android 13+ themed icons and monochrome contrast on supported launchers. Record launcher, OS, density and screenshots. Verify the 512×512 asset if needed for distribution.
+[M7.8 launcher icon and Android presentation](M7-QA.md#m78-launcher-icon-and-android-presentation) · [Android CI on 8b0c623](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53066081250) passed. Screenshots cover Pixel Launcher on API 35. Check One UI separately on the M14.
+
+- [x] Inspect the installed [Finora artwork](../branding/README.md) on the home screen, app drawer and Recents after a fresh install and upgrade.
+- [x] Check adaptive clipping and padding across circle, rounded square and squircle masks. Inspect small icons and high-DPI displays for blur or cropped details.
+- [x] Check light and dark launchers, Android 13+ themed icons and monochrome contrast on supported launchers. Record launcher, OS, density and screenshots. Verify the 512×512 asset if needed for distribution.
 
 ## M7.9 · Performance, stability and release candidate
 

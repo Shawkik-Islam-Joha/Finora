@@ -200,6 +200,26 @@ The [first run](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/530481
 
 On the M14, use TalkBack to navigate the five tabs, hear selected states and chart values, trigger a duplicate category error, reorder without dragging and exercise hold confirmation on disposable data. Record any missing or duplicate announcements and focus traps.
 
+## M7.8 launcher icon and Android presentation
+
+[Source 8b0c623](https://github.com/Shawkik-Islam-Joha/Finora/tree/8b0c62381222fda684f96f4c542089aa9a8fd6d9) · [Android CI](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53066081250) · [Launcher capture job](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53066081250/job/164322299875) · 1 January 2027, Dhaka. All six jobs passed. The Android 15 Google APIs emulator used Pixel Launcher (com.google.android.apps.nexuslauncher), build AE3A.240806.043. The optimized APK used the disposable runner key and simulated version code 7. Production signing remains separate.
+
+| Exercise | Expected and observed |
+| --- | --- |
+| [Clean install](evidence/m78-clean.webp) | At 320 × 640 and 160 dpi, the same wallet appeared on Home, in the drawer and above the Recents card. Tapping the drawer icon opened Finora. |
+| [Upgrade from v0.9.0](evidence/m78-upgrade.webp) | At 1080 × 1920 and 480 dpi, the optimized update retained the wallet on all three surfaces. The clasp, rim, letter and graph were distinct. No placeholder, missing edge or unexpected blur appeared. |
+| Themed icons | Enabled through Wallpaper & style on the upgraded emulator. Light mode used #314578 on #DAE2FF (7.24 to 1). Dark mode used #B2C5FF on #2A3042 (7.70 to 1). Ratios use the two dominant interior colors of each original screenshot. Launcher palettes can vary. |
+| [Adaptive masks](../branding/README.md) | Standard and round entries matched on API 26, 30 and 35. Circle, rounded square and squircle test masks retained all foreground pixels with at least half opacity at 24, 48, 72, 96, 144 and 192 px. The 4× silhouette fit the safe circle. API 35 also passed monochrome parity and system tint checks. |
+| Distribution artwork | Inspected the 48 and 192 px WebP fallbacks and the [512 × 512 RGBA PNG](../branding/finora-play-512.png). The Play image has opaque square corners. Source and signed APK distribution require no Play upload. |
+
+The screenshot sheets show light mode above dark mode. Columns show Home, drawer and Recents, with a fourth themed Home column on the upgrade sheet. The cyan ring is Pixel Launcher's suggested-app treatment. The lossless crops below show standard and themed Home icons in light mode, then in dark mode.
+
+![Finora on Pixel Launcher at 480 dpi](evidence/m78-detail.webp)
+
+The [initial run](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53063406086) captured the launcher but timed out reopening a deleted reminder on API 26 and reported a Compose measurement error in the API 35 Insights date test. Both passed on the full rerun without changing those tests. Monitor recurrence in M7.9.
+
+The install job retains original screenshots in the launcher-api35 artifact for 30 days. The linked sheets remain in the repository. Physical One UI behavior and launcher animations still need observation on the M14.
+
 ## Samsung M14 plan
 
 All physical rows are pending. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.
