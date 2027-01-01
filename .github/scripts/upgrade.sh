@@ -109,7 +109,7 @@ if [[ "${1:-}" == profile ]]; then
 fi
 for sample in {1..5}; do
     echo "FinoraSample api=$api build=$variant sample=$sample"
-    adb -e logcat -c
+    since="$(adb -e shell date +%s | tr -d '\r').000"
     seed
     probe seedVolume SchemaTenProbe
     adb -e shell am force-stop "$package"
@@ -118,11 +118,11 @@ for sample in {1..5}; do
     probe roundTrip ReleaseIntegrationTest
     adb -e shell am force-stop "$package"
     probe reopen ReleaseIntegrationTest
-    adb -e logcat -d -s FinoraRelease:I | grep "FinoraRelease"
+    adb -e logcat -d -T "$since" -s FinoraRelease:I | grep "FinoraRelease"
     if [[ "$variant" == release ]]; then
         adb -e shell am force-stop "$package"
         probe activity PerformanceProbe
-        adb -e logcat -d -s FinoraUI:I | grep FinoraUI
+        adb -e logcat -d -T "$since" -s FinoraUI:I | grep FinoraUI
     fi
     cleanup
 done
