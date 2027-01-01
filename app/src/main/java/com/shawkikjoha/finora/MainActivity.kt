@@ -32,7 +32,9 @@ import androidx.core.view.WindowCompat
 class MainActivity : FragmentActivity() {
     internal val protection by viewModels<LockModel>()
     private lateinit var prompt: BiometricPrompt
-    private val reminder = mutableStateOf<String?>(null)
+    // Even the same token needs a fresh lookup after a payment, edit or deletion.
+    private class ReminderRequest(val token: String)
+    private val reminder = mutableStateOf<ReminderRequest?>(null)
 
     override fun onResume() {
         super.onResume()
@@ -55,7 +57,7 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         protection.checkTime()
         super.onNewIntent(intent)
-        intent.reminderToken()?.let { reminder.value = it }
+        intent.reminderToken()?.let { reminder.value = ReminderRequest(it) }
     }
 
     override fun onUserInteraction() {
@@ -68,14 +70,15 @@ class MainActivity : FragmentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("finora.dataset", generation?.id)
-        outState.putString("finora.reminder", reminder.value)
+        outState.putString("finora.reminder", reminder.value?.token)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // A process may have died after committing a restore but before clearing the old task.
         super.onCreate(savedInstanceState?.takeIf { it.getString("finora.dataset") == generation?.id })
-        reminder.value = if (savedInstanceState == null) intent.reminderToken()
+        val restoredToken = if (savedInstanceState == null) intent.reminderToken()
             else savedInstanceState.takeIf { it.getString("finora.dataset") == generation?.id }?.getString("finora.reminder")
+        reminder.value = restoredToken?.let(::ReminderRequest)
         if (protection.enabled) window.addFlags(LayoutParams.FLAG_SECURE)
         prompt = BiometricPrompt(this, object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
@@ -142,8 +145,12 @@ class MainActivity : FragmentActivity() {
                     prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
                 }) {
                     FinoraApp(app.accounts, app.categories, app.transactions)
-                    reminder.value?.let { token ->
-                        key(token) { ReminderDestination(app, token) { reminder.value = null } }
+                    reminder.value?.let { request ->
+                        key(request) {
+                            ReminderDestination(app, request.token) {
+                                if (reminder.value === request) reminder.value = null
+                            }
+                        }
                     }
                 }
             }

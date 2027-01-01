@@ -93,24 +93,29 @@ class NotificationTest {
             assertTrue(prefs.getStringSet("unposted", null)!!.isEmpty())
             current
         }
-        fun detail(text: String) {
+        fun detail(text: String, close: Boolean = true) {
             ui.waitUntil(20000) {
-                ui.onAllNodesWithTag("reminder-detail").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                ui.onAllNodes(hasTestTag("reminder-detail") and hasText(text, substring = true))
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
             }
             ui.onNodeWithTag("reminder-detail").assertTextContains(text, substring = true)
+            if (!close) return
             ui.onNodeWithText("Close reminder").performClick()
             ui.waitUntil(15000) {
                 ui.onAllNodesWithTag("reminder-detail").fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()
             }
         }
         ActivityScenario.launch<MainActivity>(openReminder(app, token).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).use { scenario ->
-            detail(name)
+            detail(name, close = false)
             runBlocking {
                 ReminderStore.change(app.homeStore, rule, null)
                 alarms.refresh()
                 assertNull(alarms.target(token))
                 ui.waitUntil(15000) { alert(rule) == null }
             }
+            // Reopen while the original dialog is still on screen. It must resolve again.
+            scenario.onActivity { it.startActivity(openReminder(app, token)) }
+            detail("no longer available")
             // On Oreo the dialog semantics can disappear before the activity window
             // is ready for the next intent. Wait for the actual focus handoff.
             ui.waitUntil(15000) {
