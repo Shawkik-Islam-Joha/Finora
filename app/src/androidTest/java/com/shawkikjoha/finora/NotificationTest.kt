@@ -113,8 +113,12 @@ class NotificationTest {
                 assertNull(alarms.target(token))
                 ui.waitUntil(15000) { alert(rule) == null }
             }
-            // Reopen while the original dialog is still on screen. It must resolve again.
-            scenario.onActivity { it.startActivity(openReminder(app, token)) }
+            // Deliver directly to the resumed instance so task switching cannot mask
+            // stale state. The initial launch above still exercises Android intent routing.
+            scenario.onActivity { activity ->
+                InstrumentationRegistry.getInstrumentation()
+                    .callActivityOnNewIntent(activity, openReminder(app, token))
+            }
             detail("no longer available")
             // On Oreo the dialog semantics can disappear before the activity window
             // is ready for the next intent. Wait for the actual focus handoff.
@@ -124,7 +128,10 @@ class NotificationTest {
                 focused
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            scenario.onActivity { it.startActivity(openReminder(app, token)) }
+            scenario.onActivity { activity ->
+                InstrumentationRegistry.getInstrumentation()
+                    .callActivityOnNewIntent(activity, openReminder(app, token))
+            }
             detail("no longer available")
         }
     }
