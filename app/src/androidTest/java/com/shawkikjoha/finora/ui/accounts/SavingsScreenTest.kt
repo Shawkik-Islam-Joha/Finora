@@ -125,9 +125,17 @@ class SavingsScreenTest {
         fun awaitText(text: String) {
             compose.waitUntil(15000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         }
-        awaitText("New DPS")
+        try {
+            compose.waitUntil(15000) {
+                compose.onNodeWithText("Couldn’t load deposits", substring = true).assertDoesNotExist()
+                compose.onAllNodesWithTag("new-dps").fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (timeout: ComposeTimeoutException) {
+            val roots = compose.onAllNodes(isRoot())
+            throw AssertionError(roots.fetchSemanticsNodes().indices.joinToString { roots[it].printToString() }, timeout)
+        }
         compose.runOnIdle { org.junit.Assert.assertEquals(0, ledgerRequests) }
-        compose.onNodeWithText("New DPS").performClick()
+        compose.onNodeWithTag("new-dps").assertTextEquals("New DPS").assertIsEnabled().performClick()
         compose.waitUntil(15000) { compose.onAllNodesWithTag("deposit-save").fetchSemanticsNodes().isNotEmpty() }
         compose.runOnIdle { org.junit.Assert.assertEquals(1, ledgerRequests) }
         compose.onNodeWithTag("Institution").performScrollTo().performTextReplacement("Test Bank")

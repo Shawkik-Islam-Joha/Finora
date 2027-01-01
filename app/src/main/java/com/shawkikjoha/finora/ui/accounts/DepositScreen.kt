@@ -60,7 +60,7 @@ internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRep
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
                             item {
                                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button({ open("DPS") }, Modifier.weight(1f).fillMaxHeight(), enabled = ready) { Text("New DPS") }
+                                    Button({ open("DPS") }, Modifier.testTag("new-dps").weight(1f).fillMaxHeight(), enabled = ready) { Text("New DPS") }
                                     Button({ open("FDR") }, Modifier.weight(1f).fillMaxHeight(), enabled = ready) { Text("New FDR") }
                                 }
                                 if (!ready) Text("Add an unused Deposit account and a separate payment account in Accounts.",

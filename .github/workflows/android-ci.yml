@@ -263,6 +263,7 @@ jobs:
           sed -i '/^        release {$/a\            signingConfig = signingConfigs.getByName("debug")' app/build.gradle.kts
           # Compile-time-only annotation on AndroidX Test tracing, absent at runtime.
           echo '-dontwarn com.google.errorprone.annotations.MustBeClosed' > app/profile-test.pro
+          echo '-keep class com.shawkikjoha.finora.** { *; }' >> app/profile-test.pro
           sed -i '/^        release {$/a\            testProguardFiles("profile-test.pro")' app/build.gradle.kts
           bash gradlew --no-daemon :app:assembleRelease :app:assembleReleaseAndroidTest
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
