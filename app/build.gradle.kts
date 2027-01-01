@@ -46,6 +46,8 @@ android {
 
 dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
+    // Biometric's older transitive FragmentActivity rejects Activity Result request codes.
+    implementation("androidx.fragment:fragment:1.8.9")
     implementation("net.lingala.zip4j:zip4j:2.11.6")
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.room.runtime)
