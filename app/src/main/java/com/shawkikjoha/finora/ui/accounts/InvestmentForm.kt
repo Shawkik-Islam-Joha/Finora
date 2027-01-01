@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayAmount
 
 import androidx.compose.foundation.layout.*
@@ -122,7 +123,7 @@ internal fun InvestmentForm(
                     if (choices.size > 1) WealthOptions("Method", choices.map { it.name to it.label }, action.name) {
                         action = InvestmentAction.valueOf(it)
                     }
-                    OutlinedButton({ picker = true }, Modifier.fillMaxWidth()) { Text("Date · $date") }
+                    OutlinedButton({ picker = true }, Modifier.fillMaxWidth()) { Text("Date · ${date.format(displayFormats.date)}") }
                     if (mode == SELL) FilterChip(full, { full = !full }, { Text("All remaining · ${old!!.position.units.plain()}") })
                     if (!full && (action.acquisition || action.disposal)) WealthField("Quantity", quantity) { quantity = it }
                     if (action.valuation) {

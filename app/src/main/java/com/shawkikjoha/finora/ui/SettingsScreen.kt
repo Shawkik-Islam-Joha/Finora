@@ -82,7 +82,7 @@ internal fun SettingsScreen(app: FinoraApplication, store: DataStore<Preferences
                     }
                 }
                 entry(R.drawable.ic_settings, "Appearance", saved?.let { it.mode.label + " · " + it.palette.label } ?: "Loading…",
-                    "theme-settings", saved != null, "theme colors RGB dark light black dynamic") { page = SettingsPage.APPEARANCE }
+                    "theme-settings", saved != null, "date time format clock 12-hour 24-hour theme colors RGB dark light black dynamic") { page = SettingsPage.APPEARANCE }
                 entry(R.drawable.ic_account_money, "Base currency", saved?.let {
                     it.unit.title + " · " + it.currency.markFor(it.unit)
                 } ?: "Loading…",
@@ -191,13 +191,15 @@ private fun Swatch(color: Color, selected: Boolean = false) {
 private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close: () -> Unit) {
     var mode by rememberSaveable { mutableStateOf(saved.mode) }
     var palette by rememberSaveable { mutableStateOf(saved.palette) }
+    var dateStyle by rememberSaveable { mutableStateOf(saved.dateStyle) }
+    var clockStyle by rememberSaveable { mutableStateOf(saved.clockStyle) }
     var black by rememberSaveable { mutableStateOf(saved.black) }
     var rgb by rememberSaveable { mutableIntStateOf(saved.rgb) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     var discard by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val draft = saved.copy(mode = mode, palette = palette, rgb = rgb, black = black)
+    val draft = saved.copy(mode = mode, palette = palette, rgb = rgb, black = black, dateStyle = dateStyle, clockStyle = clockStyle)
     val back = { if (!busy) { if (draft != saved) discard = true else close() } }
     AppearanceTheme(draft) {
         FeaturePage(back, leave = close, dirty = draft != saved, busy = busy) {
@@ -288,7 +290,34 @@ private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close:
                         }
                         Text("Finora adjusts shades for readable text.", style = MaterialTheme.typography.bodySmall)
                     }
-                    TextButton({ mode = DisplayMode.SYSTEM; palette = Palette.DYNAMIC; rgb = Palette.CUSTOM.rgb; black = false },
+                    val preview = displayFormats.copy(day = dateStyle, clock = clockStyle)
+                    val sample = java.time.LocalDateTime.of(2027, 12, 31, 17, 5)
+                    Text("Date format", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                    Column(Modifier.selectableGroup()) {
+                        DateStyle.entries.forEach { option ->
+                            val selected = option == dateStyle
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("date-" + option.name)
+                                .selectable(selected, enabled = !busy, role = Role.RadioButton, onClick = { dateStyle = option }),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected, null, enabled = !busy)
+                                Text(option.label, Modifier.weight(1f).padding(horizontal = 8.dp))
+                                Text(sample.format(option.formatter(preview.locale)))
+                            }
+                        }
+                    }
+                    Text("Time format", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        ClockStyle.entries.forEachIndexed { index, option ->
+                            SegmentedButton(selected = option == clockStyle, onClick = { clockStyle = option },
+                                shape = SegmentedButtonDefaults.itemShape(index, ClockStyle.entries.size),
+                                modifier = Modifier.testTag("clock-" + option.name), enabled = !busy, icon = {}) {
+                                Text(option.label, textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
+                    Text(sample.format(preview.stamp), Modifier.testTag("format-preview"))
+                    TextButton({ dateStyle = DateStyle.SYSTEM; clockStyle = ClockStyle.SYSTEM
+                        mode = DisplayMode.SYSTEM; palette = Palette.DYNAMIC; rgb = Palette.CUSTOM.rgb; black = false },
                         Modifier.fillMaxWidth(), enabled = !busy) { Text("Reset to defaults") }
                 }
                 if (error) Text("Could not save appearance. Try again.", color = MaterialTheme.colorScheme.error)

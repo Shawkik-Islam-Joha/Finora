@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.previewAmount
 
 import android.content.ActivityNotFoundException
@@ -26,8 +27,6 @@ import com.shawkikjoha.finora.backup.Preview
 import com.shawkikjoha.finora.backup.stageRestore
 import com.shawkikjoha.finora.ui.components.HoldToConfirm
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.*
 
 internal class RestoreModel : ViewModel() {
@@ -152,7 +151,7 @@ internal fun RestoreScreen(app: FinoraApplication, close: () -> Unit) {
 @Composable
 internal fun RestoreConfirmation(ready: Preview, safety: () -> Unit, confirm: () -> Unit) {
     val zone = ready.meta.zone
-    val date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(zone)
+    val date = displayFormats.stamp.withZone(zone)
     Text("Verified backup", style = MaterialTheme.typography.titleLarge)
     Text(date.format(ready.meta.date) + " · " + zone.id)
     if (zone != ZoneId.systemDefault()) Text("Dates in reports may shift in your current time zone.")

@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.baseCurrency
 import com.shawkikjoha.finora.ui.components.ChoiceRows
 
@@ -13,7 +14,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import android.app.TimePickerDialog
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -42,8 +42,6 @@ import com.shawkikjoha.finora.ui.components.DiscardDialog
 import com.shawkikjoha.finora.ui.theme.LocalFinanceColors
 import com.shawkikjoha.finora.ui.theme.onSurfaceOf
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 private enum class Picker { SOURCE, DESTINATION, CATEGORY, DATE, TIME }
 
@@ -148,9 +146,9 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                         Text(stringResource(if (state.editing != null) R.string.tx_archived_edit else R.string.tx_archived_copy),
                             color = LocalFinanceColors.current.warning.onSurfaceOf(MaterialTheme.colorScheme.surface))
                     }
-                    Selection(R.string.tx_date, draft.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
+                    Selection(R.string.tx_date, draft.date.format(displayFormats.date),
                         "tx-date", !busy) { picker = Picker.DATE }
-                    Selection(R.string.tx_time, time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)),
+                    Selection(R.string.tx_time, time.format(displayFormats.time),
                         "tx-time", !busy) { picker = Picker.TIME }
                     OutlinedTextField(
                         value = draft.description,
@@ -194,7 +192,7 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                             model.change { it.copy(time = LocalTime.of(hour, minute)) }
                         }
                         picker = null
-                    }, time.hour, time.minute, DateFormat.is24HourFormat(context))
+                    }, time.hour, time.minute, displayFormats.use24)
                     dialog.setOnCancelListener { picker = null }
                     dialog.show()
                     onDispose { dialog.dismiss() }

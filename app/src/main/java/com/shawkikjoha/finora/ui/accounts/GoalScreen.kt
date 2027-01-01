@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayAmount
 
 import androidx.compose.foundation.layout.*
@@ -19,8 +20,6 @@ import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.components.AmountLine
 import java.time.*
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.catch
 
@@ -118,7 +117,7 @@ private fun GoalHeader(record: GoalRecord) {
         }
         com.shawkikjoha.finora.ui.components.WealthProgress(goal.name, record.saved.poisha.toDouble() / goal.target.poisha)
         AmountLine(record.saved.displayAmount(), stringResource(R.string.goal_of, goal.target.displayAmount()), LocalContentColor.current, emphasized = true)
-        Text(goal.deadline?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) ?: stringResource(R.string.goal_no_date))
+        Text(goal.deadline?.format(displayFormats.date) ?: stringResource(R.string.goal_no_date))
     }
 }
 
@@ -130,7 +129,7 @@ private fun GoalDetails(record: GoalRecord, data: FinanceOverview, today: LocalD
         value = withContext(Dispatchers.Default) { record.plan(today, zone) }
     }
     val names = remember(data.accounts) { data.accounts.rows.associate { it.account.id to it.account.name } }
-    val stamp = remember(zone) { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(zone) }
+    val stamp = displayFormats.stamp.withZone(zone)
     LazyColumn(Modifier.testTag("goal-details"), verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(vertical = 12.dp)) {
         item { Card { GoalHeader(record) } }

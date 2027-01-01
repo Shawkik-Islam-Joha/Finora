@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.components.ChoiceLabel
 
 import com.shawkikjoha.finora.ui.theme.displayPoisha
@@ -114,7 +115,7 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                                 item { DebtActions(row, ::open) }
                                 item { Text("Actual history", style = MaterialTheme.typography.titleMedium) }
                                 items(row.history.asReversed(), key = { it.id }) { p ->
-                                    Text("${p.day} · " + when {
+                                    Text("${p.day.format(displayFormats.date)} · " + when {
                                         p.writeOff -> "Write-off"
                                         t.direction == LENT -> "Collection"
                                         else -> "Repayment"
@@ -133,7 +134,7 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                                 if (t.schedule.isNotEmpty()) {
                                     item { Text("Projected schedule · no automatic payments", style = MaterialTheme.typography.titleMedium) }
                                     items(row.dues) { d ->
-                                        Text("#${d.number} · ${d.due.date} · ${d.status(LocalDate.now())}",
+                                        Text("#${d.number} · ${d.due.date.format(displayFormats.date)} · ${d.status(LocalDate.now())}",
                                             color = if (d.left > Bdt.ZERO && d.due.date < LocalDate.now()) MaterialTheme.colorScheme.error
                                                 else MaterialTheme.colorScheme.onSurface)
                                         Text("Principal ${d.due.principal.displayAmount()} · interest ${d.due.interest.displayAmount()} · fee ${d.due.fee.displayAmount()}")
@@ -194,7 +195,7 @@ private fun DebtHeader(row: Debt, details: Boolean = false) {
             val pending = row.dues.filter { it.left > Bdt.ZERO }
             val today = LocalDate.now()
             val due = row.next?.due?.date ?: t.due
-            Text(if (due == null) "No due date" else "Next due $due · ${(row.next?.total ?: row.remaining).displayAmount()}")
+            Text(if (due == null) "No due date" else "Next due ${due.format(displayFormats.date)} · ${(row.next?.total ?: row.remaining).displayAmount()}")
             if (due != null && due < today) {
                 val overdue = if (pending.isEmpty()) row.remaining.displayAmount() else displayPoisha(
                     pending.filter { it.due.date < today }.sumOf { it.total.poisha.toBigInteger() })

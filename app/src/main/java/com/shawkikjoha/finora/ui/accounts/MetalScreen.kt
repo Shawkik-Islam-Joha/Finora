@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayAmount
 
 import androidx.compose.foundation.layout.*
@@ -70,7 +71,7 @@ internal fun MetalScreen(repo: RoomMetalRepository, transactions: TransactionRep
                                     current.gains[step.id]?.let { Text("Realized change  ${it.displayAmount()} · fees ${step.fees.displayAmount()}") }
                                 }
                                 if (current.rates.isNotEmpty()) item { Text("Price history", style = MaterialTheme.typography.titleMedium) }
-                                items(current.rates) { Text("${it.date()} · ${it.price.displayAmount()} / ${it.unit.label} · ${it.deduction.plain()}% off") }
+                                items(current.rates) { Text("${it.date().format(displayFormats.date)} · ${it.price.displayAmount()} / ${it.unit.label} · ${it.deduction.plain()}% off") }
                             }
                         }
                     }
@@ -118,7 +119,7 @@ private fun MetalHeader(row: MetalRecord) {
         else if (rate == null) Text("No matching price", color = MaterialTheme.colorScheme.error)
         else {
             val stale = rate.date() < LocalDate.now().minusDays(30)
-            Text("Price from ${rate.date()}" + if (stale) " · stale" else "",
+            Text("Price from ${rate.date().format(displayFormats.date)}" + if (stale) " · stale" else "",
                 color = if (stale) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             val gross = runCatching { rate.value(grams) }.getOrNull()
             if (gross == null) Text("Value exceeds supported amount")

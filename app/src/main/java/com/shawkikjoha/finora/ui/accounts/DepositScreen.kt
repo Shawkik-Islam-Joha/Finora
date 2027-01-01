@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayPoisha
 import com.shawkikjoha.finora.ui.theme.displayAmount
 
@@ -117,7 +118,7 @@ private fun DepositHeader(record: DepositRecord, names: Map<String, String>) {
     val t = record.terms
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text((if (t.dps) "DPS" else "FDR") + " · " + t.bank, style = MaterialTheme.typography.titleLarge)
-        Text(names[t.account].orEmpty() + " · " + if (record.closed) "Closed" else "Matures " + t.maturity)
+        Text(names[t.account].orEmpty() + " · " + if (record.closed) "Closed" else "Matures " + t.maturity.format(displayFormats.date))
         AmountLine("Principal held", record.outstanding.displayAmount(), LocalContentColor.current, emphasized = true)
         if (t.dps) {
             com.shawkikjoha.finora.ui.components.WealthProgress(t.bank, record.paid.poisha.toDouble() / t.total.poisha)
@@ -156,7 +157,7 @@ private fun DepositDetails(record: DepositRecord, names: Map<String, String>, al
             OutlinedCard {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Contract", style = MaterialTheme.typography.titleMedium)
-                    Text(t.start.toString() + " → " + t.maturity)
+                    Text(t.start.format(displayFormats.date) + " → " + t.maturity.format(displayFormats.date))
                     Text("Payment account · " + names[t.payment].orEmpty())
                     if (t.dps) Text(t.principal.displayAmount() + " × " + t.months + " · Due day " + t.dueDay)
                     else Text("Original principal · " + t.principal.displayAmount())
@@ -183,7 +184,7 @@ private fun DepositDetails(record: DepositRecord, names: Map<String, String>, al
         items(record.history, key = { "event-" + it.id }) { e ->
             Column {
                 AmountLine(e.operation.label(), e.amount.displayAmount(), LocalContentColor.current)
-                Text(e.date.toString() + if (e.fee > Bdt.ZERO) " · Charges " + e.fee.displayAmount() else "")
+                Text(e.date.format(displayFormats.date) + if (e.fee > Bdt.ZERO) " · Charges " + e.fee.displayAmount() else "")
                 if (e.reversed) Text("Reversed")
                 else if (!record.closed && e.operation !in listOf(DepositOperation.ROLLOVER, DepositOperation.RENEW, DepositOperation.CLOSE)) {
                     TextButton({ open("Reverse-" + e.id) }) { Text("Reverse entry") }

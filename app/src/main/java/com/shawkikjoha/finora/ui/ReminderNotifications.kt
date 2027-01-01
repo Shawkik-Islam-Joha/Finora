@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -61,6 +62,7 @@ internal fun NotificationControl(alarms: ReminderAlarms, asSetting: Boolean = fa
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Get private alerts on this device, even offline. Notifications hide record details. Reminders never move money.")
+                Text("Expand an alert for Snooze 15 min or Dismiss. You can also snooze a payment after opening its alert.")
                 Text("Delivery is approximate. Battery restrictions and idle mode may delay alerts. After a force stop, open Finora to resume.")
                 if (!available) {
                     Text(if (alarms.channelBlocked) "The Reminders channel is disabled in Android settings."
@@ -115,7 +117,13 @@ internal fun ReminderDestination(app: FinoraApplication, token: String, close: (
             text = {
                 if (loading) CircularProgressIndicator()
                 else Text(if (rule == null) "This reminder is no longer available."
-                    else "${rule.title}\n${rule.cadence.label} · ${rule.time}", Modifier.testTag("reminder-detail"))
-            }, confirmButton = { TextButton(close) { Text("Close reminder") } })
+                    else "${rule.title}\n${rule.cadence.label} · ${rule.time.format(displayFormats.time)}", Modifier.testTag("reminder-detail"))
+            }, confirmButton = { TextButton(close) { Text("Close reminder") } },
+            dismissButton = {
+                if (rule != null) TextButton({
+                    app.reminderAlarms.request(Command.SNOOZE.name, token)
+                    close()
+                }, Modifier.testTag("reminder-snooze")) { Text("Snooze 15 min") }
+            })
     }
 }

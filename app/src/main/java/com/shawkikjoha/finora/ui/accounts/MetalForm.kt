@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayAmount
 
 import androidx.compose.foundation.layout.*
@@ -113,7 +114,7 @@ internal fun MetalForm(
                     if (purity == "Custom") WealthField("Karats · 24 = pure", custom) { custom = it }
                 }
                 if (new || disposal || pricing) {
-                    OutlinedButton({ picker = true }, Modifier.fillMaxWidth()) { Text("Date · $date") }
+                    OutlinedButton({ picker = true }, Modifier.fillMaxWidth()) { Text("Date · ${date.format(displayFormats.date)}") }
                     if (action == DAMAGE) Text("Enter only the unusable weight to write off. The rest keeps its proportional cost.")
                     if (disposal) FilterChip(full, { full = !full }, { Text("All remaining · ${old!!.position.units.plain()} g") })
                     if (!full) WealthOptions(if (pricing) "Price per" else "Weight unit",
@@ -143,7 +144,7 @@ internal fun MetalForm(
                     if (old.steps.size == 1) Text("This removes the holding. Shared prices remain.")
                     else Text("Restores ${(old.position.units + step.grams).plain()} g.")
                 }
-                if (mode == "Remove price") Text("Remove the ${old!!.rate?.date()} price for all ${old.lot.karats.plain()}K ${old.lot.metal} holdings? The previous price will apply if available.")
+                if (mode == "Remove price") Text("Remove the ${old!!.rate?.date()?.format(displayFormats.date)} price for all ${old.lot.karats.plain()}K ${old.lot.metal} holdings? The previous price will apply if available.")
                 if (delta == Bdt.ZERO) Text("No cash movement")
                 else if (source != null && after != null) {
                     Text("${source.account.name} · ${source.balance.displayAmount()} → ${after.displayAmount()}")

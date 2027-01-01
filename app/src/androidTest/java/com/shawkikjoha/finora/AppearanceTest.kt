@@ -28,6 +28,8 @@ class AppearanceTest {
         ui.waitUntil(10000) { ui.onAllNodesWithText("System · Dynamic").fetchSemanticsNodes().isNotEmpty() }
         tap("theme-settings")
         tap("mode-DARK")
+        tap("date-ISO")
+        tap("clock-TWELVE")
         tap("palette-MOCHA")
         ui.onNodeWithTag("palette-MOCHA").assertIsSelected()
         tap("palette-CUSTOM")
@@ -42,13 +44,25 @@ class AppearanceTest {
         ui.activityRule.scenario.recreate()
         ui.waitUntil(10000) { ui.onAllNodesWithText("Dark · Custom RGB").fetchSemanticsNodes().isNotEmpty() }
         val raw = runBlocking { store.data.first()[Appearance.key] }
-        assertEquals(Appearance(DisplayMode.DARK, Palette.CUSTOM, 0x0C5AFF), Appearance.decode(requireNotNull(raw)))
+        assertEquals(Appearance(DisplayMode.DARK, Palette.CUSTOM, 0x0C5AFF, dateStyle = DateStyle.ISO, clockStyle = ClockStyle.TWELVE), Appearance.decode(requireNotNull(raw)))
         tap("theme-settings")
         ui.onNodeWithTag("mode-DARK").assertIsSelected()
         ui.onNodeWithTag("palette-CUSTOM").assertIsSelected()
+        ui.onNodeWithTag("date-ISO").assertIsSelected()
+        ui.onNodeWithTag("clock-TWELVE").assertIsSelected()
         ui.onNodeWithText("Reset to defaults").performScrollTo().performClick()
         ui.onNodeWithTag("save-theme").performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithText("System · Dynamic").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun clockBoundariesAndDateOrder() {
+        val sample = java.time.LocalDateTime.of(2027, 12, 31, 0, 5)
+        val formats = DisplayFormats(DateStyle.DMY, ClockStyle.SYSTEM, false, java.util.Locale.US)
+        assertEquals("31/12/2027 · 12:05 AM", sample.format(formats.stamp))
+        assertEquals("12:05 PM", sample.plusHours(12).format(formats.time))
+        assertEquals("00:05", sample.format(formats.copy(system24 = true).time))
+        assertEquals("12/31/2027", sample.format(formats.copy(day = DateStyle.MDY).date))
+        assertEquals("17:05", sample.plusHours(17).format(formats.copy(clock = ClockStyle.TWENTY_FOUR).time))
     }
 
     @Test fun discardRestoredDraftKeepsSavedAppearance() {

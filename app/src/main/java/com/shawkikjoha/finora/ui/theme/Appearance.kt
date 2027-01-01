@@ -40,10 +40,14 @@ internal data class Appearance(
     val black: Boolean = false,
     val currency: CurrencyStyle = CurrencyStyle.SIGN,
     val unit: BaseCurrency = BaseCurrency.BDT,
+    val dateStyle: DateStyle = DateStyle.SYSTEM,
+    val clockStyle: ClockStyle = ClockStyle.SYSTEM,
 ) {
     init { require(rgb in 0..0xFFFFFF) }
     fun encode() = "${mode.name}:${palette.name}:$rgb" +
         when {
+            dateStyle != DateStyle.SYSTEM || clockStyle != ClockStyle.SYSTEM ->
+                ":$black:${currency.name}:${unit.name}:${dateStyle.name}:${clockStyle.name}"
             unit != BaseCurrency.BDT -> ":$black:${currency.name}:${unit.name}"
             black || currency != CurrencyStyle.SIGN -> ":$black:${currency.name}"
             else -> ""
@@ -56,11 +60,13 @@ internal data class Appearance(
         val key = stringPreferencesKey("appearance-v1")
         fun decode(raw: String): Appearance {
             val fields = raw.split(':')
-            require(fields.size == 3 || fields.size in 5..6)
+            require(fields.size == 3 || fields.size in 5..6 || fields.size == 8)
             return Appearance(DisplayMode.valueOf(fields[0]), Palette.valueOf(fields[1]), fields[2].toInt(),
                 fields.getOrNull(3)?.toBooleanStrict() ?: false,
                 fields.getOrNull(4)?.let(CurrencyStyle::valueOf) ?: CurrencyStyle.SIGN,
-                fields.getOrNull(5)?.let(BaseCurrency::valueOf) ?: BaseCurrency.BDT)
+                fields.getOrNull(5)?.let(BaseCurrency::valueOf) ?: BaseCurrency.BDT,
+                fields.getOrNull(6)?.let(DateStyle::valueOf) ?: DateStyle.SYSTEM,
+                fields.getOrNull(7)?.let(ClockStyle::valueOf) ?: ClockStyle.SYSTEM)
                 .also { require(it.encode() == raw) }
         }
     }

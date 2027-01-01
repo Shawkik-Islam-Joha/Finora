@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.components.ChoiceRows
 
 import com.shawkikjoha.finora.ui.components.ChoiceLabel
@@ -28,8 +29,6 @@ import com.shawkikjoha.finora.backup.*
 import com.shawkikjoha.finora.lock.LocalLock
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.*
 
 internal class CsvImportModel : ViewModel() {
@@ -212,7 +211,7 @@ private fun ImportRow(row: ReviewRow, zone: ZoneId) {
             row.posting?.let { posting ->
                 val e = posting.entry
                 val date = Instant.ofEpochMilli(e.occurredAtMillis).atZone(zone)
-                Text(date.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)) +
+                Text(date.format(displayFormats.stamp) +
                     " · ${e.kind.name.lowercase()} · ${e.amount.displayAmount()}")
                 posting.note?.let { Text(it) }
                 Text("ID  ${e.id}", style = MaterialTheme.typography.bodySmall)

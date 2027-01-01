@@ -1,6 +1,8 @@
 package com.shawkikjoha.finora
 
 import android.os.Bundle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import com.shawkikjoha.finora.reminders.reminderToken
@@ -128,10 +130,22 @@ class MainActivity : FragmentActivity() {
         }
         setContent {
             val appearance = savedAppearance(app.homeStore) ?: Appearance()
+            val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+            var system24 by androidx.compose.runtime.remember {
+                mutableStateOf(android.text.format.DateFormat.is24HourFormat(this@MainActivity))
+            }
+            androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+                system24 = android.text.format.DateFormat.is24HourFormat(this@MainActivity)
+                onPauseOrDispose { }
+            }
+            val formats = androidx.compose.runtime.remember(appearance.dateStyle, appearance.clockStyle, system24, locale) {
+                DisplayFormats(appearance.dateStyle, appearance.clockStyle, system24, locale)
+            }
             val lightBars = !appearance.dark(isSystemInDarkTheme())
             SideEffect {
                 baseCurrency = appearance.unit
                 currencyStyle = appearance.currency
+                displayFormats = formats
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = lightBars
                     isAppearanceLightNavigationBars = lightBars

@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.home
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.components.ChoiceRows
 
 import com.shawkikjoha.finora.ui.components.ChoiceLabel
@@ -42,7 +43,6 @@ import com.shawkikjoha.finora.ui.components.AmountLine
 import com.shawkikjoha.finora.ui.components.DayPicker
 import java.math.BigInteger
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 
@@ -68,7 +68,7 @@ internal fun dashboardState(date: LocalDate?, history: Boolean, retry: Int = 0, 
     }
 }
 
-private val dateFormat = DateTimeFormatter.ofPattern("d MMM uuuu")
+private val dateFormat get() = displayFormats.date
 private fun LocalDate.label() = format(dateFormat)
 private fun BigInteger.moneyText() = displayPoisha(this)
 

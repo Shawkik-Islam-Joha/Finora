@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayAmount
 
 import androidx.compose.foundation.layout.*
@@ -21,8 +22,6 @@ import com.shawkikjoha.finora.ui.theme.LocalFinanceColors
 import com.shawkikjoha.finora.ui.theme.onSurfaceOf
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @Composable
 internal fun markedName(name: String, archived: Boolean) =
@@ -44,7 +43,7 @@ internal fun TransactionDetails(data: FinanceOverview, state: FinanceState, mode
         TransactionKind.EXPENSE -> palette.expense
         TransactionKind.METAL_BUY, TransactionKind.ASSET_BUY, TransactionKind.LOAN_OUT, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN, TransactionKind.TRANSFER -> palette.transfer
     }.onSurfaceOf(colors.surfaceContainerLow)
-    val formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
+    val formatter = displayFormats.stamp.withZone(ZoneId.systemDefault())
     fun stamp(millis: Long) = formatter.format(Instant.ofEpochMilli(millis))
     var confirm by rememberSaveable { mutableStateOf(false) }
     val enabled = !state.saving && !state.loadFailed

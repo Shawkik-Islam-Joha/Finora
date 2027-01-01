@@ -100,6 +100,7 @@ class NotificationTest {
             }
             ui.onNodeWithTag("reminder-detail").assertTextContains(text, substring = true)
             if (!close) return
+            ui.onNodeWithTag("reminder-snooze").assertDoesNotExist()
             ui.onNodeWithText("Close reminder").performClick()
             ui.waitUntil(15000) {
                 ui.onAllNodesWithTag("reminder-detail").fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()
@@ -107,6 +108,7 @@ class NotificationTest {
         }
         ActivityScenario.launch<MainActivity>(openReminder(app, token).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).use { scenario ->
             detail(name, close = false)
+            ui.onNodeWithTag("reminder-snooze").assertExists()
             runBlocking {
                 ReminderStore.change(app.homeStore, rule, null)
                 alarms.refresh()

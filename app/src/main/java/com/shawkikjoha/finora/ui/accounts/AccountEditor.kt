@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.currencyStyle
 
 import androidx.compose.foundation.layout.*
@@ -31,8 +32,6 @@ import com.shawkikjoha.finora.domain.Bdt
 import com.shawkikjoha.finora.ui.components.ColorPicker
 import com.shawkikjoha.finora.ui.components.DayPicker
 import com.shawkikjoha.finora.ui.components.DiscardDialog
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -134,7 +133,7 @@ internal fun AccountEditor(
                         Icon(painterResource(R.drawable.ic_account_calendar), null)
                         Spacer(Modifier.width(10.dp))
                         Text(stringResource(R.string.opening_date,
-                            draft.openedOn.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))))
+                            draft.openedOn.format(displayFormats.date)))
                     }
                     Appearance(draft, change)
                     OutlinedTextField(
