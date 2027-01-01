@@ -265,7 +265,7 @@ The [profile job](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/5310
 | 5 | 637 | 70 | 304 | 11 / 241 |
 | Median / worst | 655 / 1662 | 102 / 369 | 300 / 304 | 5.44% / 6.30% |
 
-Startup used Android first-display timings. The everyday ledger showed ৳1,224.90 available after each launch. Time to usable balance on the M14 remains open. Search measured setting the Activity query through a single visible match. Five 600 ms swipes per sample yielded 63 missed deadlines out of 1,198 frames (5.26%). The longest frame was under 18 ms with no dropped metric reports. Accessibility page jumps on the [earlier build](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53102277591) yielded only 11–13 frames per run with animations disabled, so continuous touch gestures were measured separately.
+Startup used Android first-display timings. The everyday ledger showed ৳1,224.90 available after each launch. See the subsequent M14 observations below. Search measured setting the Activity query through a single visible match. Five 600 ms swipes per sample yielded 63 missed deadlines out of 1,198 frames (5.26%). The longest frame was under 18 ms with no dropped metric reports. Accessibility page jumps on the [earlier build](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53102277591) yielded only 11–13 frames per run with animations disabled, so continuous touch gestures were measured separately.
 
 ### Stability and retests
 
@@ -285,7 +285,7 @@ Startup used Android first-display timings. The everyday ledger showed ৳1,224.
 | 4 | 455 | 301 | 68.5 | 5 / 392 | 1.28% | 40.9 | 84.0 |
 | 5 | 439 | 172 | 68.6 | 7 / 391 | 1.79% | 45.3 | 83.7 |
 
-Cold and warm first-display medians were 471 and 176 ms, with worst results of 536 and 301 ms. Usable balance timing remains open. Home and Activity median PSS were 68.5 and 83.7 MiB, with maxima of 68.6 and 86.5 MiB against a 300 MiB sampling limit. Every scroll run met the 10% jank limit. Overall, 34 of 1,956 frames were janky (1.74%). Android retained 120 timestamps per run. No retained frame reached 700 ms. Full-session freezes cannot be excluded from those samples alone.
+Cold and warm first-display medians were 471 and 176 ms, with worst results of 536 and 301 ms. The owner observed the balance loading within one second during the five runs and reported no freezing or scrolling stutters. This is a visual estimate, separate from the instrumented first-display medians. Home and Activity median PSS were 68.5 and 83.7 MiB, with maxima of 68.6 and 86.5 MiB against a 300 MiB sampling limit. Every scroll run met the 10% jank limit. Overall, 34 of 1,956 frames were janky (1.74%). Android retained 120 timestamps per run. No retained frame reached 700 ms. Full-session freezes cannot be excluded from those samples alone.
 
 ### Signing gate
 

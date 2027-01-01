@@ -79,7 +79,7 @@ Use synthetic data for destructive tests. Check a box only after recording the b
 
 ## M7.9 · Performance, stability and release candidate
 
-[Five-run measurements and release decision](M7-QA.md#m79-performance-and-release-candidate) · [Candidate CI](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157) passed all seven jobs. The version bump and disposable certificate checks are complete. [M14 measurements](M7-QA.md#samsung-m14-performance-results) passed scrolling and sampled memory limits. Usable balance timing and production signing remain open.
+[Five-run measurements and release decision](M7-QA.md#m79-performance-and-release-candidate) · [Candidate CI](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157) passed all seven jobs. The version bump and disposable certificate checks are complete. [M14 measurements](M7-QA.md#samsung-m14-performance-results) passed scrolling and sampled memory limits. The owner reported usable balances within one second and no freezes or stutters. Production signing remains open.
 
 - [x] Repeat the [20,005-transaction workflow](M6-QA.md#large-ledger). Compare timings, memory and responsiveness with the recorded baseline and M7.1 targets.
 - [x] Measure cold start, scrolling, search, analytics, backup and import on an optimized offline build. Stress rapid taps, repeated navigation, process recreation and low-storage recovery.
