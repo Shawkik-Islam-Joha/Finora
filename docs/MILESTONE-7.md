@@ -2,7 +2,7 @@
 
 [Roadmap](ROADMAP.md) · [Latest release v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) · [Starting commit dfb2276](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6)
 
-**Status** · M7.1–M7.3 complete on emulators. M7.4–M7.7 automated checks passed. Samsung M14 picker, biometric, privacy, reminder timing and live TalkBack checks remain open. Pixel Launcher verification passed. Samsung One UI remains unverified. Next is M7.9 · Performance, stability and release candidate. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
+**Status** · M7.1–M7.3 complete on emulators. M7.4–M7.7 automated checks passed. Samsung M14 picker, biometric, privacy, reminder timing and live TalkBack checks remain open. Pixel Launcher verification passed. Samsung One UI remains unverified. [M7.9 candidate 1.0.0 (7)](M7-QA.md#m79-performance-and-release-candidate) passed emulator checks. Publication remains blocked by production signing and physical verification. See the [QA record and release criteria](M7-QA.md). The starting commit includes [PR #7](https://github.com/Shawkik-Islam-Joha/Finora/pull/7). Test both the published v0.9.0 build and this newer Settings and analytics baseline.
 
 Use synthetic data for destructive tests. Check a box only after recording the build SHA, environment, expected and observed results and a link to the evidence. Keep emulator results separate from physical checks. When a test fails, record the defect, fix it and repeat the affected checks.
 
@@ -79,8 +79,10 @@ Use synthetic data for destructive tests. Check a box only after recording the b
 
 ## M7.9 · Performance, stability and release candidate
 
-- [ ] Repeat the [20,005-transaction workflow](M6-QA.md#large-ledger). Compare timings, memory and responsiveness with the recorded baseline and M7.1 targets.
-- [ ] Measure cold start, scrolling, search, analytics, backup and import on an optimized offline build. Stress rapid taps, repeated navigation, process recreation and low-storage recovery.
+[Five-run measurements and release decision](M7-QA.md#m79-performance-and-release-candidate) · [Candidate CI](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157) passed all seven jobs. The version bump and disposable certificate checks are complete. Production signing and physical acceptance remain open.
+
+- [x] Repeat the [20,005-transaction workflow](M6-QA.md#large-ledger). Compare timings, memory and responsiveness with the recorded baseline and M7.1 targets.
+- [x] Measure cold start, scrolling, search, analytics, backup and import on an optimized offline build. Stress rapid taps, repeated navigation, process recreation and low-storage recovery.
 - [ ] Resolve blockers, add regression tests and rerun affected flows. Record remaining limitations and outstanding device results before deciding release readiness.
 - [ ] Prepare version 1.0.0 with an increased version code. Confirm the candidate reports the expected version and uses the agreed build and signing process.
 

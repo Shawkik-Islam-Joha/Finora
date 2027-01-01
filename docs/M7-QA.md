@@ -5,7 +5,7 @@
 ## Release contract
 
 - **Distribution** — Publish source at the verified v1.0.0 tag and a production-signed, installable APK built from that commit. Record the APK SHA-256, signing certificate SHA-256, build tools and verification output with the release.
-- **Baseline** — [Published v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) and [post-#7 main](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6). Both use `com.shawkikjoha.finora`, version code 6, minimum API 26 (Android 8.0), target and compile API 37. Keep the package and increase the code above 6 for 1.0.0 in M7.9.
+- **Baseline** — [Published v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) and [post-#7 main](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6). Both use `com.shawkikjoha.finora`, version code 6, minimum API 26 (Android 8.0), target and compile API 37. The 1.0.0 candidate retains the package and increases the code to 7.
 - **Storage** — Room schema 10, BDT in integer poisha. [Encrypted ZIP](M6-DATA.md#encrypted-zip-backup-v1) archive and payload versions 1, with manifest, settings, transactions and other records in JSON plus readable transaction CSV. Restore from JSON. Check old and extended Appearance preferences. PIN, biometrics and local notification delivery state stay on device.
 - **Signing readiness is pending.** The v0.9.0 source release has no published APK certificate. Before any physical upgrade, compare the installed certificate with the candidate and confirm access to the matching signing key. A different release identity requires a separate recovery test. Keep the key and recovery copy outside Git, logs and shared files. Use protected signing credentials. The [CI smoke APK](../.github/scripts/release-smoke.sh) uses a disposable debug key and cannot be published.
 - **Installation** — Verify the exact candidate with `apksigner verify --verbose --print-certs` and compare the certificate fingerprint with the expected release identity. Check package and versions with `aapt dump badging`. Test a fresh offline install and same-key in-place update. A debug or independently signed install cannot update directly to a differently signed APK. Test encrypted backup and restore on a separate installation before any switch. Never clear the only copy of a ledger.
@@ -219,6 +219,52 @@ The screenshot sheets show light mode above dark mode. Columns show Home, drawer
 The [initial run](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53063406086) captured the launcher but timed out reopening a deleted reminder on API 26 and reported a Compose measurement error in the API 35 Insights date test. Both passed on the full rerun without changing those tests. A [subsequent run](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53068698131) encountered an unresponsive Pixel Launcher and another API 26 deleted-link timeout. The test now waits for the activity to regain window focus before opening the stale link. Keep these transitions under observation in M7.9.
 
 The install job retains original screenshots in the launcher-api35 artifact for 30 days. The linked sheets remain in the repository. Physical One UI behavior and launcher animations still need observation on the M14.
+
+## M7.9 performance and release candidate
+
+**Hold publication.** [Candidate 3661c46](https://github.com/Shawkik-Islam-Joha/Finora/tree/3661c46f7036b3117fb444f78462e08cb71fbd5b) reports 1.0.0 (7) with schema 10. All seven [Android CI jobs](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157) passed on 1 January 2027, Dhaka. The owner confirmed that the production key is not set up and the M14 performance runs have not been done. The emulator results support further testing. They cannot establish physical-device performance or signing continuity.
+
+### Large ledger
+
+Each row covers five independent v0.5.0 upgrades. Every sample checked 20,005 rows, 888,501 poisha, 4,000 poisha reserved, one reminder and no foreign key violations both before and after restart. All 10,000 repeated CSV rows were skipped. The release test job used airplane mode and private documents. File-picker time is excluded.
+
+Values are median / worst in milliseconds, except PSS in KiB. Import sums parse, preview and commit within each sample. Report, overview load and first and indexed searches use the first process. PSS is the largest before/after sample across both processes for each run. The heartbeat covers the first process.
+
+| API and build | Backup | Export | Restore | Import | Repeat | Report | Overview | First search | Indexed | Heartbeat | PSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [26 debug](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157/job/164453810674) | 1068 / 1078 | 286 / 306 | 1508 / 1516 | 1987 / 2176 | 552 / 578 | 624 / 634 | 196 / 214 | 430 / 448 | 7 / 8 | 53 / 56 | 95837 / 96626 |
+| [30 debug](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157/job/164453810869) | 644 / 724 | 162 / 191 | 1478 / 1538 | 2294 / 2344 | 640 / 649 | 802 / 901 | 368 / 381 | 249 / 262 | 40 / 41 | 51 / 55 | 281846 / 282373 |
+| [35 debug](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157/job/164453810748) | 921 / 1159 | 508 / 571 | 913 / 1002 | 1566 / 1777 | 289 / 302 | 232 / 248 | 96 / 107 | 434 / 460 | 19 / 27 | 54 / 56 | 195160 / 195227 |
+| [35 optimized](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157/job/164453810575) | 533 / 651 | 99 / 110 | 375 / 376 | 566 / 586 | 148 / 169 | 104 / 122 | 54 / 59 | 130 / 141 | 5 / 13 | 54 / 58 | 200001 / 200064 |
+
+All operation medians met the M7.1 thresholds. The slowest import was 2,344 ms. Compared with the [single M6 samples](M6-QA.md#large-ledger), median import fell from 3,772 to 1,987 ms on API 26, from 2,550 to 2,294 ms on API 30 and from 1,813 to 1,566 ms on API 35. Runner variation limits comparisons. API 30 report time was 802 ms versus 731 ms in M6 and 824 ms in M7.1. Investigating the higher API 30 memory sample showed 282,373 KiB during the newly measured search index build after restart, up from 216,566 KiB before search. This is below 300 MiB. Check memory on the M14. Samples do not establish peak usage.
+
+### Optimized offline measurements
+
+The [profile job](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157/job/164453810575) used the release optimizer with extra rules for instrumentation entry points and a disposable signing key. The [ordinary optimized APK](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157/job/164453810788) underwent separate install and upgrade checks without those rules.
+
+| Sample | Cold first display ms | Same-process recreation ms | UI search ms | Frames past deadline / total |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 1662 | 369 | 273 | 11 / 240 |
+| 2 | 1128 | 199 | 304 | 13 / 240 |
+| 3 | 655 | 88 | 291 | 13 / 239 |
+| 4 | 600 | 102 | 300 | 15 / 238 |
+| 5 | 637 | 70 | 304 | 11 / 241 |
+| Median / worst | 655 / 1662 | 102 / 369 | 300 / 304 | 5.44% / 6.30% |
+
+Startup used Android first-display timings. The everyday ledger showed ৳1,224.90 available after each launch. Time to usable balance on the M14 remains open. Search measured setting the Activity query through a single visible match. Five 600 ms swipes per sample yielded 63 missed deadlines out of 1,198 frames (5.26%). The longest frame was under 18 ms with no dropped metric reports. Accessibility page jumps on the [earlier build](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53102277591) yielded only 11–13 frames per run with animations disabled, so continuous touch gestures were measured separately.
+
+### Stability and retests
+
+- A [cold DPS timeout](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53104790276/job/164445450641) showed the loading indicator with no action available. The deposit screen now observes account names and deposit records in one Room transaction. Only forms request full transaction history. The regression checks require zero history requests before New DPS, one during editing and no future posting. The precise cause of the intermittent stall is unconfirmed. Two extra cold DPS, goal and debt runs passed on API 30 and 35, alongside all three standard suites. Monitor on device.
+- Each standard suite passed 187 connected checks. API 30 passed 125 JVM checks. Coverage includes 100 rapid tab changes, duplicate handling, lock and notification navigation, process recreation, simulated storage exhaustion, safety recovery, migration, schema and lint checks. The [earlier launcher ANR](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53098396918/job/164425536264) was in Pixel Launcher. Full install and launcher checks passed on the candidate.
+- Early build and benchmark failures involved a Compose non-local return, a test-runner tracing dependency, a stripped stream helper and SDK certificate output formatting. The candidate uses an explicit loading branch, isolated test rules, platform stream reads and direct SDK certificate verification. No production key was used.
+
+### Signing gate
+
+Use JDK 25 and the Android SDK build tools. Build the reviewed commit with `bash gradlew clean :app:assembleRelease :app:lintRelease`. Keep the production key and independent recovery copy outside the repository. Establish the trusted public SHA-256 fingerprint from that keystore before signing. Use `apksigner sign` on the unsigned release with protected credentials and a separate output path. Never publish the CI test APK.
+
+Run `bash scripts/verify-candidate.sh Finora-1.0.0.apk "$EXPECTED_CERT_SHA256"` against the signed output. The [verifier](../scripts/verify-candidate.sh) checks package, version, SDK levels, offline and debug flags, a single verified signing identity and prints the APK checksum. Compare the installed certificate before attempting any in-place upgrade. Keep the original installation and a verified encrypted safety copy if the identities differ. Repeat verification on the exact downloaded release.
 
 ## Samsung M14 plan
 
