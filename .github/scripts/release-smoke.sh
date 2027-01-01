@@ -6,7 +6,9 @@ tools="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
 apk="$RUNNER_TEMP/finora-smoke.apk"
 "$tools" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey \
     --ks-pass pass:android --key-pass pass:android --out "$apk" app/build/outputs/apk/release/app-release-unsigned.apk
-"$tools" verify "$apk"
+expectedCert="$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey \
+    -storepass android | sha256sum | cut -d' ' -f1)"
+BUILD_TOOLS="$(dirname "$tools")" bash scripts/verify-candidate.sh "$apk" "$expectedCert"
 permissions="$("$(dirname "$tools")/aapt" dump permissions "$apk")"
 if grep -q 'android.permission.INTERNET' <<< "$permissions"; then
     echo "Unexpected Internet permission in release"

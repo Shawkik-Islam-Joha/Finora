@@ -261,6 +261,8 @@ jobs:
           cp "$RUNNER_TEMP/debug-tests/com/shawkikjoha/finora/ReleaseIntegrationTest.kt" .github/scripts/PerformanceProbe.kt app/src/androidTest/java/
           sed -i '/^android {$/a\    testBuildType = "release"' app/build.gradle.kts
           sed -i '/^        release {$/a\            signingConfig = signingConfigs.getByName("debug")' app/build.gradle.kts
+          # AndroidX Test tracing references MustBeClosed. Keep this dependency test-only.
+          sed -i '/^dependencies {$/a\    androidTestImplementation("com.google.errorprone:error_prone_annotations:2.36.0")' app/build.gradle.kts
           bash gradlew --no-daemon :app:assembleRelease :app:assembleReleaseAndroidTest
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
       - name: Five offline optimized samples on API 35
