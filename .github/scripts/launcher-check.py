@@ -27,6 +27,10 @@ folder.mkdir(parents=True, exist_ok=True)
 package = "com.shawkikjoha.finora"
 launcher = shell("cmd", "package", "resolve-activity", "--brief", "-a",
                  "android.intent.action.MAIN", "-c", "android.intent.category.HOME").splitlines()[-1]
+if phase == "upgrade":
+    shell("wm", "size", "1080x2160")
+    shell("wm", "density", "480")
+    time.sleep(4)
 width, height = map(int, shell("wm", "size").split()[-1].split("x"))
 metadata = f"{phase} {launcher} {width}x{height} {shell('wm', 'density')} API 35"
 print("Launcher QA", metadata, flush=True)
@@ -73,6 +77,42 @@ def drawer():
     return pos
 
 
+
+def themed():
+    # Use the public wallpaper settings UI. Some system images omit this control.
+    shell("am", "start", "-W", "-a", "android.settings.WALLPAPER_SETTINGS")
+    path = "/data/local/tmp/finora-style.xml"
+    visited = set()
+    for step in range(7):
+        time.sleep(1)
+        shell("rm", "-f", path)
+        shell("uiautomator", "dump", path)
+        nodes = list(ET.fromstring(adb("exec-out", "cat", path)).iter("node"))
+        labels = [(n.get("text") or n.get("content-desc") or "").lower() for n in nodes]
+        print("Launcher QA settings", [s for s in labels if s][:17], flush=True)
+        controls = ["home screen", "themed icons", "wallpaper & style", "wallpaper and style"]
+        target = next((s for s in controls if s not in visited and s in labels), None)
+        if not target:
+            shell("input", "swipe", width//2, height*4//5, width//2, height//3, 400)
+            continue
+        visited.add(target)
+        node = nodes[labels.index(target)]
+        x, y, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+        shell("input", "tap", (x + right)//2, (y + bottom)//2)
+        if target == "themed icons":
+            time.sleep(2)
+            capture("style")
+            key("HOME")
+            for mode, theme in [("no", "light"), ("yes", "dark")]:
+                shell("cmd", "uimode", "night", mode)
+                time.sleep(3)
+                assert find_wallet()
+                capture(theme + "-themed")
+            return
+    capture("style-unavailable")
+    print("Launcher QA themed control unavailable", flush=True)
+
+
 try:
     for mode, theme in [("no", "light"), ("yes", "dark")]:
         shell("cmd", "uimode", "night", mode)
@@ -95,5 +135,11 @@ try:
         capture(theme + "-recents")
         key("HOME")
         assert home, "Home shortcut was not placed"
+    if phase == "upgrade":
+        themed()
 finally:
+    if phase == "upgrade":
+        shell("wm", "density", "reset")
+        shell("wm", "size", "reset")
+        key("HOME")
     shell("cmd", "uimode", "night", "no")
