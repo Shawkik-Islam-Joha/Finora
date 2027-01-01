@@ -28,8 +28,6 @@ class AppearanceTest {
         ui.waitUntil(10000) { ui.onAllNodesWithText("System · Dynamic").fetchSemanticsNodes().isNotEmpty() }
         tap("theme-settings")
         tap("mode-DARK")
-        tap("date-ISO")
-        tap("clock-TWELVE")
         tap("palette-MOCHA")
         ui.onNodeWithTag("palette-MOCHA").assertIsSelected()
         tap("palette-CUSTOM")
@@ -39,6 +37,8 @@ class AppearanceTest {
         ui.onNodeWithTag("rgb-Blue").assert(SemanticsMatcher.expectValue(
             androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "255"))
         ui.onNodeWithTag("rgb-value").assertTextEquals("#0C5AFF")
+        tap("date-ISO")
+        tap("clock-TWELVE")
         ui.onNodeWithTag("save-theme").performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithText("Dark · Custom RGB").fetchSemanticsNodes().isNotEmpty() }
         ui.activityRule.scenario.recreate()
