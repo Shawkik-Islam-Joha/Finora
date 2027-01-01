@@ -235,7 +235,7 @@ The install job retains original screenshots in the launcher-api35 artifact for 
 
 ## M7.9 performance and release candidate
 
-**Hold publication.** [Candidate 3661c46](https://github.com/Shawkik-Islam-Joha/Finora/tree/3661c46f7036b3117fb444f78462e08cb71fbd5b) reports 1.0.0 (7) with schema 10. All seven [Android CI jobs](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157) passed on 1 January 2027, Dhaka. The owner confirmed that the production key is not set up and the M14 performance runs have not been done. The emulator results support further testing. They cannot establish physical-device performance or signing continuity.
+**Hold publication.** [Candidate 3661c46](https://github.com/Shawkik-Islam-Joha/Finora/tree/3661c46f7036b3117fb444f78462e08cb71fbd5b) reports 1.0.0 (7) with schema 10. All seven [Android CI jobs](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157) passed on 1 January 2027, Dhaka. Production signing remains pending. See the subsequent M14 results below. The emulator results support further testing. They cannot establish physical-device performance or signing continuity.
 
 ### Large ledger
 
@@ -273,6 +273,20 @@ Startup used Android first-display timings. The everyday ledger showed ৳1,224.
 - Each standard suite passed 187 connected checks. API 30 passed 125 JVM checks. Coverage includes 100 rapid tab changes, duplicate handling, lock and notification navigation, process recreation, simulated storage exhaustion, safety recovery, migration, schema and lint checks. The [earlier launcher ANR](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53098396918/job/164425536264) was in Pixel Launcher. Full install and launcher checks passed on the candidate.
 - Early build and benchmark failures involved a Compose non-local return, a test-runner tracing dependency, a stripped stream helper and SDK certificate output formatting. The candidate uses an explicit loading branch, isolated test rules, platform stream reads and direct SDK certificate verification. No production key was used.
 
+### Samsung M14 performance results
+
+2 January 2027, Dhaka. Owner-supplied [Measure output](../scripts/m14-performance.ps1) from SM-M145F, Android 15, 450 dpi. Optimized local 1.0.0 (7) test installation, airplane mode, power saving off. The measurement output does not include the APK digest or production certificate.
+
+| Run | Cold first display ms | Warm first display ms | Home PSS MiB | Janky / total | Jank | Longest retained frame ms | Activity PSS MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 536 | 176 | 68.4 | 9 / 389 | 2.31% | 45.2 | 86.5 |
+| 2 | 498 | 197 | 68.6 | 7 / 391 | 1.79% | 29.8 | 83.7 |
+| 3 | 471 | 168 | 68.4 | 6 / 393 | 1.53% | 40.3 | 83.6 |
+| 4 | 455 | 301 | 68.5 | 5 / 392 | 1.28% | 40.9 | 84.0 |
+| 5 | 439 | 172 | 68.6 | 7 / 391 | 1.79% | 45.3 | 83.7 |
+
+Cold and warm first-display medians were 471 and 176 ms, with worst results of 536 and 301 ms. Usable balance timing remains open. Home and Activity median PSS were 68.5 and 83.7 MiB, with maxima of 68.6 and 86.5 MiB against a 300 MiB sampling limit. Every scroll run met the 10% jank limit. Overall, 34 of 1,956 frames were janky (1.74%). Android retained 120 timestamps per run. No retained frame reached 700 ms. Full-session freezes cannot be excluded from those samples alone.
+
 ### Signing gate
 
 Use JDK 25 and the Android SDK build tools. Build the reviewed commit with `bash gradlew clean :app:assembleRelease :app:lintRelease`. Keep the production key and independent recovery copy outside the repository. Establish the trusted public SHA-256 fingerprint from that keystore before signing. Use `apksigner sign` on the unsigned release with protected credentials and a separate output path. Never publish the CI test APK.
@@ -281,7 +295,7 @@ Run `bash scripts/verify-candidate.sh Finora-1.0.0.apk "$EXPECTED_CERT_SHA256"` 
 
 ## Samsung M14 plan
 
-The M7.4 debug retest is recorded above. Physical release-build checks remain pending. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.
+The M7.4 debug retest is recorded above. Optimized M14 measurements are recorded above. Production-signed verification remains pending. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.
 
 | Milestone | Exercise | Pass condition |
 | --- | --- | --- |
