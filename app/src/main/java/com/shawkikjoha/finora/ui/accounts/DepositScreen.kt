@@ -83,23 +83,23 @@ internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRep
                             val data = ledger
                             if (data == null) {
                                 CircularProgressIndicator()
-                                return@key
-                            }
-                            val available = data.accounts.rows.filter {
-                                !it.account.archived && it.account.type == AccountType.DEPOSIT && it.account.id !in occupied
-                            }
-                            DepositForm(action, record, data, available, repo, busy, error, { open(null) }) { operation ->
-                                if (!busy) {
-                                    busy = true
-                                    scope.launch {
-                                        try {
-                                            operation()
-                                            mode = null
-                                            if (action == "Renew") selected = null
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } catch (_: Exception) { error = true }
-                                        finally { busy = false }
+                            } else {
+                                val available = data.accounts.rows.filter {
+                                    !it.account.archived && it.account.type == AccountType.DEPOSIT && it.account.id !in occupied
+                                }
+                                DepositForm(action, record, data, available, repo, busy, error, { open(null) }) { operation ->
+                                    if (!busy) {
+                                        busy = true
+                                        scope.launch {
+                                            try {
+                                                operation()
+                                                mode = null
+                                                if (action == "Renew") selected = null
+                                            } catch (e: CancellationException) {
+                                                throw e
+                                            } catch (_: Exception) { error = true }
+                                            finally { busy = false }
+                                        }
                                     }
                                 }
                             }
