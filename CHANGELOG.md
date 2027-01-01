@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0 · Signed Android release
+
+- Find Financial reports and Advanced analytics under **More → Your money**. Customize Home in Settings.
+- Choose date order and a system, 12-hour or 24-hour clock in **Settings → Appearance**. Display changes preserve stored amounts and reminder schedules.
+- Open a payment alert to snooze it for 15 minutes. Alerts can arrive late under battery restrictions.
+- Save encrypted ZIP backups without the file picker crash. Select CSV exports even when a storage provider labels them differently. Check the preview before importing.
+- Review large ledgers with faster deposit loading and improved chart accessibility.
+
+- Distribute source and a production-signed APK. See [installation and recovery](docs/RELEASE-1.0.0.md).
+
 ## 0.9.0 · Backups, privacy and reminders
 
 - Save manual AES-encrypted ZIP backups. Preview and verify a replacement, create a safety copy and recover after an interrupted restore.

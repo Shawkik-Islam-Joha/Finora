@@ -7,7 +7,7 @@
 - **Distribution** — Publish source at the verified v1.0.0 tag and a production-signed, installable APK built from that commit. Record the APK SHA-256, signing certificate SHA-256, build tools and verification output with the release.
 - **Baseline** — [Published v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) and [post-#7 main](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6). Both use `com.shawkikjoha.finora`, version code 6, minimum API 26 (Android 8.0), target and compile API 37. The 1.0.0 candidate retains the package and increases the code to 7.
 - **Storage** — Room schema 10, BDT in integer poisha. [Encrypted ZIP](M6-DATA.md#encrypted-zip-backup-v1) archive and payload versions 1, with manifest, settings, transactions and other records in JSON plus readable transaction CSV. Restore from JSON. Check old and extended Appearance preferences. PIN, biometrics and local notification delivery state stay on device.
-- **Signing readiness is pending.** The v0.9.0 source release has no published APK certificate. Before any physical upgrade, compare the installed certificate with the candidate and confirm access to the matching signing key. A different release identity requires a separate recovery test. Keep the key and recovery copy outside Git, logs and shared files. Use protected signing credentials. The [CI smoke APK](../.github/scripts/release-smoke.sh) uses a disposable debug key and cannot be published.
+- **Signing compatibility.** The v0.9.0 source release has no published APK certificate. Before any physical upgrade, compare the installed certificate with the candidate and confirm access to the matching signing key. A different release identity requires a separate recovery test. Keep the key and recovery copy outside Git, logs and shared files. Use protected signing credentials. The [CI smoke APK](../.github/scripts/release-smoke.sh) uses a disposable debug key and cannot be published.
 - **Installation** — Verify the exact candidate with `apksigner verify --verbose --print-certs` and compare the certificate fingerprint with the expected release identity. Check package and versions with `aapt dump badging`. Test a fresh offline install and same-key in-place update. A debug or independently signed install cannot update directly to a differently signed APK. Test encrypted backup and restore on a separate installation before any switch. Never clear the only copy of a ledger.
 - **Publication** — Verify the downloaded APK hash against the tested artifact, verify the source tag and confirm release notes describe signing compatibility. Source-only publication does not meet the agreed scope.
 
@@ -102,7 +102,7 @@ Activity, budget analytics, Insights charts and in-app statements matched for ea
 
 The [first Oreo setup](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52965758429/job/163989315005) exited 137 before installation. The runner now checks that no default network remains. The separate savings test timed out waiting for New goal on [API 30](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52966956670/job/163993310346) and [API 35](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/52968581511/job/163998690746). The fixture now uses isolated file-backed Room databases, checks initial data and reports load errors and UI state. All three passed on retest. The cause remains unconfirmed. Repeat cold goal loads during M7.9 stress testing.
 
-**Physical verification remains pending.** These tests use disposable keys. Record the M14 certificate comparison and repeat the offline setup and same-key update with the final signed APK before release.
+**Historical emulator checks.** These tests use disposable keys. Record the M14 certificate comparison and repeat the offline setup and same-key update with the final signed APK before release.
 
 ## M7.4 backup, restore and CSV recovery
 
@@ -149,7 +149,7 @@ Use an isolated test installation with synthetic data only. Record build SHA, An
 | [PIN lifecycle](../app/src/androidTest/java/com/shawkikjoha/finora/LockTest.kt) | Mismatched confirmation blocked setup. Wrong PINs failed. After five failed attempts a reopened store blocked unlock and policy changes during cooldown. The JVM checks covered delay boundaries and the 15-minute cap. After a PIN change the old PIN failed, the new PIN worked, and disabling required the new PIN. Cold start after disable showed Home. |
 | Session and restart | Backgrounding hid the protected window and denied operations. Immediate lock hid the backup screen on return. Cold starts and a verified API 35 emulator reboot required unlock. Recreation preserved a locked session and a valid timed session. One minute of real inactivity relocked the latter. |
 | Recents and masking | Protected windows use FLAG_SECURE. Android 13+ also disables Recents screenshots while protection is enabled. An API 35 synthetic marker was absent from protected foreground and overview captures and visible in the unprotected foreground control. Captures stayed in memory. Home, Insights and both report routes passed masking checks. Real One UI transitions remain pending. |
-| [Notifications](../app/src/androidTest/java/com/shawkikjoha/finora/NotificationTest.kt) | The posted notification had private visibility, generic title and body, and no reminder name in the actions. Cold and warm reminder intents exposed neither Home nor reminder details before unlock. A stale target showed an unavailable message after unlock. Physical drawer taps remain pending. |
+| [Notifications](../app/src/androidTest/java/com/shawkikjoha/finora/NotificationTest.kt) | The posted notification had private visibility, generic title and body, and no reminder name in the actions. Cold and warm reminder intents exposed neither Home nor reminder details before unlock. A stale target showed an unavailable message after unlock. The owner later confirmed locked notification navigation. |
 | [Privacy checks](../.github/scripts/check-privacy.py) | Installed permissions stayed within the biometric, boot, notification and app-private receiver allowlist. Internet access and automatic backup were absent. Legacy backup, cloud backup and device transfer excluded all nine storage domains. The source check found no direct production logging calls and the sampled logcat buffers contained neither synthetic sensitive marker. |
 
 Backup and restore now secure their own windows even when app lock is off. CSV export unlinks the plaintext temporary file before writing. Startup removes abandoned temporary ZIP and export files matching Finora’s generated names and preserves unrelated files. About → Privacy explains local storage, screenshot protection, optional reminders, external links and the distinction between encrypted ZIPs and readable CSV. App lock does not encrypt the database.
@@ -159,9 +159,9 @@ Backup and restore now secure their own windows even when app lock is off. CSV e
 - On [2559250](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53013358445/job/164148396304) the test attempted to scroll a fixed Settings control. On [542fe60](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53014353828/job/164151725401) direct app switching did not report a pause. The runner now taps the fixed button directly, backgrounds the task, opens system overview and checks the host before inspecting the capture.
 - On [9fa9e01](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53016245663/job/164158039336) API 26 timed out waiting for Add lending. The list now reads loan records independently and loads transaction history only for details and forms. The [retry](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53016245663/job/164165345741) found a still-enabled policy after the test attempted to turn protection off. The test now requires the selected action, the correct confirmation label, disabled model state, an empty stored policy and a fresh unprotected launch. Both checks passed on all three APIs. Keep cold debt loads and policy transitions in M7.9 stress testing.
 
-### Samsung M14 lock check · partial
+### Samsung M14 lock check
 
-The owner confirmed PIN setup, fingerprint unlock, cancellation and PIN fallback, Recents privacy and screenshot protection. Changed enrollment, biometric re-enrollment, rotation and locked reminder routing are still unverified.
+The owner confirmed PIN setup, fingerprint unlock, cancellation and PIN fallback, Recents privacy and screenshot protection. The owner subsequently confirmed changed fingerprint enrollment, re-enrollment and locked notification navigation. Rotation was not separately documented.
 
 Use a disposable ledger and record the tested SHA, Android and One UI versions. Keep the device credential, app PIN and fingerprints private. Changing biometric enrollment can affect other apps. Use a test device or leave that step pending.
 
@@ -203,7 +203,7 @@ The owner initially could not see Snooze. Build 270462e added Snooze 15 min insi
 | More and Settings | About showed the build version. Search filtered data tools. Lock, backup, restore and CSV screens were reachable. About emitted the intended GitHub URLs and showed a usable address when no browser was available or Android blocked launch. Checked the release, license and changelog targets separately. Privacy remained readable offline. |
 | Layout and analytics | The API 35 offline fixture rotated with a tall cutout. Search survived rotation and all tab targets remained inside the landscape safe area. At 288 dp and 1.6× text, tested date and category choices stayed centered on one line without overflow. Analytics breakdown selection reached the underlying expense. |
 | Appearance | The 42 mode, palette and black-setting combinations preserved surface text contrast of at least 4.5 to 1. Dark pure black used a black surface and pre-Android 12 Dynamic matched Forest. RGB values, save, recreation, discard and reset passed. |
-| Accessibility semantics | Category validation exposed a polite live region. Tests exercised chart selection, reorder actions, RGB channel values and selected controls. Spoken output and reading order still require live TalkBack. |
+| Accessibility semantics | Category validation exposed a polite live region. Tests exercised chart selection, reorder actions, RGB channel values and selected controls. The owner subsequently reported TalkBack passed on tabs, balances, chart values, errors and delete confirmation. |
 
 ### M7.7 findings and retests
 
@@ -231,11 +231,11 @@ The screenshot sheets show light mode above dark mode. Columns show Home, drawer
 
 The [initial run](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53063406086) captured the launcher but timed out reopening a deleted reminder on API 26 and reported a Compose measurement error in the API 35 Insights date test. Both passed on the full rerun without changing those tests. A [subsequent run](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53068698131) encountered an unresponsive Pixel Launcher and another API 26 deleted-link timeout. The test now waits for the activity to regain window focus before opening the stale link. Keep these transitions under observation in M7.9.
 
-The install job retains original screenshots in the launcher-api35 artifact for 30 days. The linked sheets remain in the repository. Physical One UI behavior and launcher animations still need observation on the M14.
+The install job retains original screenshots in the launcher-api35 artifact for 30 days. The linked sheets remain in the repository. The owner subsequently reported the One UI launcher and motion checks passed on the M14.
 
 ## M7.9 performance and release candidate
 
-**Hold publication.** [Candidate 3661c46](https://github.com/Shawkik-Islam-Joha/Finora/tree/3661c46f7036b3117fb444f78462e08cb71fbd5b) reports 1.0.0 (7) with schema 10. All seven [Android CI jobs](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157) passed on 1 January 2027, Dhaka. Production signing remains pending. See the subsequent M14 results below. The emulator results support further testing. They cannot establish physical-device performance or signing continuity.
+**Earlier performance candidate.** [Candidate 3661c46](https://github.com/Shawkik-Islam-Joha/Finora/tree/3661c46f7036b3117fb444f78462e08cb71fbd5b) reports 1.0.0 (7) with schema 10. All seven [Android CI jobs](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53107492157) passed on 1 January 2027, Dhaka. See M7.10 for the signed build. See the subsequent M14 results below. The emulator results support further testing. They cannot establish physical-device performance or signing continuity.
 
 ### Large ledger
 
@@ -295,7 +295,7 @@ Run `bash scripts/verify-candidate.sh Finora-1.0.0.apk "$EXPECTED_CERT_SHA256"` 
 
 ## Samsung M14 plan
 
-The M7.4 debug retest is recorded above. Optimized M14 measurements are recorded above. Production-signed verification remains pending. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.
+The M7.4 debug retest is recorded above. Optimized M14 measurements are recorded above. See M7.10 for the production installation. Use synthetic data on a test installation, record Android and One UI versions, launcher, density, font scale, power mode, build SHA, certificate and fixture. Record results separately from emulator runs. Redact personal information from evidence.
 
 | Milestone | Exercise | Pass condition |
 | --- | --- | --- |
@@ -311,4 +311,16 @@ The M7.4 debug retest is recorded above. Optimized M14 measurements are recorded
 
 | Check | Build and environment | Expected | Observed | Evidence or issue | Retest |
 | --- | --- | --- | --- | --- | --- |
-| M6 carryover | Samsung M14 | M7.5 and M7.7 conditions above | Pending | [Open physical checks](M6-QA.md#pending-physical-checks) | Pending |
+| M6 carryover | Samsung M14 | M7.5 and M7.7 conditions above | Owner reported pass | [Open physical checks](M6-QA.md#pending-physical-checks) | See M7.10 |
+
+## M7.10 production candidate
+
+2 January 2027 · [ec28092](https://github.com/Shawkik-Islam-Joha/Finora/commit/ec2809208135ecb6da1f10045379a11aa5852b90) · [All seven CI jobs passed](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53182766372). The verification, install and upgrade matrix covered APIs 26, 30 and 35 plus a separate optimized performance job.
+
+The owner reported a clean checkout, an independent key backup and no INTERNET permission. Build Tools 36.0.0 output showed version 1.0.0 (7), minimum API 26, target 37 and no debuggable flag. Both v2 and v3 verified with one RSA-4096 signer. The certificate digest matched the public fingerprint from the keystore. [Both SHA-256 digests](RELEASE-1.0.0.md#verify-the-download) identify the local candidate. Recheck the downloaded asset against them.
+
+On the SM-M145F running Android 15, the owner replaced the differently signed test installation after backup. The signed build opened with an empty ledger. Encrypted restore, matching records and balances, appearance recovery, new entries, PIN and fingerprint setup, restart persistence and airplane-mode operation all passed per owner report. This was a fresh installation with recovery. Same-key upgrade evidence comes from the automated matrix.
+
+The owner also confirmed changed fingerprint enrollment, re-enrollment, locked notification navigation and TalkBack reordering without dragging on the M14. Earlier live tests covered navigation, selected states, chart values, transaction errors and delete confirmation. These are owner reports, without captured biometric data. No blocking defect was reported. Reminder delays and balance readiness are estimates, and the frame trace covers only the retained samples.
+
+Keep the tested APK unchanged. Compare the final source tree against the build revision, including build scripts, resources and dependencies. Record any documentation-only differences. Check the published tag, source downloads, signed APK digest and signer before cleanup.
