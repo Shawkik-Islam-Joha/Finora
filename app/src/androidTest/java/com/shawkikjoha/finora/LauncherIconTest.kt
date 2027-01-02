@@ -23,7 +23,7 @@ class LauncherIconTest {
 
     @Test fun standaloneMarkHasTransparentBackgroundAndCutouts() {
         val mark = draw(requireNotNull(context.getDrawable(R.drawable.ic_finora_mark)), 512)
-        assertEquals(255, Color.alpha(mark.getPixel(158, 245)))
+        assertEquals(255, Color.alpha(mark.getPixel(178, 245)))
         assertEquals(0, Color.alpha(mark.getPixel(0, 0)))
         assertEquals(0, Color.alpha(mark.getPixel(219, 245))) // F
         assertEquals(0, Color.alpha(mark.getPixel(239, 310))) // Rising arrow
