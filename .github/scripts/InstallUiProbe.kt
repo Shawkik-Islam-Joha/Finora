@@ -62,8 +62,7 @@ class InstallUiProbe {
         if (fixture.extended) {
             awaitNode(hasTestTag("locked"))
             ui.onNodeWithTag("nav-home").assertDoesNotExist()
-            type("unlock-pin", "582619")
-            tap("unlock-button")
+            "582619".forEach { tap("pin-key-$it") }
         }
         balance(if (fixture.extended) "BDT 1,135.01" else "৳1,135.01")
         val code = requireNotNull(InstrumentationRegistry.getArguments().getString("candidateCode")).toInt()
