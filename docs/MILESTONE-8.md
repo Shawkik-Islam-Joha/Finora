@@ -60,9 +60,13 @@ On the M14 use a disposable ledger and a dedicated folder. Verify setup and skip
 
 ## M8.6 · About and release information
 
-- [ ] Populate version name, stable or prerelease channel, release date, build number, package and developer from release metadata available offline. Keep release date independent of install time.
-- [ ] Group Check for updates, What's new, release history and update preferences. Keep repository, issue reporting, licenses and privacy links accessible.
+- [x] Populate version name, stable or prerelease channel, release date, build number, package and developer from release metadata available offline. Keep release date independent of install time.
+- [x] Group Check for updates, What's new, release history and update preferences. Keep repository, issue reporting, licenses and privacy links accessible.
 - [ ] Verify installed details against the signed APK and release record, including offline and development builds.
+
+About reads the installed build identity and bundled developer and release date offline. Debug and undated builds show Development and Unreleased. The device-only channel preference controls which GitHub page opens until M8.7. What’s new and Privacy work offline.
+
+Before signing, set the version, build number and ISO release date in `app/build.gradle.kts` and refresh the bundled highlights. Compare About in airplane mode with APK badging and the GitHub publication date. Reinstall and verify that the date stays fixed.
 
 ## M8.7 · In-app updates
 

@@ -20,7 +20,8 @@ class PresentationTest {
 
     @Test fun externalLinksHandleMissingAndRestrictedBrowsers() {
         val repo = "https://github.com/Shawkik-Islam-Joha/Finora"
-        val links = mapOf("updates" to "/releases/latest", "changes" to "/blob/main/CHANGELOG.md",
+        val links = mapOf("updates" to "/releases/latest", "release-history" to "/releases",
+            "report-issue" to "/issues/new",
             "license" to "/blob/main/LICENSE", "repository" to "")
         var last: Intent? = null
         ui.setContent {
@@ -32,6 +33,15 @@ class PresentationTest {
                 }
             }
         }
+        ui.onNodeWithText("com.shawkikjoha.finora").assertExists()
+        ui.onNodeWithText("Shawkik Islam Joha").assertExists()
+        ui.onNodeWithTag("changes").performScrollTo().performClick()
+        ui.onNodeWithText("What’s new in this build", substring = true).assertExists()
+        assertNull(last)
+        ui.onNodeWithText("OK").performClick()
+        ui.onNodeWithTag("update-preferences").performScrollTo().performClick()
+        ui.onNodeWithTag("include-prereleases").assertIsOff()
+        ui.onNodeWithTag("updates-close").performClick()
         for ((tag, path) in links) {
             ui.onNodeWithTag(tag).performScrollTo().performClick()
             ui.onNodeWithText(repo + path, substring = true).assertExists()
