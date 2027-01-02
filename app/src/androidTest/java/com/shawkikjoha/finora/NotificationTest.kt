@@ -94,9 +94,17 @@ class NotificationTest {
             current
         }
         fun detail(text: String, close: Boolean = true) {
-            ui.waitUntil(20000) {
-                ui.onAllNodes(hasTestTag("reminder-detail") and hasText(text, substring = true))
-                    .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            try {
+                ui.waitUntil(20000) {
+                    ui.onAllNodes(hasTestTag("reminder-detail") and hasText(text, substring = true))
+                        .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                }
+            } catch (timeout: ComposeTimeoutException) {
+                fun count(matcher: SemanticsMatcher) = ui.onAllNodes(matcher)
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).size
+                throw AssertionError("Reminder handoff timed out. Existing detail=" +
+                    count(hasTestTag("reminder-detail")) + ", old title=" + count(hasText(name, substring = true)) +
+                    ", locked=" + count(hasTestTag("locked")) + ", dialogs=" + count(isDialog()), timeout)
             }
             ui.onNodeWithTag("reminder-detail").assertTextContains(text, substring = true)
             if (!close) return
@@ -115,12 +123,20 @@ class NotificationTest {
                 assertNull(alarms.target(token))
                 ui.waitUntil(15000) { alert(rule) == null }
             }
-            // Deliver directly to the resumed instance so task switching cannot mask
-            // stale state. The initial launch above still exercises Android intent routing.
-            scenario.onActivity { activity ->
-                InstrumentationRegistry.getInstrumentation()
-                    .callActivityOnNewIntent(activity, openReminder(app, token))
+            // Android pauses a foreground activity before delivering onNewIntent.
+            // Exercise both handoffs on the original instance without stopping it.
+            fun reopen() {
+                ui.waitForIdle()
+                scenario.moveToState(Lifecycle.State.STARTED)
+                scenario.onActivity { activity ->
+                    check(activity.lifecycle.currentState == Lifecycle.State.STARTED)
+                    InstrumentationRegistry.getInstrumentation()
+                        .callActivityOnNewIntent(activity, openReminder(app, token))
+                }
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                ui.waitForIdle()
             }
+            reopen()
             detail("no longer available")
             // On Oreo the dialog semantics can disappear before the activity window
             // is ready for the next intent. Wait for the actual focus handoff.
@@ -129,11 +145,7 @@ class NotificationTest {
                 scenario.onActivity { focused = it.hasWindowFocus() }
                 focused
             }
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            scenario.onActivity { activity ->
-                InstrumentationRegistry.getInstrumentation()
-                    .callActivityOnNewIntent(activity, openReminder(app, token))
-            }
+            reopen()
             detail("no longer available")
         }
     }

@@ -238,7 +238,12 @@ lock_phase changeAndTimeout
 if [[ "$api" == 35 ]]; then lock_phase privateRecents; fi
 lock_phase disableAfterRestart
 lock_phase disabledColdStart
+# Independent repeats on API 35. notification_phase exits on the first failure.
 notification_phase unlockedNavigation
+if [[ "$api" == 35 ]]; then
+    notification_phase unlockedNavigation
+    notification_phase unlockedNavigation
+fi
 notification_phase paymentAndRestore
 if [[ "$api" == 35 ]]; then notification_phase channelRecovery; fi
 if [[ "$api" == 35 ]]; then
