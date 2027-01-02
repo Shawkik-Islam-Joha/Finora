@@ -12,7 +12,7 @@ internal const val CERT = "0d9515f6e72789dca8028763edf5577e80a806a0cb1fc4ee84efd
 
 internal class UpdateError(val detail: String) : IOException(detail)
 
-internal data class Version private constructor(val name: String) : Comparable<Version> {
+internal class Version private constructor(val name: String) : Comparable<Version> {
     private val base = name.substringBefore('+').substringBefore('-').split('.')
     private val parts = name.substringBefore('+').substringAfter('-', "").split('.')
     val preview = parts.first().isNotEmpty()
