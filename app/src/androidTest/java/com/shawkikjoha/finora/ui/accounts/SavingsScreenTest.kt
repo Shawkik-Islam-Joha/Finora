@@ -86,6 +86,11 @@ class SavingsScreenTest {
         compose.runOnIdle { org.junit.Assert.assertFalse(ledgerRequested) }
         compose.onNodeWithTag("new-goal").performClick()
         awaitTag("save-goal")
+        val field = "Preferred savings account (optional)"
+        compose.onNodeWithTag("choice-$field").performScrollTo().performClick()
+        compose.onNodeWithTag("option-$field-").performClick()
+        compose.onNodeWithTag("choice-$field").assertTextContains("None").performClick()
+        compose.onNodeWithTag("option-$field-s").performClick()
         compose.runOnIdle { org.junit.Assert.assertTrue(ledgerRequested) }
         fill(com.shawkikjoha.finora.R.string.goal_name, "Tuition")
         fill(com.shawkikjoha.finora.R.string.goal_target, "100000")

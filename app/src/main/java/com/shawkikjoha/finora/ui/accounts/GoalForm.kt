@@ -1,7 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
 import com.shawkikjoha.finora.ui.theme.baseCurrency
-import com.shawkikjoha.finora.ui.components.ChoiceLabel
 
 import com.shawkikjoha.finora.ui.theme.displayPoisha
 import com.shawkikjoha.finora.ui.theme.displayAmount
@@ -24,20 +23,6 @@ import com.shawkikjoha.finora.ui.components.ColorPicker
 import com.shawkikjoha.finora.ui.components.DayPicker
 import java.time.LocalDate
 import java.util.UUID
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Choices(values: List<Pair<String, String>>, selected: String?, select: (String) -> Unit) {
-    if (values.size > 16) {
-        LongChoiceList(values, selected, select)
-        return
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        values.forEach { (id, name) ->
-            FilterChip(selected == id, { select(id) }, { ChoiceLabel(name) }, Modifier.weight(1f))
-        }
-    }
-}
 
 @Composable
 private fun GoalField(label: Int, text: String, limit: Int, numeric: Boolean = false, change: (String) -> Unit) {
@@ -72,7 +57,7 @@ internal fun GoalForm(
     var color by rememberSaveable { mutableStateOf(goal?.color) }
     var account by rememberSaveable {
         mutableStateOf(goal?.preferred?.takeIf { id -> savings.any { it.account.id == id } }
-            ?: savings.singleOrNull()?.account?.id)
+            ?: if (action == GoalAction.EDIT) null else savings.singleOrNull()?.account?.id)
     }
     var amount by rememberSaveable { mutableStateOf("") }
     var transfer by rememberSaveable { mutableStateOf(false) }
@@ -105,35 +90,37 @@ internal fun GoalForm(
                 if (editing) {
                     GoalField(R.string.goal_name, name, 60) { name = it }
                     GoalField(R.string.goal_target, target, 64, true) { target = it }
-                    Choices(GoalType.entries.map { it.name to it.label() }, type.name) { type = GoalType.valueOf(it) }
-                    Text(stringResource(R.string.goal_priority))
-                    Choices(Priority.entries.map { it.name to it.label() }, priority.name) { priority = Priority.valueOf(it) }
+                    FormChoice("Goal type", GoalType.entries.map { it.name to it.label() }, type.name) { type = GoalType.valueOf(it) }
+                    FormChoice(stringResource(R.string.goal_priority), Priority.entries.map { it.name to it.label() }, priority.name, compact = true) { priority = Priority.valueOf(it) }
                     OutlinedButton({ picker = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.goal_deadline) + (deadline?.let { " · " + it } ?: "")) }
                     if (deadline != null) TextButton({ day = null }) { Text(stringResource(R.string.goal_clear_date)) }
                 }
                 if (editing || adding || deduct) {
-                    Text(stringResource(if (editing) R.string.goal_link else R.string.goal_account))
-                    Choices(savings.map { it.account.id to it.account.name }, account) {
-                        account = if (editing && account == it) null else it
+                    val options = savings.map { it.account.id to it.account.name }
+                    FormChoice(
+                        stringResource(if (editing) R.string.goal_link else R.string.goal_account),
+                        if (editing) listOf("" to "None") + options else options,
+                        account.orEmpty(),
+                    ) {
+                        account = it.ifEmpty { null }
                         other = null
                     }
                     if (savings.isEmpty()) Text(stringResource(R.string.goal_need_account))
                 }
                 if (adding || deduct) {
-                    if (adding) Choices(listOf("local" to stringResource(R.string.goal_allocate),
+                    if (adding) FormChoice("Allocation method", listOf("local" to stringResource(R.string.goal_allocate),
                         "cash" to stringResource(R.string.goal_fund)), if (transfer) "cash" else "local") {
                         transfer = it == "cash"
                     }
                     if (available != null) Text(stringResource(if (deduct) R.string.goal_held else R.string.goal_free, available.displayAmount()))
                     GoalField(if (creating) R.string.goal_initial else R.string.goal_amount, amount, 64, true) { amount = it }
                     if (needsAccount || adding && transfer) {
-                        Text(stringResource(if (adding) R.string.tx_from else R.string.goal_to))
-                        Choices(candidates.map { it.account.id to (it.account.name + " · " + it.balance.displayAmount()) }, other) { other = it }
+                        FormChoice(stringResource(if (adding) R.string.tx_from else R.string.goal_to),
+                            candidates.map { it.account.id to (it.account.name + " · " + it.balance.displayAmount()) }, other) { other = it }
                         if (candidates.isEmpty()) Text(stringResource(R.string.sv_need_account))
                     }
                     if (action == GoalAction.MOVE) {
-                        Text(stringResource(R.string.goal_destination))
-                        Choices(peers, other) { other = it }
+                        FormChoice(stringResource(R.string.goal_destination), peers, other) { other = it }
                         if (peers.isEmpty()) Text(stringResource(R.string.goal_need_peer))
                     }
                     if (action == GoalAction.RELEASE) Text(stringResource(R.string.sv_release_help))
@@ -153,7 +140,7 @@ internal fun GoalForm(
                 if (editing) {
                     GoalField(R.string.goal_notes, notes, 500) { notes = it }
                     AccountAvatar(iconFor(icon, AccountType.SAVINGS), color)
-                    Choices(AccountStyle.entries.map { it.key to stringResource(it.label) }, icon) { icon = it }
+                    FormChoice("Goal icon", AccountStyle.entries.map { it.key to stringResource(it.label) }, icon) { icon = it }
                     ColorPicker(color) { color = it }
                 } else if (!adding && !deduct) {
                     Text(goal!!.name + " · " + record!!.saved.displayAmount())

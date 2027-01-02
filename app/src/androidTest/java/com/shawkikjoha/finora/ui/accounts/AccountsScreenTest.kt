@@ -73,7 +73,9 @@ class AccountsScreenTest {
     @Test
     fun createCustomizeEditArchiveAndRestore() {
         // Keep the keyboard closed while tapping controls in the scrollable editor.
-        compose.onNodeWithTag("type-MOBILE_WALLET").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("choice-Account type").performScrollTo().performClick()
+        compose.onNodeWithTag("option-Account type-MOBILE_WALLET").performScrollTo().performClick()
+        compose.onNodeWithTag("choice-Account type").assertTextContains("Mobile wallet")
         compose.onNodeWithTag("icon-savings").performScrollTo().assertIsDisplayed().performClick().assertIsSelected()
         compose.onNodeWithContentDescription("Teal").performScrollTo().assertIsDisplayed().performClick().assertIsSelected()
         compose.onNodeWithTag("account-name").performScrollTo().performTextReplacement("My wallet")

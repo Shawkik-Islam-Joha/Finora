@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.shawkikjoha.finora.ui.components.ChoiceRows
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -78,18 +79,20 @@ internal fun AccountsRoute(
                         item {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                FilterChip(
-                                    selected = !state.archived, onClick = { model.showArchived(false) },
-                                    label = { Text(stringResource(R.string.account_count,
-                                        stringResource(R.string.active_accounts), activeCount), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
-                                    modifier = Modifier.weight(1f).testTag("active-filter"),
-                                )
-                                FilterChip(
-                                    selected = state.archived, onClick = { model.showArchived(true) },
-                                    label = { Text(stringResource(R.string.account_count,
-                                        stringResource(R.string.archived_accounts), archivedCount), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
-                                    modifier = Modifier.weight(1f).testTag("archived-filter"),
-                                )
+                                ChoiceRows(Modifier.weight(1f)) {
+                                    FilterChip(
+                                        selected = !state.archived, onClick = { model.showArchived(false) },
+                                        label = { Text(stringResource(R.string.account_count,
+                                            stringResource(R.string.active_accounts), activeCount), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                                        modifier = Modifier.testTag("active-filter"),
+                                    )
+                                    FilterChip(
+                                        selected = state.archived, onClick = { model.showArchived(true) },
+                                        label = { Text(stringResource(R.string.account_count,
+                                            stringResource(R.string.archived_accounts), archivedCount), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                                        modifier = Modifier.testTag("archived-filter"),
+                                    )
+                                }
                                 OrganizeMenu(state.options, model::organize)
                             }
                         }

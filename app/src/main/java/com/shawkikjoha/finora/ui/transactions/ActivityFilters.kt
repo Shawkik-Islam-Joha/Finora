@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import com.shawkikjoha.finora.ui.components.ChoiceRows
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -189,17 +190,17 @@ private fun Set<String>.toggle(id: String) = if (id in this) this - id else this
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Options(label: Int? = null, content: @Composable FlowRowScope.() -> Unit) {
+private fun Options(label: Int? = null, content: @Composable () -> Unit) {
     Column {
         if (label != null) Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+        ChoiceRows { content() }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FlowRowScope.Option(name: String, tag: String, selected: Boolean, click: () -> Unit) {
-    FilterChip(selected, click, label = { ChoiceLabel(name) }, modifier = Modifier.weight(1f).testTag("filter-$tag"))
+private fun Option(name: String, tag: String, selected: Boolean, click: () -> Unit) {
+    FilterChip(selected, click, label = { ChoiceLabel(name) }, modifier = Modifier.testTag("filter-$tag"))
 }
 
 @Composable
