@@ -150,3 +150,13 @@ Android saved state retains the transaction draft, its initial form and the orig
 #### Device verification
 
 The [M14 results](M7-QA.md#samsung-m14-performance-results) distinguish Android first display from the owner's observed time to a usable balance. Use the [device protocol](M7-QA.md#samsung-m14-test-protocol) with disposable data for regression testing.
+
+## Automatic backups
+
+Starting in M8.3, Home offers optional setup. Use **More → Settings → Backup → Automatic backups** to choose a writable subfolder and keep a separate copy of the passphrase. Enabling or saving the schedule writes a verified backup immediately. Back up now forces a new copy. Disabling releases folder access and removes the local wrapping key. Existing archives remain readable with their original passphrases.
+
+A persisted Android JobScheduler job checks the deadline every six hours, subject to power management. The next check is measured from a successful run, including an unchanged check, in local calendar days (1, 3 or 7) or one calendar month. Short months clamp to their final day. After repeated failures Finora posts a private status alert if permitted.
+
+The device-only schedule, folder grant, Android Keystore-wrapped secret and file journal stay outside the ZIP. No broad storage permission is needed. A chosen provider may sync files. The job can run while app lock protects the UI.
+
+The automatic writer shares the manual ZIP format and serializes with manual backup and restore activation. It compares the payload digests without the timestamped manifest. Only recorded document URIs with matching names and verified contents are eligible for rotation. A third file can exist during verification or until an interrupted deletion succeeds. The next run reconciles the journal before writing again. Incomplete or externally changed files may require manual cleanup. Previous folders and files from other installations are outside the active two-copy limit.

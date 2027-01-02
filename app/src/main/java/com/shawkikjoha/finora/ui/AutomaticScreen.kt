@@ -1,6 +1,5 @@
 package com.shawkikjoha.finora.ui
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -57,6 +56,7 @@ internal fun AutomaticScreen(app: FinoraApplication, close: () -> Unit) {
     var confirm by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    val scroll = rememberScrollState()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) tree = uri
         message = if (uri == null) "Folder selection cancelled." else null
@@ -73,11 +73,12 @@ internal fun AutomaticScreen(app: FinoraApplication, close: () -> Unit) {
             catch (_: Exception) {
                 message = "Could not finish. Check free space and folder access, or select the folder again and enter a new passphrase."
             } finally { busy = false }
+            scroll.scrollTo(0)
         }
     }
     val leave = { if (!busy) close() }
     FeaturePage(back = leave, busy = busy, secure = true) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TextButton(leave, enabled = !busy) { Text("Back") }
             Text("Automatic backups", style = MaterialTheme.typography.headlineSmall)
@@ -85,9 +86,10 @@ internal fun AutomaticScreen(app: FinoraApplication, close: () -> Unit) {
             val format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
             Text(if (enabled) "On · " + auto.interval.label else "Off")
             if (enabled) {
+                Text("Current folder · " + auto.folder?.lastPathSegment.orEmpty())
                 Text("Last verified backup · " + if (auto.last == 0L) "None yet" else format.format(Date(auto.last)))
                 Text("Estimated next check · " + if (auto.due <= System.currentTimeMillis()) "Pending" else format.format(Date(auto.due)))
-                if (auto.failures > 0) Text("Backup failed. Finora will retry automatically.", color = MaterialTheme.colorScheme.error)
+                if (auto.failures > 0) Text("Backup needs attention. Check the folder and retry.", color = MaterialTheme.colorScheme.error)
                 OutlinedButton({
                     runTask("Encrypted ZIP saved and verified.") { auto.runDue(force = true) }
                 }, enabled = !busy) { Text("Back up now") }
@@ -106,7 +108,7 @@ internal fun AutomaticScreen(app: FinoraApplication, close: () -> Unit) {
                 Text(if (tree == null) "Choose folder" else "Change folder")
             }
             tree?.let { Text(it.lastPathSegment ?: it.authority.orEmpty()) }
-            FormChoice("Frequency", Interval.entries.map { it.name to it.label }, period.name) {
+            if (!busy) FormChoice("Frequency", Interval.entries.map { it.name to it.label }, period.name) {
                 period = Interval.valueOf(it)
             }
             Text("Keep your passphrase separately. You need it to restore on another device. Finora cannot recover it. Changing it affects only new backups.")
@@ -130,15 +132,13 @@ internal fun AutomaticScreen(app: FinoraApplication, close: () -> Unit) {
                 runTask("Schedule saved and backup verified.") {
                     try { auto.configure(folder, frequency, secret) }
                     finally { secret?.fill(Char.MIN_VALUE) }
-                    auto.runDue(force = true)
                 }
             }, enabled = !busy && tree != null && password == confirm &&
                 (password.trim().length >= 12 || enabled && password.isEmpty()),
                 modifier = Modifier.fillMaxWidth()) {
                 Text(if (enabled) "Save and back up" else "Enable and back up")
             }
-            if (busy) Text("Saving and verifying…")
-            message?.let { Text(it) }
+            if (busy) Text("Please wait…")
         }
     }
 }

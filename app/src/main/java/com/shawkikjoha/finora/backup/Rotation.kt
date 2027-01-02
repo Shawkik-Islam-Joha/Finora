@@ -21,11 +21,10 @@ internal class Rotation(
     fun recover(): List<CopyRecord> {
         val records = load()
         require(records.size <= 3)
-        if (records.size < 3) return records.filter { valid(it) }.also { if (it != records) save(it) }
-        // Verify newest first. A missing or edited document no longer belongs to the rotation.
-        val surviving = records.filter { valid(it) }
+        // A missing or edited document no longer belongs to the rotation.
+        val surviving = records.filter(valid)
         if (surviving.size == 3) retire(surviving.first())
-        return surviving.takeLast(2).also(save)
+        return surviving.takeLast(2).also { if (it != records) save(it) }
     }
 
     fun stage(previous: List<CopyRecord>, fresh: CopyRecord, write: () -> Unit) {
@@ -37,3 +36,7 @@ internal class Rotation(
         save((previous + fresh).takeLast(2))
     }
 }
+
+internal fun needsPublication(force: Boolean, latest: CopyRecord?, previousUri: String?,
+    signature: String, previousSignature: String?): Boolean =
+    force || latest == null || latest.uri != previousUri || signature != previousSignature

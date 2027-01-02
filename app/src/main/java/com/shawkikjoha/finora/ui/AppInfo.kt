@@ -74,7 +74,7 @@ internal fun AboutScreen(close: () -> Unit, launch: (Intent) -> Unit = LocalCont
                 SettingsRow(R.drawable.ic_category_book, "What’s new", "Release notes", "changes") { open("/blob/main/CHANGELOG.md") }
                 SettingsRow(R.drawable.ic_category_tag, "Open source license", "MIT · Shawkik Islam Joha", "license") { open("/blob/main/LICENSE") }
                 SettingsRow(R.drawable.ic_lock, "Privacy", "How Finora handles your data", "privacy-info") {
-                    message = "Finora stores records locally and excludes them from Android backup and device transfer. It has no internet permission.\n\nApp lock protects access and blocks screenshots while enabled. It does not encrypt the database. Android handles biometrics. Optional reminder alerts omit financial details.\n\nYou choose where to save files. ZIP backups are encrypted. CSV exports and extracted files are readable. Your chosen storage provider may sync them. External links open outside Finora."
+                    message = "Finora stores records locally and excludes them from Android backup and device transfer. It has no internet permission.\n\nApp lock protects access and blocks screenshots while enabled. It does not encrypt the database. Android handles biometrics. Optional reminder alerts omit financial details.\n\nYou choose where to save files. ZIP backups are encrypted. Optional automatic backups use a device-protected passphrase and can run while locked. CSV exports and extracted files are readable. Your chosen storage provider may sync them. External links open outside Finora."
                 }
                 SettingsRow(R.drawable.ic_category_next, "GitHub", "Source code and issues", "repository") { open("") }
             }

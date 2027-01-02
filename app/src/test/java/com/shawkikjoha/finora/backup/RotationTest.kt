@@ -48,6 +48,22 @@ class RotationTest {
         assertTrue(manual in files)
     }
 
+    @Test fun skipOnlyWhenTheLatestVerifiedCopyStillMatches() {
+        assertFalse(needsPublication(false, b, b.uri, "same", "same"))
+        assertTrue(needsPublication(true, b, b.uri, "same", "same"))
+        assertTrue(needsPublication(false, a, b.uri, "same", "same"))
+        assertTrue(needsPublication(false, null, b.uri, "same", "same"))
+        assertTrue(needsPublication(false, b, b.uri, "new", "old"))
+    }
+
+    @Test fun blockedDeletionRetriesBeforeAnotherWrite() {
+        val blocked = Rotation({ journal }, { journal = it }, files::contains) { throw SecurityException() }
+        assertTrue(runCatching { blocked.stage(journal, c) { files.add(c) } }.isFailure)
+        assertEquals(listOf(a, b, c), journal)
+        assertEquals(listOf(b, c), rotation().recover())
+        assertEquals(listOf(a), removed)
+    }
+
     @Test fun calendarIntervalsClampAtEndOfMonth() {
         val start = ZonedDateTime.parse("2028-01-31T09:30:00+06:00")
         assertEquals(start.plusDays(29).toInstant().toEpochMilli(), Interval.MONTHLY.after(start))

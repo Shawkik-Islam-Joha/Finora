@@ -34,7 +34,13 @@ internal class ScheduledBackups(private val app: FinoraApplication) {
     val failures get() = prefs.getInt("failures", 0)
 
     // A single persisted job polls the calendar deadline. Android can defer it in Doze.
-    fun schedule() {
+    fun repairSchedule() {
+        if (folder != null) runCatching { schedule() }.onFailure {
+            prefs.edit().putInt("failures", failures + 1).apply()
+        }
+    }
+
+    private fun schedule() {
         if (scheduler.getPendingJob(JOB) != null) return
         val info = JobInfo.Builder(JOB, ComponentName(app, BackupJob::class.java))
             .setPersisted(true).setPeriodic(6 * 3600_000L).build()
@@ -66,6 +72,7 @@ internal class ScheduledBackups(private val app: FinoraApplication) {
         }
         if (old != null && old != tree) release(old)
         if (previous != null && previous != alias) runCatching { BackupKey(previous).remove() }
+        writeSnapshot(tree, true)
     }
 
     suspend fun disable() = backupGate.withLock {
@@ -98,8 +105,15 @@ internal class ScheduledBackups(private val app: FinoraApplication) {
             },
             valid = { record ->
                 val uri = Uri.parse(record.uri)
+                // An interrupted or offline provider must not look like an empty folder.
+                check(uri.authority == tree.authority &&
+                    DocumentsContract.getTreeDocumentId(uri) == DocumentsContract.getTreeDocumentId(tree))
                 val name = checkNotNull(resolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
-                    null, null, null)).use { if (it.moveToFirst()) it.getString(0) else null }
+                    null, null, null)).use {
+                    check(!it.extras.getBoolean(DocumentsContract.EXTRA_LOADING))
+                    check(!it.extras.containsKey(DocumentsContract.EXTRA_ERROR))
+                    if (it.moveToFirst()) it.getString(0) else null
+                }
                 name == record.name && NewDocument(resolver, uri).read().use {
                     it.measure(job, 64L * 1024 * 1024) == record.digest
                 }
@@ -114,6 +128,10 @@ internal class ScheduledBackups(private val app: FinoraApplication) {
     suspend fun runDue(force: Boolean = false) = backupGate.withLock {
         val tree = folder ?: return@withLock
         if (!force && due > System.currentTimeMillis()) return@withLock
+        writeSnapshot(tree, force)
+    }
+
+    private suspend fun writeSnapshot(tree: Uri, force: Boolean) {
         try {
             val secret = BackupKey(checkNotNull(prefs.getString("alias", null)))
                 .unwrap(checkNotNull(prefs.getString("secret", null)))
@@ -123,11 +141,9 @@ internal class ScheduledBackups(private val app: FinoraApplication) {
                 }, app.cacheDir, secret) { file, signature, job ->
                     val rotation = rotation(tree, job)
                     val copies = rotation.recover()
-                    val newest = copies.lastOrNull()
-                    val unchanged = newest != null && newest.uri == prefs.getString("latest", null) &&
-                        signature == prefs.getString("signature", null)
                     val edit = prefs.edit()
-                    if (force || !unchanged) {
+                    if (needsPublication(force, copies.lastOrNull(), prefs.getString("latest", null),
+                            signature, prefs.getString("signature", null))) {
                         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
                         val name = "Finora-auto-" + System.currentTimeMillis() + "-" + UUID.randomUUID() + ".zip"
                         val hash = file.inputStream().use { it.measure(job, file.length()) }

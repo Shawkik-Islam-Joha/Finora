@@ -28,6 +28,7 @@ class FinoraApplication : Application() {
         super.onCreate()
         clearAbandoned(this, active.value?.id)
         reminderAlarms
+        automatic.repairSchedule()
     }
 
     private val original by lazy { Repositories(FinoraDatabase.open(this), homeStore, savingsStore) }

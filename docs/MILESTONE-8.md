@@ -25,13 +25,17 @@ The current stable release is [1.0.0](RELEASE-1.0.0.md). These are planned chang
 
 ## M8.3 · Automatic encrypted backups
 
-- [ ] Offer setup once on first launch and once to upgrading users. Support skipping, enabling later, changing folders and disabling in Settings → Backup.
-- [ ] Use Android’s folder picker and persist only the selected folder grant. Explain provider sync and handle cancellation, lost access and unavailable storage without broad storage permissions.
+- [x] Offer setup once on first launch and once to upgrading users. Support skipping, enabling later, changing folders and disabling in Settings → Backup.
+- [x] Use Android’s folder picker and persist only the selected folder grant. Explain provider sync and handle cancellation, lost access and unavailable storage without broad storage permissions.
 - [ ] Reuse the [encrypted ZIP format](M6-DATA.md#encrypted-zip-backup-v1). Protect the local backup secret with Android Keystore. Verify recovery on another device using the user's passphrase alone. Explain lost-passphrase risks.
-- [ ] Schedule unique background work for daily, every three days, weekly or monthly backups. Define month-end behavior, show estimated next run and last success, and support Back up now.
-- [ ] Skip unchanged scheduled snapshots, avoid concurrent writes and retry transient failures. Show persistent failures in Settings and notify when permitted.
-- [ ] Keep at most two completed automatic copies. Stage and verify the replacement before retiring the oldest. Reconcile interrupted rotation safely and never delete manual backups or unrelated files.
+- [x] Schedule unique background work for daily, every three days, weekly or monthly backups. Define month-end behavior, show estimated next run and last success, and support Back up now.
+- [x] Skip unchanged scheduled snapshots, avoid concurrent writes and retry transient failures. Show persistent failures in Settings and notify when permitted.
+- [x] Keep at most two completed automatic copies. Stage and verify the replacement before retiring the oldest. Reconcile interrupted rotation safely and never delete manual backups or unrelated files.
 - [ ] Test low space, reboot, power saving, revoked access, invalidated keys, failed verification, skipped runs and recovery from either copy.
+
+[Android CI](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53302499986) passed the initial rotation, calendar and ZIP recovery tests. Both test archives were restored with the original passphrase after removing the wrapping key. Cross-device and physical storage tests remain open.
+
+On the M14 use a disposable ledger and a dedicated folder. Verify setup and skipping, keep a manual ZIP beside the automatic copies, create three changed snapshots and restore each retained copy on a second device. Confirm a scheduled check skips unchanged data. Repeat after reboot, battery saver, lost folder access and a low-space failure. Verify recovery and disablement in Settings. See [backup behavior](ARCHITECTURE.md#automatic-backups).
 
 ## M8.4 · Bulk CSV and JSON import
 
