@@ -16,10 +16,12 @@ The current stable release is [1.0.0](RELEASE-1.0.0.md). These are planned chang
 
 ## M8.2 · In-app PIN keypad
 
-- [ ] Use a themed 0–9 keypad for setup, confirmation, unlock, PIN changes and verification. Suppress the system keyboard for app PINs only.
-- [ ] Add animated masked indicators, backspace, optional haptics and a biometric shortcut. Auto-submit once at the known PIN length and support existing PIN lengths.
-- [ ] Preserve retry limits, lockouts, PIN fallback and biometric enrollment handling. Clear sensitive input on backgrounding and never expose the entered PIN in logs, saved state or accessibility announcements.
+- [x] Use a themed 0–9 keypad for setup, confirmation, unlock, PIN changes and verification. Suppress the system keyboard for app PINs only.
+- [x] Add animated masked indicators, backspace, optional haptics and a biometric shortcut. Auto-submit once at the known PIN length and support existing PIN lengths.
+- [x] Preserve retry limits, lockouts, PIN fallback and biometric enrollment handling. Clear sensitive input on backgrounding and never expose the entered PIN in logs, saved state or accessibility announcements.
 - [ ] Test rapid taps, mistakes, rotation, TalkBack, lock-screen return and notification navigation with existing and new PINs.
+
+[Android CI](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53290548855) passed enrollment, mismatch correction, PIN replacement, timeout, protected notification navigation and upgraded ledger checks. The keypad uses the existing six-digit policy and respects Android touch feedback settings. Verify TalkBack, haptics and biometric fallback on the M14 before closing device QA.
 
 ## M8.3 · Automatic encrypted backups
 

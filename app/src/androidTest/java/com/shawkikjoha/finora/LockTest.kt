@@ -62,6 +62,17 @@ class LockTest {
             ui.activity.protection.biometricResult(null)
         }
         if (!strongBiometrics(app)) ui.onNodeWithText("Use biometrics").assertDoesNotExist()
+        // Dispatch five taps before recomposition. A partial PIN must not unlock or survive leaving.
+        val press = requireNotNull(ui.onNodeWithTag("pin-key-5").fetchSemanticsNode()
+            .config[SemanticsActions.OnClick].action)
+        ui.runOnIdle { repeat(5) { press() } }
+        ui.onNodeWithTag("unlock-pin").assert(
+            SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription,
+                "5 of 6 digits entered"))
+        ui.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        ui.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        waitTag("locked")
+        ui.onNodeWithTag("pin-erase").assertIsNotEnabled()
         enter("unlock-pin", "58")
         ui.activityRule.scenario.recreate()
         waitTag("locked")
