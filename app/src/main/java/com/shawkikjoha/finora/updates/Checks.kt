@@ -1,0 +1,91 @@
+package com.shawkikjoha.finora.updates
+
+import android.app.*
+import android.app.job.*
+import android.content.*
+import androidx.datastore.preferences.core.*
+import androidx.datastore.preferences.preferencesDataStore
+import com.shawkikjoha.finora.MainActivity
+import com.shawkikjoha.finora.R
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import java.io.IOException
+
+internal val Context.updateStore by preferencesDataStore(name = "updates")
+internal val prereleases = booleanPreferencesKey("include-prereleases")
+internal val automatic = booleanPreferencesKey("automatic")
+internal val wifiOnly = booleanPreferencesKey("wifi-only")
+internal val notices = booleanPreferencesKey("notifications")
+internal val days = intPreferencesKey("interval-days")
+internal val checked = longPreferencesKey("last-check")
+internal val skipped = stringPreferencesKey("skip")
+internal val later = longPreferencesKey("later")
+private const val JOB = 8311
+internal const val CHANNEL = "finora_updates"
+
+internal fun Context.scheduleUpdates(p: Preferences): Boolean {
+    val scheduler = requireNotNull(getSystemService(JobScheduler::class.java))
+    if (p[automatic] != true) {
+        scheduler.cancel(JOB)
+        return true
+    }
+    val period = (p[days] ?: 7).coerceIn(1, 30) * 86400000L
+    if (scheduler.getPendingJob(JOB)?.intervalMillis == period) return true
+    val job = JobInfo.Builder(JOB, ComponentName(this, UpdateJob::class.java))
+        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+        .setPersisted(true).setPeriodic(period).build()
+    return scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
+}
+
+internal fun Context.clearUpdateNotice() = getSystemService(NotificationManager::class.java)?.cancel(JOB)
+
+internal suspend fun Context.checkUpdates(p: Preferences): Release? {
+    val result = fetchRelease(p[prereleases] == true)
+    currentCoroutineContext().ensureActive()
+    updateStore.edit { it[checked] = System.currentTimeMillis() }
+    return result
+}
+
+class UpdateJob : JobService() {
+    private var task: Job? = null
+    override fun onStartJob(params: JobParameters): Boolean {
+        task = CoroutineScope(Dispatchers.Main.immediate).launch {
+            var retry = false
+            try {
+                val prefs = updateStore.data.first()
+                if (prefs[automatic] == true) {
+                    val release = checkUpdates(prefs)
+                    val now = updateStore.data.first()
+                    if (release?.asset != null && now[automatic] == true && now[notices] != false &&
+                        (!release.preview || now[prereleases] == true) && now[skipped] != release.version.name &&
+                        (now[later] ?: 0L) <= System.currentTimeMillis()) notifyUpdate(release)
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (failure: Exception) {
+                retry = failure is IOException && failure !is UpdateError
+            }
+            jobFinished(params, retry)
+        }
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters): Boolean {
+        task?.cancel()
+        return true
+    }
+
+    private fun notifyUpdate(release: Release) {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        if (!manager.areNotificationsEnabled()) return
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT))
+        val open = PendingIntent.getActivity(this, JOB, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        manager.notify(JOB, Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_restore)
+            .setContentTitle("Finora ${release.version.name} available")
+            .setContentText("Open More → About → Check for updates.").setContentIntent(open)
+            .setAutoCancel(true).build())
+    }
+}

@@ -97,7 +97,7 @@ internal fun SettingsScreen(app: FinoraApplication, store: DataStore<Preferences
                 if (lock != null) entry(R.drawable.ic_lock, "App lock",
                     if (lock.enabled) "On · PIN and biometric settings" else "Off · Protect access to Finora",
                     "app-lock", keywords = "privacy security PIN biometrics fingerprint") { page = SettingsPage.LOCK }
-                entry(R.drawable.ic_restore, "App updates", "Release channel and manual checks",
+                entry(R.drawable.ic_restore, "App updates", "Checks, downloads and notifications",
                     "settings-updates", keywords = "prereleases stable GitHub") { page = SettingsPage.UPDATES }
                 if (filter.isEmpty()) {
                     HorizontalDivider()

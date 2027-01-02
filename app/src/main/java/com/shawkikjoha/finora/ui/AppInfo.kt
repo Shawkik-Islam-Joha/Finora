@@ -51,8 +51,9 @@ internal fun PageTitle(title: String, close: () -> Unit, tag: String, extra: @Co
 @Composable
 internal fun AboutScreen(close: () -> Unit, launch: (Intent) -> Unit = LocalContext.current::startActivity) {
     var preferences by rememberSaveable { mutableStateOf(false) }
+    var checkNow by rememberSaveable { mutableStateOf(false) }
     if (preferences) {
-        UpdatePreferences { preferences = false }
+        UpdatePreferences({ preferences = false; checkNow = false }, checkNow)
         return
     }
     val info = remember { ReleaseInfo.installed() }
@@ -82,11 +83,12 @@ internal fun AboutScreen(close: () -> Unit, launch: (Intent) -> Unit = LocalCont
                 ListItem(headlineContent = { Text("Developer") }, supportingContent = { Text(info.developer) })
                 AboutHeading("Updates")
                 SettingsRow(R.drawable.ic_restore, "Check for updates",
-                    if (previews) "All releases on GitHub" else "Latest stable release on GitHub", "updates") {
-                    open(if (previews) "/releases" else "/releases/latest")
+                    if (previews) "Check GitHub including previews" else "Check GitHub for stable releases", "updates") {
+                    checkNow = true
+                    preferences = true
                 }
                 SettingsRow(R.drawable.ic_category_book, "What’s new", "Highlights in this build", "changes") {
-                    message = "What’s new in this build\n\n• Choose from dropdown menus in compact forms.\n\n• Enter your PIN on Finora’s keypad.\n\n• Schedule encrypted backups and keep two verified copies.\n\n• Import transactions from CSV or JSON in Activity. Review duplicates and new accounts before saving.\n\n• See a theme-aware Finora icon in More and About."
+                    message = "What’s new in this build\n\n• Choose from dropdown menus in compact forms.\n\n• Enter your PIN on Finora’s keypad.\n\n• Schedule encrypted backups and keep two verified copies.\n\n• Import transactions from CSV or JSON in Activity. Review duplicates and new accounts before saving.\n\n• Check for signed updates in About.\n\n• See a theme-aware Finora icon in More and About."
                 }
                 SettingsRow(R.drawable.ic_category_book, "Release history", "Versions and notes on GitHub", "release-history") { open("/releases") }
                 SettingsRow(R.drawable.ic_settings, "Update preferences",
@@ -94,7 +96,7 @@ internal fun AboutScreen(close: () -> Unit, launch: (Intent) -> Unit = LocalCont
                 AboutHeading("Project and privacy")
                 SettingsRow(R.drawable.ic_category_tag, "Open source license", "MIT · ${info.developer}", "license") { open("/blob/main/LICENSE") }
                 SettingsRow(R.drawable.ic_lock, "Privacy", "How Finora handles your data", "privacy-info") {
-                    message = "Finora stores records locally and excludes them from Android backup and device transfer. It has no internet permission.\n\nApp lock protects access and blocks screenshots while enabled. It does not encrypt the database. Android handles biometrics. Optional reminder alerts omit financial details.\n\nYou choose where to save files. ZIP backups are encrypted. Optional automatic backups use a device-protected passphrase and can run while locked. CSV exports and extracted files are readable. Your chosen storage provider may sync them. External links open outside Finora."
+                    message = "Finora stores records locally and excludes them from Android backup and device transfer. Network access is limited to app updates. A manual check or optional scheduled check requests public releases from GitHub. GitHub sees your IP address. Downloads need approval and may use GitHub’s asset server. Finora sends no financial records or account identifiers. Android asks before installation.\n\nApp lock protects access and blocks screenshots while enabled. It does not encrypt the database. Android handles biometrics. Optional reminder alerts omit financial details.\n\nYou choose where to save files. ZIP backups are encrypted. Optional automatic backups use a device-protected passphrase and can run while locked. CSV exports and extracted files are readable. Your chosen storage provider may sync them. External links open outside Finora."
                 }
                 SettingsRow(R.drawable.ic_category_next, "GitHub", "Source code", "repository") { open("") }
                 SettingsRow(R.drawable.ic_info, "Report an issue", "Keep financial details private", "report-issue") { open("/issues/new") }

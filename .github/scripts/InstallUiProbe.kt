@@ -28,7 +28,7 @@ class InstallUiProbe {
         assertTrue(runBlocking { app.transactions.observeOverview().first().let {
             it.history.isEmpty() && it.accounts.rows.isEmpty()
         } })
-        assertEquals(PackageManager.PERMISSION_DENIED, app.checkSelfPermission("android.permission.INTERNET"))
+        assertEquals(PackageManager.PERMISSION_GRANTED, app.checkSelfPermission("android.permission.INTERNET"))
         assertFalse(app.reminderAlarms.enabled.value)
         assertEquals(Build.VERSION.SDK_INT < 33, app.reminderAlarms.permitted)
         ui.onNodeWithTag("go-accounts").performClick()
@@ -54,7 +54,7 @@ class InstallUiProbe {
     @Test fun restart() {
         balance("৳123.45")
         assertTrue(app.reminderAlarms.available && app.reminderAlarms.enabled.value)
-        assertEquals(PackageManager.PERMISSION_DENIED, app.checkSelfPermission("android.permission.INTERNET"))
+        assertEquals(PackageManager.PERMISSION_GRANTED, app.checkSelfPermission("android.permission.INTERNET"))
     }
 
     @Test fun upgraded() {

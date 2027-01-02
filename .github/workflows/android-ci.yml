@@ -185,7 +185,7 @@ jobs:
               "BackupTest.failedDestinationsAndCancellation",
               "BackupTest.rejectInvalidArchiveAndRollbackAtEachBoundary",
               "LockTest.protectedChangesAndPersistentThrottle",
-              "OfflinePolicyTest.installedAppDisablesAutomaticBackupAndHasNoInternetPermission",
+              "OfflinePolicyTest.installedAppLimitsPermissionsAndDisablesAndroidBackup",
               "OfflinePolicyTest.interruptedTransfersLeaveNoNamedCacheFiles",
               "HomeDashboardTest.privacyMasksEverySectionAndLayoutResetKeepsItHidden",
               "HomeDashboardTest.optionalWealthAndInsightsShareBalancesAndPrivacy",

@@ -11,7 +11,7 @@ import org.junit.Test
 
 class OfflinePolicyTest {
     @Suppress("DEPRECATION")
-    @Test fun installedAppDisablesAutomaticBackupAndHasNoInternetPermission() {
+    @Test fun installedAppLimitsPermissionsAndDisablesAndroidBackup() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
         assertEquals("com.shawkikjoha.finora", context.packageName)
@@ -19,7 +19,11 @@ class OfflinePolicyTest {
         val requested = info.requestedPermissions.orEmpty().toSet()
         assertTrue(Manifest.permission.RECEIVE_BOOT_COMPLETED in requested)
         assertTrue("android.permission.POST_NOTIFICATIONS" in requested)
-        val allowed = setOf("android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT",
+        val delivery = setOf(Manifest.permission.INTERNET, Manifest.permission.ACCESS_NETWORK_STATE,
+            Manifest.permission.REQUEST_INSTALL_PACKAGES)
+        assertTrue(requested.containsAll(delivery))
+        assertFalse(android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted)
+        val allowed = delivery + setOf("android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT",
             "android.permission.POST_NOTIFICATIONS", Manifest.permission.RECEIVE_BOOT_COMPLETED,
             context.packageName + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
         assertEquals(emptySet<String>(), requested - allowed)

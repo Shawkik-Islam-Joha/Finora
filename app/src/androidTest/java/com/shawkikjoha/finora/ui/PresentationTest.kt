@@ -20,7 +20,7 @@ class PresentationTest {
 
     @Test fun externalLinksHandleMissingAndRestrictedBrowsers() {
         val repo = "https://github.com/Shawkik-Islam-Joha/Finora"
-        val links = mapOf("updates" to "/releases/latest", "release-history" to "/releases",
+        val links = mapOf("release-history" to "/releases",
             "report-issue" to "/issues/new",
             "license" to "/blob/main/LICENSE", "repository" to "")
         var last: Intent? = null
@@ -40,7 +40,13 @@ class PresentationTest {
         assertNull(last)
         ui.onNodeWithText("OK").performClick()
         ui.onNodeWithTag("update-preferences").performScrollTo().performClick()
+        ui.waitUntil(5000) { ui.onAllNodesWithTag("include-prereleases").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("include-prereleases").assertIsOff()
+        ui.onNodeWithTag("auto-checks").assertIsOff()
+        ui.onNodeWithTag("wifi-only").assertIsOn()
+        ui.onNodeWithTag("update-notices").assertIsOn()
+        ui.onNodeWithTag("check-now").assertExists()
+        assertNull(last)
         ui.onNodeWithTag("updates-close").performClick()
         for ((tag, path) in links) {
             ui.onNodeWithTag(tag).performScrollTo().performClick()
@@ -50,7 +56,7 @@ class PresentationTest {
             ui.onNodeWithText("OK").performClick()
         }
         ui.onNodeWithTag("privacy-info").performScrollTo().performClick()
-        ui.onNodeWithText("no internet permission", substring = true).assertExists()
+        ui.onNodeWithText("Network access is limited to app updates", substring = true).assertExists()
     }
 
     @Test fun previewModesAndDynamicFallback() {
