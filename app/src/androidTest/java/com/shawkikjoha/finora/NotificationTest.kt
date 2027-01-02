@@ -314,10 +314,11 @@ class ReminderNavigationTest : NotificationFixture() {
             }
             return null
         }
+        var closedWindow: Int? = null
         fun detail(expected: String, close: Boolean = true) {
             val root = awaitWindow("Expected reminder: $expected") {
                 automation.rootInActiveWindow?.takeIf {
-                    it.packageName == app.packageName && it.findLabel(expected) != null &&
+                    it.windowId != closedWindow && it.packageName == app.packageName && it.findLabel(expected) != null &&
                         it.findLabel("Close reminder") != null
                 }
             }
@@ -328,6 +329,7 @@ class ReminderNavigationTest : NotificationFixture() {
             }
             assertNull(snooze)
             assertNull(root.findLabel(name))
+            closedWindow = root.windowId
             var button = requireNotNull(root.findLabel("Close reminder"))
             while (!button.isClickable) button = requireNotNull(button.parent)
             assertTrue(button.performAction(AccessibilityNodeInfo.ACTION_CLICK))
@@ -346,13 +348,12 @@ class ReminderNavigationTest : NotificationFixture() {
             }
             reopen()
             detail("no longer available")
-            // A closed dialog must not satisfy the next assertion from a cached window.
+            // Oreo can report no accessibility root between dialogs. Require the
+            // host to regain focus and a distinct window ID on the next open.
             awaitCondition {
                 var focused = false
                 scenario.onActivity { focused = it.hasWindowFocus() }
-                focused && automation.rootInActiveWindow?.let {
-                    it.packageName == app.packageName && it.findLabel("Close reminder") == null
-                } == true
+                focused
             }
             reopen()
             detail("no longer available")
