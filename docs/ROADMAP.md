@@ -16,9 +16,24 @@
 | M6 | 0.9.0 | [Encrypted ZIP backup and restore](M6-DATA.md#encrypted-zip-backup-v1), CSV portability, app lock, local reminders, [appearance settings](M6-DATA.md#settings-and-themes) and [adaptive launcher artwork](../branding/README.md) |
 | M7 | [1.0.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v1.0.0) | [All 39 checks](MILESTONE-7.md), including reconciliation, migrations, recovery, privacy, accessibility, launcher masks and themed icons, performance, signing and publication |
 
-## After 1.0.0
+## Milestone 8 · 1.1.0 · In progress
 
-No next milestone or release date has been scheduled. [Report a bug or propose a feature](https://github.com/Shawkik-Islam-Joha/Finora/issues) without sharing personal records, credentials or backup files.
+[Implementation and release checklist](MILESTONE-8.md) · Target version code 8 · Release date pending
+
+| Step | Scope |
+| --- | --- |
+| M8.1 | Responsive forms and dropdowns |
+| M8.2 | In-app PIN keypad |
+| M8.3 | Scheduled encrypted backups with two-copy retention |
+| M8.4 | Bulk CSV and JSON transaction import |
+| M8.5 | Transparent artwork and launcher compatibility |
+| M8.6 | About and release information |
+| M8.7 | In-app GitHub release checks and Android installation |
+| M8.8 | Upgrade tests, device QA and signed release |
+
+Financial features will continue working offline. Version 1.0.0 has no internet permission. The planned updater will contact GitHub only on request or after users enable scheduled checks. Users will install 1.1.0 manually once to get the updater.
+
+[Report a bug or propose a feature](https://github.com/Shawkik-Islam-Joha/Finora/issues) without sharing personal records, credentials or backup files.
 
 Finora stays offline-first. The current scope excludes cloud sync, automatic financial posting, exchange-rate conversion, printing and PDF export.
 
