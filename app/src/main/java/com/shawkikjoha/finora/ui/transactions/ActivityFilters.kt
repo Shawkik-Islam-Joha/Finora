@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.ui.theme.baseCurrency
 import com.shawkikjoha.finora.ui.components.ChoiceLabel
 
 import com.shawkikjoha.finora.ui.theme.displayAmount
@@ -129,7 +130,7 @@ internal fun ActivityFilterDialog(
                         DateField(R.string.activity_end, "end", requireNotNull(f.end)) { update(f.copy(end = it)) }
                         if (!f.validDates) Text(stringResource(R.string.activity_dates_error), color = MaterialTheme.colorScheme.error)
                     }
-                    Text(stringResource(R.string.tx_amount), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.tx_amount).replace("BDT", baseCurrency.name), style = MaterialTheme.typography.titleSmall)
                     LimitField(R.string.activity_minimum, "min", f.minimum, !f.validAmounts) { update(f.copy(minimum = it)) }
                     LimitField(R.string.activity_maximum, "max", f.maximum, !f.validAmounts) { update(f.copy(maximum = it)) }
                     if (!f.validAmounts) Text(stringResource(R.string.activity_amount_error), color = MaterialTheme.colorScheme.error)

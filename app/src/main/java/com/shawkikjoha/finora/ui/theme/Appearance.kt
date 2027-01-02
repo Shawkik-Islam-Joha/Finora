@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shawkikjoha.finora.backup.editPortable
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import com.shawkikjoha.finora.domain.BaseCurrency
 import java.io.IOException
 
 internal enum class DisplayMode(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
@@ -23,8 +24,13 @@ internal enum class Palette(val label: String, val rgb: Int) {
     CUSTOM("Custom RGB", 0x00796B)
 }
 
-internal enum class CurrencyStyle(val mark: String, val prefix: String) {
-    SIGN("৳", "৳"), CODE("BDT", "BDT ")
+internal enum class CurrencyStyle {
+    SIGN, CODE;
+
+    fun markFor(unit: BaseCurrency) = if (this == CODE) unit.name else unit.symbol
+    fun prefixFor(unit: BaseCurrency) = markFor(unit) + if (this == CODE || unit.symbol.last().isLetter()) " " else ""
+    val mark get() = markFor(baseCurrency)
+    val prefix get() = prefixFor(baseCurrency)
 }
 
 internal data class Appearance(
@@ -33,10 +39,19 @@ internal data class Appearance(
     val rgb: Int = Palette.CUSTOM.rgb,
     val black: Boolean = false,
     val currency: CurrencyStyle = CurrencyStyle.SIGN,
+    val unit: BaseCurrency = BaseCurrency.BDT,
+    val dateStyle: DateStyle = DateStyle.SYSTEM,
+    val clockStyle: ClockStyle = ClockStyle.SYSTEM,
 ) {
     init { require(rgb in 0..0xFFFFFF) }
     fun encode() = "${mode.name}:${palette.name}:$rgb" +
-        if (black || currency != CurrencyStyle.SIGN) ":$black:${currency.name}" else ""
+        when {
+            dateStyle != DateStyle.SYSTEM || clockStyle != ClockStyle.SYSTEM ->
+                ":$black:${currency.name}:${unit.name}:${dateStyle.name}:${clockStyle.name}"
+            unit != BaseCurrency.BDT -> ":$black:${currency.name}:${unit.name}"
+            black || currency != CurrencyStyle.SIGN -> ":$black:${currency.name}"
+            else -> ""
+        }
     fun dark(system: Boolean) = if (mode == DisplayMode.SYSTEM) system else mode == DisplayMode.DARK
     suspend fun save(store: DataStore<Preferences>) {
         store.editPortable { it[key] = encode() }
@@ -45,10 +60,13 @@ internal data class Appearance(
         val key = stringPreferencesKey("appearance-v1")
         fun decode(raw: String): Appearance {
             val fields = raw.split(':')
-            require(fields.size == 3 || fields.size == 5)
+            require(fields.size == 3 || fields.size in 5..6 || fields.size == 8)
             return Appearance(DisplayMode.valueOf(fields[0]), Palette.valueOf(fields[1]), fields[2].toInt(),
                 fields.getOrNull(3)?.toBooleanStrict() ?: false,
-                fields.getOrNull(4)?.let(CurrencyStyle::valueOf) ?: CurrencyStyle.SIGN)
+                fields.getOrNull(4)?.let(CurrencyStyle::valueOf) ?: CurrencyStyle.SIGN,
+                fields.getOrNull(5)?.let(BaseCurrency::valueOf) ?: BaseCurrency.BDT,
+                fields.getOrNull(6)?.let(DateStyle::valueOf) ?: DateStyle.SYSTEM,
+                fields.getOrNull(7)?.let(ClockStyle::valueOf) ?: ClockStyle.SYSTEM)
                 .also { require(it.encode() == raw) }
         }
     }

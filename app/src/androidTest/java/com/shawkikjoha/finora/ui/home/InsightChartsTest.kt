@@ -15,6 +15,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.theme.FinoraTheme
+import com.shawkikjoha.finora.ui.theme.CurrencyStyle
+import com.shawkikjoha.finora.ui.theme.currencyStyle
+import com.shawkikjoha.finora.ui.accounts.WealthField
+import com.shawkikjoha.finora.ui.components.BalanceLine
+import com.shawkikjoha.finora.R
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Rule
@@ -29,6 +34,32 @@ class InsightChartsTest {
         CashFlowRow(TransactionKind.EXPENSE, 2500, null, "cash", day.atStartOfDay(zone).toInstant().toEpochMilli()),
         CashFlowRow(TransactionKind.EXPENSE, 1500, null, "cash", day.minusMonths(1).atStartOfDay(zone).toInstant().toEpochMilli()),
     ), emptyMap())
+
+    @Test fun displaySwitchKeepsSummaryInputAndChartAmounts() {
+        val original = currencyStyle
+        compose.setContent {
+            FinoraTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    BalanceLine(R.string.available_balance, Bdt(7500), "summary-value")
+                    WealthField("Principal (৳)", "৭৫.০০") {}
+                    MonthlyBars(data, false)
+                }
+            }
+        }
+        try {
+            for (style in listOf(CurrencyStyle.SIGN, CurrencyStyle.CODE, CurrencyStyle.SIGN)) {
+                compose.runOnIdle { currencyStyle = style }
+                val expected = if (style == CurrencyStyle.SIGN) "৳75.00" else "BDT 75.00"
+                compose.onNodeWithTag("summary-value").assertTextEquals(expected)
+                compose.onNodeWithTag("chart-selected-value").assertTextEquals(expected)
+                compose.onNodeWithTag("Principal (৳)").assert(hasText("৭৫.০০"))
+                compose.onNodeWithText(if (style == CurrencyStyle.SIGN) "Principal (৳)" else "Principal (BDT)",
+                    useUnmergedTree = true).assertExists()
+            }
+        } finally {
+            compose.runOnIdle { currencyStyle = original }
+        }
+    }
 
     @Test fun plottedSelectionAndAccessibleStepsStayInSync() {
         compose.setContent { FinoraTheme { MonthlyBars(data, false) } }

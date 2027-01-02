@@ -41,6 +41,11 @@ internal class BackupModel : ViewModel() {
         pending = password.toCharArray()
     }
 
+    fun pickerFailed() {
+        reset()
+        message = "Android could not open the file picker. Check that the system Files app is enabled and try again."
+    }
+
     fun start(app: FinoraApplication, uri: Uri?) {
         val secret = pending
         pending = null
@@ -97,7 +102,7 @@ internal fun BackupScreen(app: FinoraApplication, close: () -> Unit) {
         }
     }
     val leave = { if (!model.busy) { model.reset(); close() } }
-    FeaturePage(back = leave, busy = model.busy) {
+    FeaturePage(back = leave, busy = model.busy, secure = true) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -133,7 +138,11 @@ internal fun BackupScreen(app: FinoraApplication, close: () -> Unit) {
                     try {
                         picker.launch("Finora-" + LocalDate.now() + ".zip")
                     } catch (_: android.content.ActivityNotFoundException) {
-                        model.start(app, null)
+                        model.pickerFailed()
+                    } catch (_: SecurityException) {
+                        model.pickerFailed()
+                    } catch (_: IllegalStateException) {
+                        model.pickerFailed()
                     }
                 }, enabled = password.trim().length >= 12 && password == confirm,
                     modifier = Modifier.fillMaxWidth().testTag("backup-save")) {

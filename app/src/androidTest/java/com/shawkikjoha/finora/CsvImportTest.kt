@@ -79,6 +79,57 @@ class CsvImportTest {
         assertEquals(12525.toBigInteger(), report.selected.statements.all.closing)
     }
 
+    @Test fun filteredRecoveryExplainsLinkedAndRepeatedRows() = runBlocking {
+        seed(db)
+        val source = Room.inMemoryDatabaseBuilder(context, FinoraDatabase::class.java).build()
+        val bytes = ByteArrayOutputStream()
+        val destination = object : BackupDestination {
+            override fun read() = bytes.toByteArray().inputStream()
+            override fun write() = bytes
+        }
+        val note = "চা, \"দুধ\"\nবিকেল"
+        try {
+            seed(source)
+            val dao = source.transactions()
+            dao.insert(TransactionEntity("tea", "a", TransactionKind.EXPENSE, 1250, time, time,
+                categoryId = "c", description = note))
+            dao.insert(TransactionEntity("move", "a", TransactionKind.TRANSFER, 2000, time, time,
+                destinationAccountId = "b"))
+            dao.insert(TransactionEntity("loan", "a", TransactionKind.LOAN_IN, 5000, time, time))
+            source.wealth().addEvent(WealthEventEntity("fund", WealthKind.LOAN, time))
+            source.wealth().link(WealthLinkEntity("loan", "fund", LinkRole.PRINCIPAL))
+            dao.insert(TransactionEntity("unrelated", "b", TransactionKind.INCOME, 111, time, time))
+            val next = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            dao.insert(TransactionEntity("outside", "a", TransactionKind.INCOME, 222, next, next))
+            exportCsv(source, CsvFilter(day, day, "a", zone), 3, context.cacheDir, destination)
+        } finally { source.close() }
+
+        // Repeat an actual exported record including the quoted newline.
+        val csv = bytes.toString("UTF-8")
+        val batch = csv + csv.substring(csv.indexOf("\"tea\","))
+        val rows = readCsv(batch.byteInputStream())
+        assertEquals(listOf("loan", "move", "tea", "tea"), rows.map { it.cells.first() })
+        val preview = db.previewImport(rows)
+        assertEquals(listOf(Decision.REJECT, Decision.ACCEPT, Decision.ACCEPT, Decision.SKIP),
+            preview.rows.map { it.decision })
+        assertEquals(2, preview.rows.first().line)
+        assertTrue(preview.rows.first().detail.contains("encrypted restore"))
+        assertTrue(preview.rows.last().detail.contains("Already included"))
+        assertEquals(Bdt(10000), preview.before.total)
+        assertEquals(Bdt(8750), preview.after.total)
+        db.applyImport(preview)
+        db.close()
+        db = FinoraDatabase.open(context, name)
+        val repeat = db.previewImport(readCsv(batch.byteInputStream()))
+        assertEquals(0, repeat.accepted)
+        assertEquals(3, repeat.skipped)
+        assertEquals(1, repeat.rejected)
+        assertEquals(repeat.before, repeat.after)
+        assertEquals(mapOf("a" to Bdt(6750), "b" to Bdt(2000)), repeat.after.balances)
+        assertEquals(note, db.transactions().find("tea")?.description)
+        assertEquals(2, db.transactions().analyticsEntries().size)
+    }
+
     private fun row(id: String) = listOf(id, Instant.ofEpochMilli(time).toString(), "EXPENSE", "1.00",
         "a", "Cash", "c", "Tea", "", "", "", "false", "")
 

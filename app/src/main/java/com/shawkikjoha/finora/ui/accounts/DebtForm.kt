@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayAmount
 
 import androidx.compose.foundation.layout.*
@@ -156,13 +157,13 @@ internal fun DebtForm(
                     WealthField("Original principal (৳)", principal) { principal = it }
                     if (!funded) {
                         WealthField("Outstanding now (blank = original)", outstanding) { outstanding = it }
-                        OutlinedButton({ picker = "date" }, Modifier.fillMaxWidth()) { Text("Issued · $day") }
+                        OutlinedButton({ picker = "date" }, Modifier.fillMaxWidth()) { Text("Issued · ${day.format(displayFormats.date)}") }
                     }
                     WealthOptions("Schedule", LoanMethod.entries.map { it.name to it.label }, method.name) {
                         method = LoanMethod.valueOf(it)
                     }
                     if (!formal) {
-                        OutlinedButton({ picker = "due" }, Modifier.fillMaxWidth()) { Text(if (dueSet) "Due · $due" else "Add due date") }
+                        OutlinedButton({ picker = "due" }, Modifier.fillMaxWidth()) { Text(if (dueSet) "Due · ${due.format(displayFormats.date)}" else "Add due date") }
                         if (dueSet) TextButton({ dueSet = false }) { Text("Clear due date") }
                     } else {
                         WealthOptions("Frequency", LoanFrequency.entries.map { it.name to it.label }, frequency.name) {
@@ -175,18 +176,18 @@ internal fun DebtForm(
                                 minLines = 3, maxLines = 7, label = { Text("Lender schedule") })
                         } else {
                             CountField("Installments (1–1200)", count) { count = it }
-                            OutlinedButton({ picker = "due" }, Modifier.fillMaxWidth()) { Text("First due · $due") }
+                            OutlinedButton({ picker = "due" }, Modifier.fillMaxWidth()) { Text("First due · ${due.format(displayFormats.date)}") }
                             WealthField("Estimated fee per installment (৳)", fee) { fee = it }
                         }
                         terms?.schedule?.let {
-                            Text("${it.size} installments through ${it.last().date} · first estimate ${it.first().total.displayAmount()}")
+                            Text("${it.size} installments through ${it.last().date.format(displayFormats.date)} · first estimate ${it.first().total.displayAmount()}")
                             Text("Only confirmed payments affect cash.")
                         }
                     }
                 }
                 if (paying) {
                     Text("${old!!.terms.party} · outstanding ${old.remaining.displayAmount()}")
-                    OutlinedButton({ picker = "date" }, Modifier.fillMaxWidth()) { Text("Date · $day") }
+                    OutlinedButton({ picker = "date" }, Modifier.fillMaxWidth()) { Text("Date · ${day.format(displayFormats.date)}") }
                     if (mode == NEXT || mode == SETTLE) Text("Principal · ${amount?.displayAmount()}")
                     else WealthField("Principal (৳)", principal) { principal = it }
                     if (!writeOff) {

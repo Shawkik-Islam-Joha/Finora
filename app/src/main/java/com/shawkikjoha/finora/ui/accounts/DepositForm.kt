@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.components.ChoiceLabel
 
 import com.shawkikjoha.finora.ui.theme.displayPoisha
@@ -150,7 +151,7 @@ internal fun DepositForm(
                         WealthOptions("Payment account", payments.map { it.account.id to it.account.name }, payment) { payment = it }
                         if (renew) Text("Carry forward " + record!!.outstanding.displayAmount() + " without posting another transfer.")
                     }
-                    OutlinedButton({ picker = "start" }, Modifier.fillMaxWidth()) { Text((if (new) "Start · " else "Date · ") + from) }
+                    OutlinedButton({ picker = "start" }, Modifier.fillMaxWidth()) { Text((if (new) "Start · " else "Date · ") + from.format(displayFormats.date)) }
                     if (mode == "Close") Text("Return principal · " + record!!.outstanding.displayAmount())
                     else if (!(renew && !dps)) WealthField(when {
                         new && dps -> "Monthly installment (BDT)"
@@ -175,7 +176,7 @@ internal fun DepositForm(
                         WealthField("Signed estimate adjustment", adjustment, false) { adjustment = it }
                         FilterChip(auto, { auto = !auto }, { Text("Prefer renewal") })
                         WealthField("Notes", notes, false) { notes = it }
-                        if (terms != null) Text("Scheduled principal · " + terms.total.displayAmount() + " · " + terms.maturity)
+                        if (terms != null) Text("Scheduled principal · " + terms.total.displayAmount() + " · " + terms.maturity.format(displayFormats.date))
                         if (dps && !renew) Text("After saving, reconcile historical installments from opening funds or link existing transfers.")
                     } else {
                         if (mode == "Payment") Text("Remaining · " + (old!!.total - record!!.paid).displayAmount() + ". Payments fill the earliest unpaid dates first.")
@@ -196,7 +197,7 @@ internal fun DepositForm(
                             if (matching == null) Text("Checking transfers…")
                             else if (matches.isEmpty()) Text("No matching transfer for these accounts and amount.")
                             WealthOptions("Use original transfer date", matches.map { it.entry.id to
-                                (day(it).toString() + " · " + it.entry.amount.displayAmount() + " · " + (it.description ?: it.entry.id.takeLast(6))) }, match) { match = it }
+                                (day(it).format(displayFormats.date) + " · " + it.entry.amount.displayAmount() + " · " + (it.description ?: it.entry.id.takeLast(6))) }, match) { match = it }
                         }
                     }
                     if (valid && money != null) {

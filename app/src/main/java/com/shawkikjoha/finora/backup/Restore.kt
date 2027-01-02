@@ -3,6 +3,7 @@ package com.shawkikjoha.finora.backup
 import android.content.Context
 import com.shawkikjoha.finora.FinoraApplication
 import com.shawkikjoha.finora.domain.LedgerSummary
+import com.shawkikjoha.finora.ui.theme.Appearance
 import java.io.File
 import java.io.InputStream
 import kotlinx.coroutines.*
@@ -11,7 +12,8 @@ import kotlinx.coroutines.sync.withLock
 
 internal enum class Phase { DATABASE, HOME, SAVINGS, REOPEN, SWITCH }
 
-internal class Preview(val data: Generation, val meta: Metadata, val summary: LedgerSummary) {
+internal class Preview(val data: Generation, val meta: Metadata, val summary: LedgerSummary,
+    val appearance: Appearance) {
     private var consumed = false
 
     @Synchronized
@@ -65,7 +67,8 @@ internal suspend fun stageRestore(
             require(reopened.savings.data.first() == settings.getValue("savings"))
             val summary = reopened.database.validateRestore()
             checkpoint(Phase.REOPEN)
-            Preview(reopened, meta, summary)
+            val appearance = settings.getValue("dashboard")[Appearance.key]?.let(Appearance::decode) ?: Appearance()
+            Preview(reopened, meta, summary, appearance)
         }
         job.ensureActive()
         staged = null

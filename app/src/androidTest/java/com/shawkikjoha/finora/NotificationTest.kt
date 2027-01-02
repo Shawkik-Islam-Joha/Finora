@@ -3,6 +3,10 @@ package com.shawkikjoha.finora
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import com.shawkikjoha.finora.backup.*
+import com.shawkikjoha.finora.ui.accounts.savingsStore
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.Lifecycle
@@ -26,6 +30,202 @@ class NotificationTest {
     private val prefs get() = app.getSharedPreferences("local-delivery", Context.MODE_PRIVATE)
     private val name = "Private payment 781"
     private fun fixture() = org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("lockFixture") == "yes")
+
+    private val notifications get() = app.getSystemService(NotificationManager::class.java)!!
+    private fun entry(rule: Reminder) = Delivery.read(prefs.getString("rule:" + rule.id, null))
+    private fun alert(rule: Reminder) = notifications.activeNotifications.singleOrNull { it.tag == rule.id }
+    private val future get() = LocalDate.now().plusDays(3).atTime(12, 0).atZone(ZoneId.systemDefault())
+    private fun standalone() = Reminder(UUID.randomUUID().toString(), name, LocalTime.NOON, future.toLocalDate())
+
+    @Test fun prepareReboot() {
+        fixture()
+        runBlocking {
+            val rule = standalone()
+            ReminderStore.change(app.homeStore, null, rule)
+            alarms.enable(true)
+            alarms.refresh()
+            assertEquals(future.toInstant().toEpochMilli(), entry(rule)?.wake)
+        }
+    }
+
+    @Test fun afterReboot() {
+        fixture()
+        runBlocking {
+            val rule = app.schedule().first().rules.single()
+            assertTrue(alarms.enabled.value)
+            assertEquals(future.toInstant().toEpochMilli(), entry(rule)?.wake)
+            assertNull(alert(rule))
+            val zone = ZoneId.of("Asia/Dhaka")
+            alarms.refresh(Command.RESET_CLOCK) { ZonedDateTime.now(zone) }
+            val local = future.withZoneSameLocal(zone)
+            assertEquals(local.toInstant().toEpochMilli(), entry(rule)?.wake)
+            alarms.refresh(Command.RESET_CLOCK) { local.plusMinutes(2) }
+            assertNull(entry(rule)?.wake)
+            assertEquals("", entry(rule)?.token)
+            ReminderStore.change(app.homeStore, rule, null)
+            alarms.enable(false)
+            alarms.refresh()
+        }
+    }
+
+    @Test fun unlockedNavigation() {
+        fixture()
+        val rule = standalone()
+        val token = runBlocking {
+            ReminderStore.change(app.homeStore, null, rule)
+            alarms.enable(true)
+            alarms.refresh()
+            alarms.refresh { future }
+            ui.waitUntil(15000) { alert(rule) != null }
+            val posted = alert(rule)!!.postTime
+            val current = entry(rule)!!.token
+            // Process interrupted after notify(), then before notify().
+            fun interrupt() = check(prefs.edit().putStringSet("unposted", setOf(current)).commit())
+            interrupt()
+            alarms.refresh()
+            assertEquals(posted, alert(rule)!!.postTime)
+            notifications.cancel(rule.id, 1)
+            ui.waitUntil(15000) { alert(rule) == null }
+            interrupt()
+            alarms.refresh()
+            ui.waitUntil(15000) { alert(rule) != null }
+            assertEquals(current, entry(rule)!!.token)
+            assertTrue(prefs.getStringSet("unposted", null)!!.isEmpty())
+            current
+        }
+        fun detail(text: String, close: Boolean = true) {
+            ui.waitUntil(20000) {
+                ui.onAllNodes(hasTestTag("reminder-detail") and hasText(text, substring = true))
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            }
+            ui.onNodeWithTag("reminder-detail").assertTextContains(text, substring = true)
+            if (!close) return
+            ui.onNodeWithTag("reminder-snooze").assertDoesNotExist()
+            ui.onNodeWithText("Close reminder").performClick()
+            ui.waitUntil(15000) {
+                ui.onAllNodesWithTag("reminder-detail").fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()
+            }
+        }
+        ActivityScenario.launch<MainActivity>(openReminder(app, token).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).use { scenario ->
+            detail(name, close = false)
+            ui.onNodeWithTag("reminder-snooze").assertExists()
+            runBlocking {
+                ReminderStore.change(app.homeStore, rule, null)
+                alarms.refresh()
+                assertNull(alarms.target(token))
+                ui.waitUntil(15000) { alert(rule) == null }
+            }
+            // Deliver directly to the resumed instance so task switching cannot mask
+            // stale state. The initial launch above still exercises Android intent routing.
+            scenario.onActivity { activity ->
+                InstrumentationRegistry.getInstrumentation()
+                    .callActivityOnNewIntent(activity, openReminder(app, token))
+            }
+            detail("no longer available")
+            // On Oreo the dialog semantics can disappear before the activity window
+            // is ready for the next intent. Wait for the actual focus handoff.
+            ui.waitUntil(15000) {
+                var focused = false
+                scenario.onActivity { focused = it.hasWindowFocus() }
+                focused
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                InstrumentationRegistry.getInstrumentation()
+                    .callActivityOnNewIntent(activity, openReminder(app, token))
+            }
+            detail("no longer available")
+        }
+    }
+
+    @Test fun paymentAndRestore() {
+        fixture()
+        runBlocking {
+            val saved = standalone()
+            ReminderStore.change(app.homeStore, null, saved)
+            val file = java.io.File.createTempFile("reminders-", ".zip", app.filesDir)
+            fun password() = "fixture-reminder-backup".toCharArray()
+            createBackup(app.database, {
+                mapOf("dashboard" to app.homeStore.data.first(), "savings" to app.savingsStore.data.first())
+            }, app.cacheDir, password(), object : BackupDestination {
+                override fun read() = file.inputStream()
+                override fun write() = file.outputStream()
+            })
+            val today = LocalDate.now()
+            app.accounts.save(Account("test-cash", "Test cash", AccountType.CASH, today, Bdt(10000)))
+            app.debts.open(DebtTerms("loan", "Sam", LoanDirection.LENT, Bdt(5000), Bdt(5000),
+                today, future.toLocalDate(), "test-cash", false))
+            val linked = standalone().copy(start = null, link = ReminderLink(ReminderKind.DEBT, "loan"))
+            ReminderStore.change(app.homeStore, null, linked)
+            alarms.refresh()
+            alarms.refresh { future }
+            val paidToken = entry(linked)!!.token
+            val editToken = entry(saved)!!.token
+            ui.waitUntil(15000) { alert(linked) != null && alert(saved) != null }
+            val debt = app.debts.observe().first().single { it.terms.id == "loan" }
+            app.debts.pay(debt, DebtPayment("receipt", today, Bdt(5000), Bdt.ZERO, account = "test-cash"))
+            ui.waitUntil(15000) { alert(linked) == null }
+            assertNull(alarms.target(paidToken))
+            assertNull(entry(linked)?.wake)
+            val changed = saved.copy(title = "Changed", start = future.toLocalDate().plusDays(1))
+            ReminderStore.change(app.homeStore, saved, changed)
+            ui.waitUntil(15000) { alert(saved) == null }
+            assertNull(alarms.target(editToken))
+            alarms.refresh { future.plusDays(1) }
+            ui.waitUntil(15000) { alert(saved) != null }
+            val oldToken = entry(saved)!!.token
+            stageRestore(app, password()) { file.inputStream() }.replace(app)
+            alarms.refresh()
+            assertFalse(alarms.failed.value)
+            assertNull(alarms.target(oldToken))
+            assertNull(entry(linked))
+            ui.waitUntil(15000) { alert(saved) == null }
+            assertEquals(future.toInstant().toEpochMilli(), entry(saved)?.wake)
+            alarms.enable(false)
+            alarms.refresh()
+            assertNull(entry(saved))
+            assertNull(android.app.PendingIntent.getBroadcast(app, 0,
+                Intent(app, ReminderReceiver::class.java).setAction("tick")
+                    .setData(android.net.Uri.fromParts("finora-alarm", "tick", null)),
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_NO_CREATE))
+            file.delete()
+        }
+    }
+
+    @Test fun channelRecovery() {
+        fixture()
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        app.startActivity(Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, app.packageName)
+            .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CHANNEL)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        fun toggle(block: Boolean) {
+            fun find(node: android.view.accessibility.AccessibilityNodeInfo?): Boolean {
+                if (node == null || node.packageName != "com.android.settings") return false
+                if (node.isCheckable && node.isChecked == block && node.isEnabled) {
+                    var click: android.view.accessibility.AccessibilityNodeInfo? = node
+                    while (click != null && !click.isClickable) click = click.parent
+                    return click?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) == true
+                }
+                return (0 until node.childCount).any { find(node.getChild(it)) }
+            }
+            ui.waitUntil(15000) { find(automation.rootInActiveWindow) }
+            ui.waitUntil(15000) { alarms.channelBlocked == block }
+        }
+        toggle(true)
+        alarms.enable(true)
+        assertFalse(alarms.enabled.value)
+        toggle(false)
+        alarms.enable(true)
+        runBlocking {
+            alarms.refresh()
+            assertTrue(alarms.enabled.value)
+            assertTrue(alarms.available)
+            assertTrue(prefs.all.keys.any { it.startsWith("rule:") })
+            alarms.enable(false)
+            alarms.refresh()
+        }
+    }
 
     @Test fun denied() {
         fixture()
@@ -59,7 +259,9 @@ class NotificationTest {
             ui.waitUntil(15000) { posted() != null }
             val item = posted()!!
             assertEquals(Notification.VISIBILITY_PRIVATE, item.visibility)
-            assertFalse(item.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains(name))
+            assertEquals("Finora reminder", item.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+            assertEquals("Open Finora to review your reminder.", item.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+            assertFalse(item.actions.any { it.title.contains(name) })
             assertEquals(2, item.actions.size)
             item.actions[0].actionIntent.send()
             ui.waitUntil(15000) { (entry()?.snooze ?: 0) > 0 && posted() == null }
@@ -95,10 +297,15 @@ class NotificationTest {
         val raw = prefs.all.entries.single { it.key.startsWith("rule:") }.value as String
         val token = Delivery.read(raw)!!.token
         assertTrue(token.isNotBlank())
-        fun waitFor(tag: String) = ui.waitUntil(20000) { ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        // During intent handoff the old window can detach before the new root registers.
+        fun waitFor(tag: String) = ui.waitUntil(20000) {
+            ui.onAllNodesWithTag(tag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
         fun unlock() {
             waitFor("locked")
             ui.onNodeWithTag("reminder-detail").assertDoesNotExist()
+            ui.onNodeWithTag("nav-home").assertDoesNotExist()
+            ui.onNodeWithText(name, substring = true).assertDoesNotExist()
             ui.onNodeWithTag("unlock-pin").performScrollTo().performTextReplacement("582619")
             ui.onNodeWithTag("unlock-button").performScrollTo().performClick()
             waitFor("reminder-detail")

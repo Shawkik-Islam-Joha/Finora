@@ -42,11 +42,24 @@ class DebtScreenTest {
         runBlocking {
             RoomAccountRepository(db).save(Account("c", "Cash", AccountType.CASH, LocalDate.now()))
         }
-        compose.setContent { FinoraTheme { DebtScreen(debts, ledger) {} } }
-        compose.waitUntil(15000) {
-            compose.onAllNodesWithContentDescription("Add lending").fetchSemanticsNodes().isNotEmpty()
+        var ledgerRequested = false
+        val tracked = object : TransactionRepository by ledger {
+            override fun observeOverview(): kotlinx.coroutines.flow.Flow<FinanceOverview> {
+                ledgerRequested = true
+                return ledger.observeOverview()
+            }
         }
-        compose.onNodeWithContentDescription("Add lending").assertIsDisplayed().assertHasClickAction().performClick()
+        compose.setContent { FinoraTheme { DebtScreen(debts, tracked) {} } }
+        val failed = hasText("Couldn’t load debts", substring = true)
+        compose.waitUntil(15000) {
+            compose.onAllNodes(hasTestTag("new-debt") or failed).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNode(failed).assertDoesNotExist()
+        compose.runOnIdle { assertFalse(ledgerRequested) }
+        compose.onNodeWithTag("new-debt").assertContentDescriptionEquals("Add lending")
+            .assertIsDisplayed().assertHasClickAction().performClick()
+        compose.waitUntil(15000) { compose.onAllNodesWithTag("save-debt").fetchSemanticsNodes().isNotEmpty() }
+        compose.runOnIdle { assertTrue(ledgerRequested) }
         field("Person or institution", "Sam")
         field("Original principal (৳)", "৫০০০")
         save()

@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.home
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.components.ChoiceRows
 
 import com.shawkikjoha.finora.ui.components.ChoiceLabel
@@ -42,7 +43,6 @@ import com.shawkikjoha.finora.ui.components.AmountLine
 import com.shawkikjoha.finora.ui.components.DayPicker
 import java.math.BigInteger
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 
@@ -68,7 +68,7 @@ internal fun dashboardState(date: LocalDate?, history: Boolean, retry: Int = 0, 
     }
 }
 
-private val dateFormat = DateTimeFormatter.ofPattern("d MMM uuuu")
+private val dateFormat get() = displayFormats.date
 private fun LocalDate.label() = format(dateFormat)
 private fun BigInteger.moneyText() = displayPoisha(this)
 
@@ -216,7 +216,21 @@ internal fun WealthCard(section: HomeSection, state: DashboardState?, masked: Bo
 private data class ChartLoad(val data: InsightSeries? = null, val failed: Boolean = false)
 private data class CycleLoad(val cycles: List<BudgetProgress>? = null, val names: Map<String, String> = emptyMap(), val failed: Boolean = false)
 
-private enum class InsightTab { Overview, Spending, Income, Budgets, Wealth, Reports }
+@Composable
+internal fun reportingCalendar(): Pair<java.time.ZoneId, LocalDate> {
+    val calendar by remember {
+        flow {
+            while (true) {
+                val zone = java.time.ZoneId.systemDefault()
+                emit(zone to LocalDate.now(zone))
+                delay(60_000)
+            }
+        }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(java.time.ZoneId.systemDefault() to LocalDate.now())
+    return calendar
+}
+
+private enum class InsightTab { Overview, Spending, Income, Budgets, Wealth }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -227,8 +241,6 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
     val repo = LocalWealth.current
     var tab by rememberSaveable { mutableStateOf(InsightTab.Overview) }
     var health by rememberSaveable { mutableStateOf(false) }
-    var reports by rememberSaveable { mutableStateOf(false) }
-    var analytics by rememberSaveable { mutableStateOf(false) }
     var budgets by rememberSaveable { mutableStateOf(false) }
     var mode by rememberSaveable { mutableStateOf(AnalysisRange.MONTH) }
     var anchor by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -236,15 +248,7 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
     var budgetDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
-    val calendar by remember {
-        flow {
-            while (true) {
-                val zone = java.time.ZoneId.systemDefault()
-                emit(zone to LocalDate.now(zone))
-                delay(60_000)
-            }
-        }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(java.time.ZoneId.systemDefault() to LocalDate.now())
+    val calendar = reportingCalendar()
     val (zone, today) = calendar
     val chosen = minOf(today, anchor?.let(LocalDate::ofEpochDay) ?: today)
     val weekStart = java.time.temporal.WeekFields.of(java.util.Locale.getDefault()).firstDayOfWeek
@@ -263,14 +267,6 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
     val visible = prefs?.masked == false
     if (visible && health) {
         HealthScreen(ReportPeriod(start, end.plusDays(1)), today, zone) { health = false }
-        return
-    }
-    if (visible && reports) {
-        FinancialReports(today, zone) { reports = false }
-        return
-    }
-    if (visible && analytics) {
-        AdvancedAnalytics { analytics = false }
         return
     }
     if (visible && budgets) {
@@ -330,28 +326,6 @@ internal fun WealthDashboard(store: DataStore<Preferences>, modifier: Modifier) 
                         text = { Text(option.name, maxLines = 1) })
                 }
             }
-        }
-        if (tab == InsightTab.Reports) {
-            item {
-                Card(onClick = { reports = true }, modifier = Modifier.fillMaxWidth().testTag("financial-reports"),
-                    shape = MaterialTheme.shapes.extraLarge) {
-                    ListItem(headlineContent = { Text("Financial reports") },
-                        supportingContent = { Text("Review monthly, annual or custom statements, budgets and wealth.") },
-                        leadingContent = { Icon(painterResource(R.drawable.ic_account_calendar), null) },
-                        trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
-                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.primaryContainer))
-                }
-            }
-            item {
-                Card(onClick = { analytics = true }, modifier = Modifier.fillMaxWidth().testTag("advanced-analytics"),
-                    shape = MaterialTheme.shapes.extraLarge) {
-                    ListItem(headlineContent = { Text("Advanced analytics") },
-                        supportingContent = { Text("Compare periods and inspect the transactions behind each total.") },
-                        trailingContent = { Icon(painterResource(R.drawable.ic_category_next), null) },
-                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer))
-                }
-            }
-            return@LazyColumn
         }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

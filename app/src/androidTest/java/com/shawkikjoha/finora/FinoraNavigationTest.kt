@@ -12,9 +12,13 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import android.accessibilityservice.AccessibilityService
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.espresso.Espresso
 import org.junit.Rule
 import org.junit.Test
@@ -26,7 +30,7 @@ class FinoraNavigationTest {
     @Test
     fun categoryDraftKeepsNameAndColorAcrossRecreation() {
         compose.onNodeWithTag("nav-more").performClick()
-        compose.onNodeWithText("Categories").performClick()
+        compose.onNodeWithText("Categories").performScrollTo().performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("add-category").fetchSemanticsNodes().isNotEmpty()
         }
@@ -48,7 +52,7 @@ class FinoraNavigationTest {
     @Test
     fun categoriesSurviveRecreationAndBackReturnsToMore() {
         compose.onNodeWithTag("nav-more").performClick()
-        compose.onNodeWithText("Categories").performClick()
+        compose.onNodeWithText("Categories").performScrollTo().performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithText("Expenses").fetchSemanticsNodes().isNotEmpty()
         }
@@ -61,7 +65,7 @@ class FinoraNavigationTest {
         compose.onNodeWithContentDescription("Back to More").performClick()
         compose.onNodeWithText("Your money").assertIsDisplayed()
         compose.onNodeWithTag("settings").performScrollTo().performClick()
-        compose.onNodeWithText("Finora ${BuildConfig.VERSION_NAME}").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("settings-about").assertDoesNotExist()
     }
 
     @Test
@@ -83,7 +87,7 @@ class FinoraNavigationTest {
         compose.onNodeWithTag("wealth-list").assertIsDisplayed()
         compose.onNodeWithTag("nav-more").performClick()
         compose.onNodeWithText("Your money").assertIsDisplayed()
-        compose.onNodeWithText("Categories").performClick()
+        compose.onNodeWithText("Categories").performScrollTo().performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithText("Expenses").fetchSemanticsNodes().isNotEmpty()
         }
@@ -157,11 +161,24 @@ class FinoraNavigationTest {
         compose.onNodeWithTag("backup-confirm").performTextReplacement("different password")
         compose.onNodeWithTag("backup-save").assertIsNotEnabled()
         compose.onNodeWithTag("backup-confirm").performTextReplacement("sample backup test")
-        compose.onNodeWithTag("backup-save").assertIsEnabled()
+        Espresso.closeSoftKeyboard()
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        compose.onNodeWithTag("backup-save").assertIsEnabled().performScrollTo().performClick()
+        // Exercise the system picker on the Android CI images without writing a file.
+        compose.waitUntil(20_000) {
+            automation.rootInActiveWindow?.packageName?.toString()
+                ?.endsWith(".documentsui", ignoreCase = true) == true
+        }
+        check(automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))
+        compose.waitUntil(20_000) {
+            compose.onAllNodesWithText("Backup cancelled.")
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        compose.onNodeWithTag("backup-save").assertIsNotEnabled()
         compose.onNodeWithText("Close").performScrollTo().performClick()
     }
 
-    @Test fun planningToolsOpenFromMoreAndReturnToTheGrid() {
+    @Test fun planningToolsOpenFromMoreAndReturnToTheList() {
         compose.onNodeWithTag("nav-accounts").performClick()
         val tools = listOf("manage-savings" to "Savings", "deposits" to "DPS and fixed deposits",
             "goals" to "Financial goals")
@@ -188,18 +205,19 @@ class FinoraNavigationTest {
         fun await(tag: String) {
             compose.waitUntil(15000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
         }
-        await("insight-Reports")
-        compose.onNodeWithTag("insight-Reports").performScrollTo().performClick()
+        await("insight-Overview")
+        compose.onNodeWithTag("insight-Reports").assertDoesNotExist()
+        compose.onNodeWithTag("nav-more").performClick()
         await("financial-reports")
-        compose.onNodeWithTag("financial-reports").performClick()
+        compose.onNodeWithTag("financial-reports").performScrollTo().performClick()
         await("report-YEAR")
         compose.onNodeWithTag("report-YEAR").performClick()
         compose.activityRule.scenario.recreate()
         await("report-list")
         compose.onNodeWithTag("report-YEAR").assertIsSelected()
         compose.onNodeWithText("Close").performClick()
-        await("insight-Reports")
-        compose.onNodeWithTag("insight-Reports").assertIsSelected()
+        await("financial-reports")
+        compose.onNodeWithTag("nav-more").assertIsSelected()
     }
 
     @Test fun activityQueryAndUnappliedFilterChoicesSurviveRecreation() {
@@ -210,7 +228,10 @@ class FinoraNavigationTest {
         compose.onNodeWithTag("activity-search").performTextReplacement("চা")
         Espresso.closeSoftKeyboard()
         compose.onNodeWithTag("activity-filters").performClick()
-        compose.onNodeWithTag("filter-date-TODAY").performScrollTo().performClick()
+        // Establish the draft before recreating the window, independent of IME movement.
+        compose.onNodeWithTag("filter-date-TODAY").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("filter-date-TODAY").assertIsSelected()
         compose.activityRule.scenario.recreate()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("filter-date-TODAY").fetchSemanticsNodes().isNotEmpty()

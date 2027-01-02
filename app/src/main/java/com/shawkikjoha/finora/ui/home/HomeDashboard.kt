@@ -103,16 +103,10 @@ internal fun HomeDashboard(
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.overview), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-            IconButton({ showBudget = true }, Modifier.testTag("home-budgets")) {
-                Icon(painterResource(R.drawable.ic_account_calendar), stringResource(R.string.monthly_budgets))
-            }
             IconButton({ home.save(settings.copy(masked = !masked)) }, Modifier.testTag("home-visibility"),
                 enabled = !ui.saving) {
                 Icon(painterResource(if (masked) R.drawable.ic_home_hidden else R.drawable.ic_home_visible),
                     stringResource(if (masked) R.string.home_show else R.string.home_hide))
-            }
-            IconButton({ home.customize(settings) }, Modifier.testTag("home-customize"), enabled = !ui.saving) {
-                Icon(painterResource(R.drawable.ic_activity_filter), stringResource(R.string.home_customize))
             }
         }
         if (ui.failed) Text(stringResource(R.string.home_save_error), color = MaterialTheme.colorScheme.error)
@@ -169,7 +163,6 @@ internal fun HomeDashboard(
             }
         }
     }
-    ui.draft?.let { HomeSettingsDialog(it, ui, home) }
 }
 
 @Composable

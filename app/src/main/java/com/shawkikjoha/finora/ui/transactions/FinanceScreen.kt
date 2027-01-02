@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayPoisha
 import com.shawkikjoha.finora.ui.theme.displayAmount
 
@@ -30,8 +31,6 @@ import com.shawkikjoha.finora.ui.components.*
 import com.shawkikjoha.finora.ui.theme.*
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @Composable
 internal fun FinanceRoute(
@@ -139,8 +138,8 @@ internal fun HistoryRow(
     val route = if (target == null) source.name else stringResource(R.string.tx_route, source.name, target.name)
     val archived = source.archived || target?.archived == true || category?.archived == true
     val stamp = Instant.ofEpochMilli(entry.occurredAtMillis).atZone(ZoneId.systemDefault())
-    val date = stamp.format(if (grouped) DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-        else DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    val date = stamp.format(if (grouped) displayFormats.time
+        else displayFormats.date)
     val money = entry.amount.displayAmount()
     val amount = if (masked) stringResource(R.string.home_hidden) else when (entry.kind) {
         TransactionKind.INCOME, TransactionKind.METAL_SALE, TransactionKind.ASSET_SALE, TransactionKind.LOAN_IN -> "+$money"

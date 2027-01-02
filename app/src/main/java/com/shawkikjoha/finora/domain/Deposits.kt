@@ -94,7 +94,10 @@ data class DepositRecord(val terms: DepositTerms, val schedule: List<Installment
         .sumOf { it.amount.poisha.toBigInteger() }
 }
 
+data class DepositOverview(val records: List<DepositRecord>, val accounts: List<Account>)
+
 interface DepositRepository {
+    fun observeOverview(): Flow<DepositOverview>
     fun observe(): Flow<List<DepositRecord>>
     suspend fun open(terms: DepositTerms, initial: DepositEvent? = null)
     suspend fun post(plan: String, event: DepositEvent)

@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.baseCurrency
 import com.shawkikjoha.finora.ui.components.ChoiceLabel
 
 import com.shawkikjoha.finora.ui.theme.displayAmount
@@ -124,5 +125,5 @@ internal fun SavingsForm(
 @Composable
 private fun Field(label: String, text: String, keyboard: KeyboardType = KeyboardType.Decimal, update: (String) -> Unit) {
     OutlinedTextField(text, { if (it.length <= 80) update(it) }, Modifier.fillMaxWidth(), singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard), label = { Text(label) })
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard), label = { Text(label.replace("BDT", baseCurrency.name)) })
 }

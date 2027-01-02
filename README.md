@@ -1,42 +1,76 @@
-# Finora
+<p align="center">
+  <img src="branding/finora-play-512.png" alt="Finora wallet with a rising graph" width="108" height="108">
+</p>
 
-An offline-first personal finance manager for Android, built with Kotlin, Jetpack Compose and Material You.
+<h1 align="center">Finora</h1>
 
-**[v0.9.0 · Backups, privacy and reminders](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0)** · [Upgrade and recovery](docs/M6-QA.md) · [Changelog](CHANGELOG.md)
+<p align="center">
+  Track spending, savings and net worth on Android, even in airplane mode.
+</p>
 
-## Get started
+<p align="center">
+  <a href="https://github.com/Shawkik-Islam-Joha/Finora/actions/workflows/android-ci.yml"><img src="https://github.com/Shawkik-Islam-Joha/Finora/actions/workflows/android-ci.yml/badge.svg?branch=main" alt="Android CI"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-28765B" alt="Android 8.0 or newer">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-405577" alt="MIT license"></a>
+</p>
 
-1. Create an account with its opening balance in **Accounts**. Record income, expenses and transfers in Bangla or Latin digits. Archive accounts to retain their history. Only unused accounts can be deleted.
-2. Drag sections in **Customize Home**. **More → Quick Add** saves frequent transactions for one-tap entry. Search and filter records in **Activity**. Hold for one second to confirm deletion.
-3. Open **More** for budgets, savings, DPS and FDR, goals, loans, investments and metals. **Insights** compares periods and shows financial health and in-app reports.
-4. In **More → Settings**, open **Appearance**, switch **Base currency** between ৳ and BDT, customize Home or manage protection and alerts. Palettes include Dynamic, Forest, Mocha, Teal, Turquoise, Monochrome and custom RGB.
-5. Use **More → Reminders** for payments and linked deadlines. Private alerts are optional. Battery restrictions can delay delivery. Reminders never post transactions.
+<p align="center">
+  <a href="https://github.com/Shawkik-Islam-Joha/Finora/releases"><strong>Releases</strong></a> ·
+  <a href="docs/RELEASE-1.0.0.md">Install and upgrade</a> ·
+  <a href="CHANGELOG.md">What's new</a> ·
+  <a href="docs/ROADMAP.md">Roadmap</a>
+</p>
 
-## Protect your records
+Finora keeps your ledger on your device. You can record a purchase in one tap, see how much of a budget remains, and trace a report total back to the transactions behind it. The app works without an account and requests no internet permission.
 
-**Back up before changing devices or enabling app lock.** In **More → Settings → Your data → Backup**, choose a new file and keep the passphrase separately. The [encrypted ZIP](docs/M6-DATA.md#encrypted-zip-backup-v1) includes records and portable settings in JSON and a readable transaction CSV. Automatic backup is off. An extracted file or standalone CSV is unencrypted.
+## Install on Android
 
-**Restore replaces the current dataset.** Check the preview and make a separate safety backup first. For individual transactions use [CSV import](docs/M6-DATA.md#csv-import). Review proposed balances, skipped IDs, similar purchases and rejected rows before confirming. Linked records require the full ZIP.
+1. Open [GitHub Releases](https://github.com/Shawkik-Islam-Joha/Finora/releases) and choose a release with a signed **.apk** under **Assets**. The source archives are for developers.
+2. For version 1.0.0, compare the download with the [published SHA-256 and signing certificate](docs/RELEASE-1.0.0.md#verify-the-download).
+3. Open the APK on Android 8.0 or newer. If Android asks, allow installation from the app you used to open it. You can revoke that permission afterward.
 
-**App lock** uses a six-digit PIN and optional strong biometrics. It protects access to the interface. The local database retains its existing storage format. Neither the PIN nor the backup passphrase can be reset. If biometrics still work after forgetting the PIN, unlock and make a backup immediately.
+**Upgrading from a self-built copy?** Android requires compatible signing keys for an in-place update. Uninstalling erases local data. Before switching builds, verify an encrypted backup on a separate installation and follow the [recovery guide](docs/RELEASE-1.0.0.md#upgrade-and-recovery).
 
-This Android 8.0+ source release includes no production-signed APK. Update in place using the same package and signing key. Uninstalling, clearing storage or downgrading can lose data. Physical Samsung M14 checks remain pending.
+## Your first week with Finora
 
-## Develop
-Open the repository in Android Studio, sync Gradle, and run the `app` configuration on an emulator or device (Android 8.0+). Use the checked-in Gradle wrapper and the SDK/JDK specified by the project.
+| Goal | Where to start |
+| --- | --- |
+| Set your opening balances | In **Accounts**, add cash, bank accounts and mobile wallets. Record transfers between them to keep income and expenses accurate. |
+| Record daily spending | Use **Activity** to add, search and filter entries. Finora accepts Bangla and Latin digits. Save frequent entries in **More → Quick Add**. |
+| Stay within a budget | Set monthly and category limits in **More → Monthly budgets**. Explore spending by week, month or custom range in **Insights**. |
+| Track long-term progress | Open **More** for savings goals, recurring and fixed deposits (DPS and FDR), loans, investments and precious metals. |
+| Review a period | In **More → Your money**, open **Financial reports** for statements or **Advanced analytics** to compare periods and inspect individual entries. |
+| Remember a payment | Set a local alert in **More → Reminders**. Snooze it for 15 minutes or dismiss it. Alerts never post transactions automatically. |
 
-Windows PowerShell uses `.\gradlew.bat assembleDebug testDebugUnitTest`
+In **More → Settings**, customize the Home dashboard, choose date and clock formats, and preview Material You palettes or a custom RGB color. The base currency setting changes the label across your ledger. It does not convert existing amounts.
 
-Linux and macOS use `bash gradlew assembleDebug testDebugUnitTest`
+## Privacy and recovery
 
-With a disposable emulator running, use `./gradlew :app:connectedDebugAndroidTest` to check database integrity and navigation. In PowerShell use `.\gradlew.bat :app:connectedDebugAndroidTest`.
+- **Back up the whole ledger.** In **More → Settings → Backup**, save an encrypted ZIP outside the app. It contains JSON records, portable settings and a readable transaction CSV. Keep a separate copy and store the passphrase safely. Finora cannot recover it.
+- **Restore carefully.** Preview the totals and save a safety copy first. Confirming a restore replaces your current records. Use the full ZIP to preserve linked data.
+- **Share CSV files deliberately.** Standalone CSV files and extracted backups are readable. A storage provider you select may sync them. [CSV import](docs/M6-DATA.md#csv-import) previews duplicates and balance changes before saving.
+- **Protect app access.** Enable a six-digit PIN and optional biometrics in **App lock**. The lock protects the interface. It does not encrypt the local database.
 
-See the [0.9.0 upgrade and device checklist](docs/M6-QA.md), [ROADMAP](docs/ROADMAP.md) and [ARCHITECTURE](docs/ARCHITECTURE.md).
+## Build from source
 
-Never commit personal financial data, backup files or signing keys. Use synthetic test fixtures only.
+Finora uses Kotlin, Jetpack Compose, Material 3, Room and DataStore. Use JDK 25, Android SDK Platform 37 and the included Gradle wrapper. Open the repository in Android Studio or run the commands below from its root.
 
-Maintained by Shawkik Islam Joha.
+**Windows PowerShell**
 
-## License
+```powershell
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+```
 
-[MIT](LICENSE) © 2026 Shawkik Islam Joha
+**Linux and macOS**
+
+```bash
+bash gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+```
+
+The debug APK is written to `app/build/outputs/apk/debug/`. Run `:app:connectedDebugAndroidTest` with the same wrapper on a disposable emulator. Use synthetic data and keep financial records, backups and signing keys out of Git.
+
+## Project documentation
+
+[Architecture](docs/ARCHITECTURE.md) · [Backup format](docs/M6-DATA.md#encrypted-zip-backup-v1) · [Test results](docs/M7-QA.md) · [Release checklist](docs/MILESTONE-7.md) · [Brand assets](branding/README.md)
+
+Maintained by Shawkik Islam Joha and distributed under the [MIT License](LICENSE).

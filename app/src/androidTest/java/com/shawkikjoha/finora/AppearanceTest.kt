@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora
 
+import com.shawkikjoha.finora.domain.BaseCurrency
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
@@ -33,19 +34,62 @@ class AppearanceTest {
         for ((label, value) in listOf("Red" to 12f, "Green" to 90f, "Blue" to 255f)) {
             ui.onNodeWithTag("rgb-$label").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(value) }
         }
+        ui.onNodeWithTag("rgb-Blue").assert(SemanticsMatcher.expectValue(
+            androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "255"))
         ui.onNodeWithTag("rgb-value").assertTextEquals("#0C5AFF")
+        tap("date-ISO")
+        tap("clock-TWELVE")
         ui.onNodeWithTag("save-theme").performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithText("Dark · Custom RGB").fetchSemanticsNodes().isNotEmpty() }
         ui.activityRule.scenario.recreate()
         ui.waitUntil(10000) { ui.onAllNodesWithText("Dark · Custom RGB").fetchSemanticsNodes().isNotEmpty() }
         val raw = runBlocking { store.data.first()[Appearance.key] }
-        assertEquals(Appearance(DisplayMode.DARK, Palette.CUSTOM, 0x0C5AFF), Appearance.decode(requireNotNull(raw)))
+        assertEquals(Appearance(DisplayMode.DARK, Palette.CUSTOM, 0x0C5AFF, dateStyle = DateStyle.ISO, clockStyle = ClockStyle.TWELVE), Appearance.decode(requireNotNull(raw)))
         tap("theme-settings")
         ui.onNodeWithTag("mode-DARK").assertIsSelected()
         ui.onNodeWithTag("palette-CUSTOM").assertIsSelected()
+        ui.onNodeWithTag("date-ISO").assertIsSelected()
+        ui.onNodeWithTag("clock-TWELVE").assertIsSelected()
         ui.onNodeWithText("Reset to defaults").performScrollTo().performClick()
         ui.onNodeWithTag("save-theme").performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithText("System · Dynamic").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun clockBoundariesAndDateOrder() {
+        val sample = java.time.LocalDateTime.of(2027, 12, 31, 0, 5)
+        val formats = DisplayFormats(DateStyle.DMY, ClockStyle.SYSTEM, false, java.util.Locale.US)
+        assertEquals("31/12/2027 · 12:05 AM", sample.format(formats.stamp))
+        assertEquals("12:05 PM", sample.plusHours(12).format(formats.time))
+        assertEquals("00:05", sample.format(formats.copy(system24 = true).time))
+        assertEquals("12/31/2027", sample.format(formats.copy(day = DateStyle.MDY).date))
+        assertEquals("17:05", sample.plusHours(17).format(formats.copy(clock = ClockStyle.TWENTY_FOUR).time))
+    }
+
+    @Test fun discardRestoredDraftKeepsSavedAppearance() {
+        val store = ui.activity.applicationContext.homeStore
+        val initial = runBlocking { store.data.first()[Appearance.key] }
+        fun tap(tag: String) {
+            ui.waitUntil(15000) { ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithTag(tag).performScrollTo().performClick()
+        }
+        ui.onNodeWithTag("nav-more").performClick()
+        tap("settings")
+        ui.waitUntil(15000) { ui.onAllNodesWithText("System · Dynamic").fetchSemanticsNodes().isNotEmpty() }
+        tap("theme-settings")
+        tap("mode-LIGHT")
+        ui.onNodeWithTag("mode-LIGHT").assertIsSelected()
+        tap("mode-DARK")
+        tap("palette-MONOCHROME")
+        tap("pure-black")
+        ui.activityRule.scenario.recreate()
+        ui.waitUntil(15000) { ui.onAllNodesWithTag("pure-black").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("pure-black").assertIsOn()
+        ui.onNodeWithTag("mode-DARK").assertIsSelected()
+        ui.onNodeWithTag("palette-MONOCHROME").assertIsSelected()
+        ui.onNodeWithText("Cancel").performClick()
+        ui.onNodeWithText("Discard").performClick()
+        ui.waitUntil(15000) { ui.onAllNodesWithTag("save-theme").fetchSemanticsNodes().isEmpty() }
+        assertEquals(initial, runBlocking { store.data.first()[Appearance.key] })
     }
 
     @Test fun settingsSearchAndCurrency() {
@@ -67,12 +111,29 @@ class AppearanceTest {
         ui.onNodeWithTag("settings-search").performClick()
         tap("base-currency")
         tap("currency-CODE")
+        ui.onNodeWithTag("currency-save").performClick()
         ui.waitUntil(10000) { currencyStyle == CurrencyStyle.CODE }
         assertEquals("-BDT 1,23,456.78", com.shawkikjoha.finora.domain.Bdt(-12345678).displayAmount())
         ui.activityRule.scenario.recreate()
         ui.waitUntil(10000) { ui.onAllNodesWithText("Bangladeshi taka · BDT").fetchSemanticsNodes().isNotEmpty() }
         tap("base-currency")
+        tap("currency-unit")
+        tap("unit-USD")
+        ui.onNodeWithTag("currency-save").performClick()
+        ui.waitUntil(10000) { baseCurrency == BaseCurrency.USD }
+        assertEquals("-USD 123,456.78", com.shawkikjoha.finora.domain.Bdt(-12345678).displayAmount())
+        ui.activityRule.scenario.recreate()
+        ui.waitUntil(10000) { ui.onAllNodesWithText("US dollar · USD").fetchSemanticsNodes().isNotEmpty() }
+        tap("base-currency")
         tap("currency-SIGN")
+        ui.onNodeWithTag("currency-save").performClick()
+        ui.waitUntil(10000) { currencyStyle == CurrencyStyle.SIGN }
+        assertEquals("$123.45", com.shawkikjoha.finora.domain.Bdt(12345).displayAmount())
+        tap("base-currency")
+        tap("currency-unit")
+        tap("unit-BDT")
+        ui.onNodeWithTag("currency-save").performClick()
+        ui.waitUntil(10000) { baseCurrency == BaseCurrency.BDT }
         ui.waitUntil(10000) { currencyStyle == CurrencyStyle.SIGN }
     }
 
@@ -93,7 +154,11 @@ class AppearanceTest {
             }
         }
         assertEquals(Appearance(DisplayMode.DARK, Palette.MOCHA, 1), Appearance.decode("DARK:MOCHA:1"))
-        for (bad in listOf("DARK:MOCHA:1:true:USD", "DARK:MOCHA:1:bad:CODE", "DARK:CUSTOM:-1", "LIGHT:CUSTOM:16777216", "FAKE:MOCHA:0", "SYSTEM:NONE:0")) {
+        for (unit in BaseCurrency.entries) for (style in CurrencyStyle.entries) {
+            val appearance = Appearance(unit = unit, currency = style)
+            assertEquals(appearance, Appearance.decode(appearance.encode()))
+        }
+        for (bad in listOf("DARK:MOCHA:1:true:SIGN:XYZ", "DARK:MOCHA:1:true:USD", "DARK:MOCHA:1:bad:CODE", "DARK:CUSTOM:-1", "LIGHT:CUSTOM:16777216", "FAKE:MOCHA:0", "SYSTEM:NONE:0")) {
             assertTrue(runCatching { Appearance.decode(bad) }.isFailure)
         }
     }

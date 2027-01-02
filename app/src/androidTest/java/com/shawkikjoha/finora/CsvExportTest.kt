@@ -1,6 +1,9 @@
 package com.shawkikjoha.finora
 
 import androidx.room.Room
+import com.shawkikjoha.finora.ui.theme.CurrencyStyle
+import com.shawkikjoha.finora.ui.theme.currencyStyle
+import com.shawkikjoha.finora.data.repository.RoomTransactionRepository
 import androidx.room.withTransaction
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.backup.*
@@ -50,6 +53,26 @@ class CsvExportTest {
         db.wealth().addEvent(WealthEventEntity("fund", WealthKind.LOAN, start+2))
         db.wealth().link(WealthLinkEntity("loan", "fund", LinkRole.PRINCIPAL))
         db.transactions().insert(TransactionEntity("salary", "a", TransactionKind.INCOME, 98765, end-1, 1))
+    }
+
+    @Test fun displayChoicePreservesLedgerAndCsv() = runBlocking {
+        seed()
+        val tx = RoomTransactionRepository(db)
+        val before = tx.observeAll().first()
+        val original = currencyStyle
+        try {
+            currencyStyle = CurrencyStyle.SIGN
+            assertEquals(4L, exportCsv(db, filter, 4, dir, target))
+            val sign = csv.readBytes()
+            assertTrue(sign.decodeToString().contains("\"987.65\""))
+            csv.writeBytes(byteArrayOf())
+            currencyStyle = CurrencyStyle.CODE
+            assertEquals(4L, exportCsv(db, filter, 4, dir, target))
+            assertArrayEquals(sign, csv.readBytes())
+            assertEquals(before, tx.observeAll().first())
+        } finally {
+            currencyStyle = original
+        }
     }
 
     @Test fun selectedLedger() = runBlocking {

@@ -2,7 +2,6 @@ package com.shawkikjoha.finora.ui.accounts
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
 import com.shawkikjoha.finora.data.local.entity.GoalEntity
@@ -18,10 +17,14 @@ import org.junit.Test
 
 class SavingsScreenTest {
     @get:Rule val compose = createComposeRule()
-    private val db = Room.inMemoryDatabaseBuilder(
-        InstrumentationRegistry.getInstrumentation().targetContext, FinoraDatabase::class.java).build()
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val name = "savings-test-${java.util.UUID.randomUUID()}.db"
+    private val db = FinoraDatabase.open(context, name)
 
-    @After fun close() = db.close()
+    @After fun close() {
+        db.close()
+        context.deleteDatabase(name)
+    }
 
     @Test fun separatesLockedAndReservedSavingsAndPreselectsDepositDestination() {
         val accounts = RoomAccountRepository(db)
@@ -53,16 +56,37 @@ class SavingsScreenTest {
             RoomAccountRepository(db).save(Account("s", "Savings", AccountType.SAVINGS,
                 LocalDate.of(2020, 1, 1), Bdt(5000000)))
         }
-        compose.setContent { FinoraTheme { GoalScreen(goals, wealth, transactions) {} } }
+        var ledgerRequested = false
+        val tracked = object : TransactionRepository by transactions {
+            override fun observeOverview(): kotlinx.coroutines.flow.Flow<FinanceOverview> {
+                ledgerRequested = true
+                return transactions.observeOverview()
+            }
+        }
+        val loadError = InstrumentationRegistry.getInstrumentation().targetContext
+            .getString(com.shawkikjoha.finora.R.string.sv_load_error)
+        compose.setContent { FinoraTheme { GoalScreen(goals, wealth, tracked) {} } }
         fun awaitTag(tag: String) {
-            compose.waitUntil(15000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+            try {
+                compose.waitUntil(15000) {
+                    compose.onNodeWithText(loadError).assertDoesNotExist()
+                    compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+                }
+            } catch (timeout: ComposeTimeoutException) {
+                val roots = compose.onAllNodes(isRoot()).fetchSemanticsNodes()
+                throw AssertionError("Waiting for $tag. Roots " + roots.indices.joinToString {
+                    compose.onAllNodes(isRoot())[it].printToString()
+                }, timeout)
+            }
         }
         fun fill(label: Int, value: String) {
             compose.onNodeWithTag("goal-field-" + label).performScrollTo().performTextReplacement(value)
         }
         awaitTag("new-goal")
+        compose.runOnIdle { org.junit.Assert.assertFalse(ledgerRequested) }
         compose.onNodeWithTag("new-goal").performClick()
         awaitTag("save-goal")
+        compose.runOnIdle { org.junit.Assert.assertTrue(ledgerRequested) }
         fill(com.shawkikjoha.finora.R.string.goal_name, "Tuition")
         fill(com.shawkikjoha.finora.R.string.goal_target, "100000")
         fill(com.shawkikjoha.finora.R.string.goal_initial, "৩৫০০০")
@@ -90,19 +114,39 @@ class SavingsScreenTest {
             accounts.save(Account("d", "Deposit", AccountType.DEPOSIT, LocalDate.of(2020,1,1)))
             accounts.save(Account("c", "Cash", AccountType.CASH, LocalDate.of(2020,1,1), Bdt(5000000)))
         }
-        compose.setContent { FinoraTheme { DepositScreen(deposits, transactions) {} } }
+        var ledgerRequests = 0
+        val tracked = object : TransactionRepository by transactions {
+            override fun observeOverview(): kotlinx.coroutines.flow.Flow<FinanceOverview> {
+                ledgerRequests++
+                return transactions.observeOverview()
+            }
+        }
+        compose.setContent { FinoraTheme { DepositScreen(deposits, tracked) {} } }
         fun awaitText(text: String) {
             compose.waitUntil(15000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         }
-        awaitText("New DPS")
-        compose.onNodeWithText("New DPS").performClick()
+        try {
+            compose.waitUntil(15000) {
+                compose.onNodeWithText("Couldn’t load deposits", substring = true).assertDoesNotExist()
+                compose.onAllNodesWithTag("new-dps").fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (timeout: ComposeTimeoutException) {
+            val roots = compose.onAllNodes(isRoot())
+            throw AssertionError(roots.fetchSemanticsNodes().indices.joinToString { roots[it].printToString() }, timeout)
+        }
+        compose.runOnIdle { org.junit.Assert.assertEquals(0, ledgerRequests) }
+        compose.onNodeWithTag("new-dps").assertTextEquals("New DPS").assertIsEnabled().performClick()
         compose.waitUntil(15000) { compose.onAllNodesWithTag("deposit-save").fetchSemanticsNodes().isNotEmpty() }
+        compose.runOnIdle { org.junit.Assert.assertEquals(1, ledgerRequests) }
         compose.onNodeWithTag("Institution").performScrollTo().performTextReplacement("Test Bank")
         compose.onNodeWithTag("Monthly installment (BDT)").performScrollTo().performTextReplacement("২০০০")
         compose.onNodeWithTag("deposit-save").performClick()
         awaitText("DPS · Test Bank")
         compose.onNodeWithText("DPS · Test Bank").performClick()
+        compose.waitUntil(15000) { compose.onAllNodesWithTag("deposit-details").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("deposit-details").performScrollToNode(hasText("Pay installments"))
         awaitText("Pay installments")
+        compose.runOnIdle { org.junit.Assert.assertEquals(1, ledgerRequests) }
         runBlocking {
             org.junit.Assert.assertEquals(Bdt(2400000), deposits.observe().first().single().terms.total)
             org.junit.Assert.assertTrue(transactions.observeAll().first().isEmpty())

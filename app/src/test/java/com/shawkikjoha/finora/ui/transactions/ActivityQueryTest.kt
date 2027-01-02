@@ -33,12 +33,13 @@ class ActivityQueryTest {
         index.run(ActivityQuery(text, f, sort)).rows.map { it.entry.id }
 
     @Test fun normalizedSearchIncludesArchivedReferencesBothTransferEndsAndMultilineNotes() {
-        for (term in listOf("বাড়ি RENT", "Cash → bKASH", "৳১,০০০.২৫", "1000.25", "ট্রান্সফার", "transfer")) {
+        for (term in listOf("বাড়ি RENT", "Cash → bKASH", "৳১,০০০.২৫", "BDT 1,000.25", "USD 1,000.25", "$1,000.25", "₹১,০০০.২৫", "transfer bdt ১,০০০.২৫", "1000.25", "ট্রান্সফার", "transfer")) {
             assertEquals(term, listOf("move"), ids(text = term))
         }
         assertEquals(listOf("meal"), ids(text = "খাবার"))
         assertEquals(listOf("old"), ids(text = " salary BKASH "))
         assertEquals(emptyList<String>(), ids(text = "missing"))
+        assertEquals(emptyList<String>(), ids(text = "BDT"))
         assertEquals(history.map { it.entry.id }, ids(text = "  "))
     }
 

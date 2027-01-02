@@ -12,6 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -41,21 +44,22 @@ internal fun SettingsRow(icon: Int, title: String, subtitle: String, tag: String
 internal fun PageTitle(title: String, close: () -> Unit, tag: String, extra: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(close, Modifier.testTag(tag)) { Icon(painterResource(R.drawable.ic_category_back), "Back") }
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         extra()
     }
 }
 
 @Composable
-internal fun AboutScreen(close: () -> Unit) {
-    val context = LocalContext.current
+internal fun AboutScreen(close: () -> Unit, launch: (Intent) -> Unit = LocalContext.current::startActivity) {
     val repo = "https://github.com/Shawkik-Islam-Joha/Finora"
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by rememberSaveable { mutableStateOf<String?>(null) }
     fun open(path: String) {
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(repo + path)))
+            launch(Intent(Intent.ACTION_VIEW, Uri.parse(repo + path)))
         } catch (_: ActivityNotFoundException) {
             message = "No browser is available. Open " + repo + path
+        } catch (_: SecurityException) {
+            message = "Android blocked this link. Open " + repo + path
         }
     }
     FeaturePage(close) {
@@ -70,13 +74,13 @@ internal fun AboutScreen(close: () -> Unit) {
                 SettingsRow(R.drawable.ic_category_book, "What’s new", "Release notes", "changes") { open("/blob/main/CHANGELOG.md") }
                 SettingsRow(R.drawable.ic_category_tag, "Open source license", "MIT · Shawkik Islam Joha", "license") { open("/blob/main/LICENSE") }
                 SettingsRow(R.drawable.ic_lock, "Privacy", "How Finora handles your data", "privacy-info") {
-                    message = "Records stay on this device. Finora does not sync them to a server. You choose where to save encrypted ZIP backups and unencrypted CSV files. App lock controls access to Finora. It does not encrypt the database. External links open outside Finora."
+                    message = "Finora stores records locally and excludes them from Android backup and device transfer. It has no internet permission.\n\nApp lock protects access and blocks screenshots while enabled. It does not encrypt the database. Android handles biometrics. Optional reminder alerts omit financial details.\n\nYou choose where to save files. ZIP backups are encrypted. CSV exports and extracted files are readable. Your chosen storage provider may sync them. External links open outside Finora."
                 }
                 SettingsRow(R.drawable.ic_category_next, "GitHub", "Source code and issues", "repository") { open("") }
             }
         }
         message?.let { detail ->
-            AlertDialog(onDismissRequest = { message = null }, text = { Text(detail) },
+            AlertDialog(onDismissRequest = { message = null }, text = { Text(detail, Modifier.verticalScroll(rememberScrollState())) },
                 confirmButton = { TextButton({ message = null }) { Text("OK") } })
         }
     }

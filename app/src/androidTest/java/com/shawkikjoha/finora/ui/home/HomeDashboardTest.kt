@@ -115,6 +115,23 @@ class HomeDashboardTest {
         compose.onNodeWithTag("finance-list").performScrollToNode(hasTestTag(tag))
     }
 
+    private fun openCustomization() {
+        compose.onNodeWithTag("home-customize").assertDoesNotExist()
+        compose.onNodeWithTag("home-budgets").assertDoesNotExist()
+        tap("nav-more")
+        tap("settings")
+        tap("settings-home")
+        waitFor(hasTestTag("home-save"))
+    }
+
+    private fun saveAndReturnHome() {
+        tap("home-save")
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("home-save").fetchSemanticsNodes().isEmpty() }
+        tap("settings-close")
+        tap("nav-home")
+        waitFor(hasTestTag("home-total"))
+    }
+
     private fun render() {
         runBlocking {
             accounts.save(cash)
@@ -176,6 +193,15 @@ class HomeDashboardTest {
         waitFor(hasText("Amounts are hidden on Home and Insights."))
         compose.onNodeWithTag("health-open").assertDoesNotExist()
         compose.onNodeWithTag("wealth-net").assertDoesNotExist()
+        tap("nav-more")
+        for (tag in listOf("financial-reports", "advanced-analytics")) {
+            compose.onNodeWithTag(tag).performScrollTo().performClick()
+            waitFor(hasTestTag("report-back"))
+            compose.onNodeWithTag("report-list").assertDoesNotExist()
+            compose.onNodeWithTag("analytics-groups").assertDoesNotExist()
+            compose.onNodeWithText("৳117.50").assertDoesNotExist()
+            tap("report-back")
+        }
         tap("nav-home")
         waitFor(hasTestTag("home-total") and hasText("••••"))
         compose.onNodeWithText("৳117.50").assertDoesNotExist()
@@ -224,10 +250,9 @@ class HomeDashboardTest {
         scroll("tx-current")
         compose.onNodeWithTag("tx-current").assertTextContains("••••")
         compose.onNodeWithText("Tea with friends").assertDoesNotExist()
-        tap("home-customize")
+        openCustomization()
         tap("home-reset")
-        tap("home-save")
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("home-save").fetchSemanticsNodes().isEmpty() }
+        saveAndReturnHome()
         scroll("home-total")
         compose.onNodeWithTag("home-total").assertTextEquals("••••")
         tap("home-visibility")
@@ -308,7 +333,7 @@ class HomeDashboardTest {
         waitFor(hasTestTag("quick-new"))
         tap("quick-new")
         compose.onNodeWithTag("quick-name").performTextReplacement("Tea")
-        compose.onNodeWithTag("quick-amount").performTextReplacement("7.25")
+        compose.onNodeWithTag("quick-amount").performTextReplacement("৭.২৫")
         androidx.test.espresso.Espresso.closeSoftKeyboard()
         tap("quick-source")
         tap("option-cash")
@@ -319,6 +344,7 @@ class HomeDashboardTest {
         assertEquals(Bdt(725), runBlocking { transactions.observeAll().first().single().entry.amount })
         compose.onNodeWithText("Undo").performSemanticsAction(SemanticsActions.OnClick)
         waitFor(hasText("Entry undone"))
+        assertEquals(Bdt(10000), runBlocking { transactions.observeOverview().first().accounts.summary.total })
         assertTrue(runBlocking { transactions.observeAll().first().isEmpty() })
     }
 
@@ -352,9 +378,21 @@ class HomeDashboardTest {
         assertEquals(settings, HomePreferences.decode(newStore().data.first()))
     }
 
+    @Test fun reorderWithoutDragging() {
+        render()
+        openCustomization()
+        val flow = compose.onNodeWithTag("section-FLOW").performScrollTo()
+        val actions = flow.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        compose.runOnIdle { check(actions.single { it.label.endsWith(" up") }.action()) }
+        compose.waitForIdle()
+        check(flow.fetchSemanticsNode().config[SemanticsActions.CustomActions].none { it.label.endsWith(" up") })
+        saveAndReturnHome()
+        assertEquals(HomeSection.FLOW, runBlocking { HomePreferences.decode(store.data.first()).order.first() })
+    }
+
     @Test fun customizeReordersAndHidesSectionsAndKeepsPostingAvailable() {
         render()
-        tap("home-customize")
+        openCustomization()
         tap("section-QUICK")
         compose.onNodeWithTag("drag-FLOW").performScrollTo().performTouchInput {
             swipe(center, center.copy(y = center.y - height * 1.15f), 400)
@@ -364,7 +402,7 @@ class HomeDashboardTest {
         compose.onNodeWithTag("home-default").performScrollTo()
         tap("home-default")
         tap("period-ALL")
-        tap("home-save")
+        saveAndReturnHome()
         waitFor(hasTestTag("add-tx"))
         val saved = runBlocking { HomePreferences.decode(store.data.first()) }
         assertEquals(3, saved.recent)

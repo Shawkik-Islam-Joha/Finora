@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayCurrency
 
 import androidx.compose.foundation.layout.*
@@ -29,7 +30,7 @@ import kotlinx.coroutines.flow.*
 
 private data class ReminderList(val rules: List<Reminder>, val sources: List<ReminderSource>)
 
-private fun ZonedDateTime.label() = "${toLocalDate().displayDate()} · ${toLocalTime()}"
+private fun ZonedDateTime.label() = "${toLocalDate().displayDate()} · ${toLocalTime().format(displayFormats.time)}"
 
 @Composable
 internal fun RemindersScreen(app: FinoraApplication, store: DataStore<Preferences>, close: () -> Unit) {
@@ -94,8 +95,8 @@ internal fun RemindersScreen(app: FinoraApplication, store: DataStore<Preference
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(rule.title, style = MaterialTheme.typography.titleMedium)
-                                Text(if (rule.link == null) "Payment · ${rule.cadence.label} · ${rule.time}"
-                                    else "${rule.link.kind.label} · ${source?.name?.displayCurrency() ?: "Source unavailable"} · ${rule.time}")
+                                Text(if (rule.link == null) "Payment · ${rule.cadence.label} · ${rule.time.format(displayFormats.time)}"
+                                    else "${rule.link.kind.label} · ${source?.name?.displayCurrency() ?: "Source unavailable"} · ${rule.time.format(displayFormats.time)}")
                                 Text(when {
                                     rule.paused -> "Paused"
                                     next != null -> "Next · ${next.label()}"
@@ -169,7 +170,7 @@ private fun ReminderEditor(old: Reminder?, sources: List<ReminderSource>, now: Z
             } else if (choices.isEmpty()) Text("No active records with a matching date.")
             else Choice("Record", selected?.name?.displayCurrency() ?: "Choose a record", choices,
                 { "${it.name.displayCurrency()} · ${it.dates.first().displayDate()}" }) { sourceId = it.link.id }
-            OutlinedButton({ pickTime = true }, Modifier.fillMaxWidth()) { Text("Local time · $time") }
+            OutlinedButton({ pickTime = true }, Modifier.fillMaxWidth()) { Text("Local time · ${time.format(displayFormats.time)}") }
             Text("Follows your device time zone (${now.zone}). Missed dates are skipped.")
             if (draft != null) Text(if (next == null) "No future date. Choose a later time or another record."
                 else (if (draft.paused) "Next if resumed" else "Next") + " · ${next.label()}",
@@ -202,7 +203,7 @@ private fun <T> Choice(label: String, current: String, options: List<T>, name: (
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReminderTime(value: LocalTime, close: () -> Unit, choose: (LocalTime) -> Unit) {
-    val state = rememberTimePickerState(value.hour, value.minute, is24Hour = true)
+    val state = rememberTimePickerState(value.hour, value.minute, is24Hour = displayFormats.use24)
     AlertDialog(onDismissRequest = close, title = { Text("Local time") },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) { TimePicker(state) } },
         confirmButton = { TextButton({ choose(LocalTime.of(state.hour, state.minute)) }) { Text("Set time") } },

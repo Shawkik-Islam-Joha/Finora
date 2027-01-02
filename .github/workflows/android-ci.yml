@@ -16,7 +16,7 @@ jobs:
       matrix:
         api: [26, 30, 35]
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
         with:
@@ -43,6 +43,7 @@ jobs:
       - name: Verify checked-in Room schemas
         run: |
           python3 .github/scripts/check-inventory.py
+          python3 .github/scripts/check-privacy.py
           test -f app/schemas/com.shawkikjoha.finora.data.local.database.FinoraDatabase/10.json
           git ls-files --error-unmatch app/schemas/*/1.json app/schemas/*/2.json app/schemas/*/3.json app/schemas/*/4.json app/schemas/*/5.json app/schemas/*/6.json app/schemas/*/7.json app/schemas/*/8.json app/schemas/*/9.json app/schemas/*/10.json
           git add --intent-to-add -- app/schemas
@@ -111,11 +112,36 @@ jobs:
 
           outputs = Path("app/build/outputs/androidTest-results/connected")
           reports = list(outputs.rglob("TEST-*.xml"))
+          required = {
+              "CsvImportTest.filteredRecoveryExplainsLinkedAndRepeatedRows",
+              "InvalidBackupTest.rejectsInvalidStructureAndAuthenticatedBadRecords",
+              "BackupTest.failedDestinationsAndCancellation",
+              "BackupTest.rejectInvalidArchiveAndRollbackAtEachBoundary",
+              "LockTest.protectedChangesAndPersistentThrottle",
+              "OfflinePolicyTest.installedAppDisablesAutomaticBackupAndHasNoInternetPermission",
+              "OfflinePolicyTest.interruptedTransfersLeaveNoNamedCacheFiles",
+              "HomeDashboardTest.privacyMasksEverySectionAndLayoutResetKeepsItHidden",
+              "HomeDashboardTest.optionalWealthAndInsightsShareBalancesAndPrivacy",
+              "ReleaseBaselineTest.emptyLedger",
+              "ReleaseBaselineTest.everydayLedger",
+              "ReleasePortfolioTest.mixedPortfolioReconcilesAfterReopening",
+              "FinancialReconciliationTest.editDeleteAndUndoKeepBothLegsInBalance",
+              "FinancialReconciliationTest.leapDayAndRolloverAgreeAcrossViews",
+              "RoomDepositTest.interestPartialSettlementRenewalAndEarlyClosure",
+              "HomeDashboardTest.quickAddPersistsAndChangesOnlyTheRequestedEntry",
+              "HomeDashboardTest.quickAddRecordsAndUndoesFromMore",
+              "InsightChartsTest.displaySwitchKeepsSummaryInputAndChartAmounts",
+              "FinanceScreenTest.annualReportExpandsLedgerEntries",
+              "CsvExportTest.displayChoicePreservesLedgerAndCsv",
+          }
           for path in reports:
               suite = ET.parse(path).getroot()
               cases = suite.findall(".//testcase")
               print(f"{len(cases)} connected test cases in {path.name}")
               for case in cases:
+                  if not any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
+                      name = case.get("classname", "").rsplit(".", 1)[-1] + "." + case.get("name", "")
+                      required.discard(name)
                   for failure in case.findall("failure") + case.findall("error"):
                       print(f"Failed test: {case.get('classname')}.{case.get('name')}")
                       details = failure.text or failure.get("message", "")
@@ -128,6 +154,139 @@ jobs:
           connected = count(reports)
           unit = count(Path("app/build/test-results").rglob("TEST-*.xml"))
           print(f"SUMMARY connected={connected} JVM={unit}")
+          if required:
+              raise SystemExit(f"Missing or unsuccessful baseline cases: {sorted(required)}")
+          print("Baseline ledgers and financial reconciliation checks passed")
           if not connected or ("${{ matrix.api }}" == "30" and not unit):
               raise SystemExit("Missing test results")
           PY
+
+  installs:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 30, 35]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+      - name: Check out tagged v0.9.0
+        uses: actions/checkout@v5
+        with:
+          ref: e4b91766e93dea1a6c75d9901f72f71fc3fa8bf3
+          path: .tagged9
+          persist-credentials: false
+      - name: Check out merged PR 7
+        uses: actions/checkout@v5
+        with:
+          ref: dfb2276a19f35a217ac3957ca6488a8813264aa6
+          path: .post7
+          persist-credentials: false
+      - name: Build independent install fixtures and release candidate
+        run: |
+          for dir in .tagged9 .post7 .; do
+            cmp "$dir"/app/schemas/*/10.json app/schemas/*/10.json
+            target="$dir/app/src/androidTest/java/com/shawkikjoha/finora"
+            cp .github/scripts/{SchemaTenProbe,InstallProbe}.kt "$target/"
+            tasks=(:app:assembleDebug :app:assembleDebugAndroidTest)
+            if [[ "$dir" == . ]]; then
+              cp .github/scripts/{InstallUiProbe,RecoveryProbe}.kt "$target/"
+              if [[ "${{ matrix.api }}" == 35 ]]; then tasks+=(:app:assembleRelease); fi
+            fi
+            (cd "$dir" && bash gradlew --no-daemon "${tasks[@]}")
+          done
+      - name: Enable hardware acceleration for this runner
+        run: |
+          if [ ! -w /dev/kvm ]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+      - name: Run instrumentation tests on API ${{ matrix.api }}
+        id: connected
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.api == 26 && 'x86' || 'x86_64' }}
+          disable-animations: true
+          target: google_apis
+          script: bash .github/scripts/install-check.sh
+      - name: Keep launcher screenshots from the disposable emulator
+        if: always() && matrix.api == 35 && steps.connected.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: launcher-api35
+          path: launcher-evidence/
+          if-no-files-found: error
+          retention-days: 30
+
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+      - uses: actions/checkout@v5
+        with:
+          ref: 97752538688186d6ea97f0eb5574870e82432442
+          path: .baseline5
+          persist-credentials: false
+      - name: Build isolated release instrumentation with disposable signing
+        run: |
+          target=app/src/androidTest/java/com/shawkikjoha/finora
+          cp .github/scripts/SchemaTenProbe.kt ".baseline5/$target/"
+          (cd .baseline5 && bash gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest)
+          # Limit test sources to the benchmark. Keep measurement code outside the application.
+          mv app/src/androidTest/java "$RUNNER_TEMP/debug-tests"
+          mkdir -p app/src/androidTest/java
+          cp "$RUNNER_TEMP/debug-tests/com/shawkikjoha/finora/ReleaseIntegrationTest.kt" .github/scripts/PerformanceProbe.kt app/src/androidTest/java/
+          sed -i '/^android {$/a\    testBuildType = "release"' app/build.gradle.kts
+          sed -i '/^        release {$/a\            signingConfig = signingConfigs.getByName("debug")' app/build.gradle.kts
+          # Preserve cross-APK entry points used only by the measurement runner.
+          cat > app/profile-bridge.pro <<'EOF'
+          -keep,allowoptimization class androidx.tracing.** { *; }
+          -keep,allowoptimization class androidx.room.RoomDatabaseKt** { *; }
+          -keep,allowoptimization class kotlinx.coroutines.BuildersKt** { *; }
+          -keep,allowoptimization class kotlinx.coroutines.flow.FlowKt** { *; }
+          -keep,allowoptimization class kotlinx.coroutines.JobKt** { *; }
+          -keep,allowoptimization class kotlinx.coroutines.Dispatchers { *; }
+          -keep,allowoptimization class kotlinx.coroutines.DelayKt { *; }
+          EOF
+          sed -i '/^        release {$/a\            proguardFiles("profile-bridge.pro")' app/build.gradle.kts
+          # Compile-time-only annotation on AndroidX Test tracing, absent at runtime.
+          echo '-dontwarn com.google.errorprone.annotations.MustBeClosed' > app/profile-test.pro
+          echo '-keep class com.shawkikjoha.finora.** { *; }' >> app/profile-test.pro
+          echo '-keep class androidx.test.** { *; }' >> app/profile-test.pro
+          echo '-keep class org.junit.** { *; }' >> app/profile-test.pro
+          sed -i '/androidTestImplementation(libs.androidx.compose.ui.test.junit4)/d; /androidTestImplementation(libs.androidx.espresso.core)/d' app/build.gradle.kts
+          sed -i '/^dependencies {$/a\    androidTestImplementation("androidx.test:runner:1.5.2")' app/build.gradle.kts
+          sed -i '/^        release {$/a\            testProguardFiles("profile-test.pro")' app/build.gradle.kts
+          bash gradlew --no-daemon :app:assembleRelease :app:assembleReleaseAndroidTest
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - name: Five offline optimized samples on API 35
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          target: google_apis
+          script: bash .github/scripts/upgrade.sh profile

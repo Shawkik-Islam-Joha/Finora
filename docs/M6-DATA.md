@@ -49,7 +49,7 @@ Include these values in encrypted backups only. Exclude all preferences from CSV
 | dashboard | masked | Boolean | Apply before displaying amounts |
 | dashboard | quick-add-v1 | String set | Validate each JSON template and its unique ID, name, kind, decimal amount, source, destination, category and note. Keep archived references disabled for posting. Never execute a template on restore |
 | dashboard | reminders-v1 | String set | Validate unique rule IDs, title, local time, recurrence, date or typed record reference and pause state. Exclude Android jobs and permissions |
-| dashboard | appearance-v1 | String | Validate display mode, palette, 24-bit RGB and optional pure black and BDT display choices. Dynamic uses the destination device wallpaper when supported. |
+| dashboard | appearance-v1 | String | Validate display mode, palette, 24-bit RGB and optional pure black, display style and currency code. Dynamic uses the destination device wallpaper when supported. |
 | savings | monthlyTarget | Long | Positive poisha when present |
 | savings | institution:$id | String | Savings profile, at most 80 characters |
 | savings | nickname:$id | String | Savings profile, at most 60 characters |
@@ -133,7 +133,7 @@ Spreadsheet-sensitive fields receive a leading apostrophe, including formula pre
 
 **More → Settings → Appearance** previews System, Light and Dark with Dynamic, Forest, Mocha, Teal, Turquoise, Monochrome or Custom RGB. Dynamic follows the device palette starting on Android 12. Older versions use Forest. Custom RGB accepts each channel from 0 to 255 and displays the seed in hexadecimal. The app derives readable surface and foreground tones from the seed. Financial status colors and destructive warnings retain their meaning across palettes.
 
-**Base currency** switches between ৳1,250.00 and BDT 1,250.00. The ledger remains in poisha. Neither the amount nor the CSV format changes.
+**Base currency** selects a symbol or short code for the entire ledger. Finora supports BDT, USD, EUR, GBP, INR, PKR, NPR, LKR, AED, SAR, MYR, SGD, AUD, CAD, CNY and THB. Values keep two decimal places with no exchange-rate conversion. The CSV field remains `amount_bdt`. Legacy three- and five-field appearance preferences default to BDT. Other choices append a sixth field with the currency code. Older builds cannot read that extension. Select BDT before making a backup for an older build.
 
 **Save appearance** applies the mode, palette, custom RGB and optional pure black dark surfaces. The existing three-field value remains valid and defaults to the taka sign with pure black off. When either preference changes from its default the saved value includes both extra fields. Use the updated build to restore these expanded preferences. Reset to defaults previews System and Dynamic until saved. Older backups with no appearance key use these defaults. Restore validates all fields before activation. Device wallpaper, PIN, biometric enrollment and notification permissions remain local.
 

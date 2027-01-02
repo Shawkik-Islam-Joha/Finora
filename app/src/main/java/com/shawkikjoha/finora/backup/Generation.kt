@@ -55,6 +55,7 @@ internal class Generation(private val context: Context, val id: String = "restor
 
 // Only called at process startup, before any preview can exist. Never remove unrelated files.
 internal fun clearAbandoned(context: Context, active: String?) {
+    clearTransferCache(context.cacheDir)
     if (active != null && context.getDatabasePath("$active.db").isFile) {
         // The original install uses unsuffixed names. Retire it only on the next cold
         // start after a confirmed switch, when no process-local handles are using it.
@@ -67,5 +68,14 @@ internal fun clearAbandoned(context: Context, active: String?) {
             context.deleteDatabase(name)
             for (store in listOf("dashboard", "savings")) context.preferencesDataStoreFile("$id-$store").delete()
         }
+    }
+}
+
+internal fun clearTransferCache(cache: File) {
+    // Process death can skip the ZIP writers’ finally blocks. Only retire files
+    // with the internal createTempFile names, before any new work can start.
+    val scratch = Regex("""(?:(?:finora|restore)-[0-9]+[.]zip|export-[0-9]+[.]tmp)""")
+    cache.listFiles()?.forEach { file ->
+        if (scratch.matches(file.name) && file.isFile) file.delete()
     }
 }

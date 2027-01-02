@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.budgets
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayPoisha
 import com.shawkikjoha.finora.ui.theme.displayAmount
 import com.shawkikjoha.finora.ui.theme.currencyStyle
@@ -38,7 +39,7 @@ import kotlinx.coroutines.launch
 
 private fun YearMonth.label() = format(DateTimeFormatter.ofPattern("MMMM uuuu"))
 internal fun ReportPeriod.label(): String {
-    val format = DateTimeFormatter.ofPattern("d MMM uuuu")
+    val format = displayFormats.date
     return start.format(format) + " – " + endExclusive.minusDays(1).format(format)
 }
 

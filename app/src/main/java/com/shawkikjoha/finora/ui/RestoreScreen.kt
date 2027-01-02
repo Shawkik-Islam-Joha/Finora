@@ -1,6 +1,7 @@
 package com.shawkikjoha.finora.ui
 
-import com.shawkikjoha.finora.ui.theme.displayAmount
+import com.shawkikjoha.finora.ui.theme.displayFormats
+import com.shawkikjoha.finora.ui.theme.previewAmount
 
 import android.content.ActivityNotFoundException
 import android.net.Uri
@@ -26,8 +27,6 @@ import com.shawkikjoha.finora.backup.Preview
 import com.shawkikjoha.finora.backup.stageRestore
 import com.shawkikjoha.finora.ui.components.HoldToConfirm
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.*
 
 internal class RestoreModel : ViewModel() {
@@ -108,7 +107,7 @@ internal fun RestoreScreen(app: FinoraApplication, close: () -> Unit) {
         }
     }
     val leave = { if (!model.busy) { model.reset(); close() } }
-    FeaturePage(back = leave, busy = model.busy) {
+    FeaturePage(back = leave, busy = model.busy, secure = true) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Restore", style = MaterialTheme.typography.headlineSmall)
@@ -139,28 +138,7 @@ internal fun RestoreScreen(app: FinoraApplication, close: () -> Unit) {
                         }, enabled = password.isNotEmpty()) { Text("Verify and preview") }
                     }
                 } else {
-                    val zone = ready.meta.zone
-                    val date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(zone)
-                    Text("Verified backup", style = MaterialTheme.typography.titleLarge)
-                    Text(date.format(ready.meta.date) + " · " + zone.id)
-                    if (zone != ZoneId.systemDefault()) Text("Dates in reports may shift in your current time zone.")
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val counts = ready.meta.rows
-                            Text("${counts["accounts"]} accounts · ${counts["transactions"]} transactions")
-                            Text("${counts["goals"]} goals · ${counts["budgets"]} budgets")
-                            var visible by remember { mutableStateOf(false) }
-                            if (visible) {
-                                Text("Total funds  ${ready.summary.total.displayAmount()}")
-                                Text("Income  ${ready.summary.income.displayAmount()}")
-                                Text("Expenses  ${ready.summary.expenses.displayAmount()}")
-                            }
-                            TextButton({ visible = !visible }) { Text(if (visible) "Hide totals" else "Show totals") }
-                        }
-                    }
-                    Text("This replaces all local financial records and portable settings. Changes since the backup will be lost. Device protection stays on this device.")
-                    OutlinedButton({ model.safety = true }) { Text("Back up current data first") }
-                    HoldToConfirm(Modifier.fillMaxWidth().testTag("restore-confirm"), label = "Hold to replace data") {
+                    RestoreConfirmation(ready, safety = { model.safety = true }) {
                         if (lock?.permitOperation() != false) model.replace(app)
                     }
                 }
@@ -168,4 +146,31 @@ internal fun RestoreScreen(app: FinoraApplication, close: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+internal fun RestoreConfirmation(ready: Preview, safety: () -> Unit, confirm: () -> Unit) {
+    val zone = ready.meta.zone
+    val date = displayFormats.stamp.withZone(zone)
+    Text("Verified backup", style = MaterialTheme.typography.titleLarge)
+    Text(date.format(ready.meta.date) + " · " + zone.id)
+    if (zone != ZoneId.systemDefault()) Text("Dates in reports may shift in your current time zone.")
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val counts = ready.meta.rows
+            Text("${counts["accounts"]} accounts · ${counts["transactions"]} transactions")
+            Text("Backup currency · ${ready.appearance.unit.name}")
+            Text("${counts["goals"]} goals · ${counts["budgets"]} budgets")
+            var visible by remember { mutableStateOf(false) }
+            if (visible) {
+                Text("Total funds  ${ready.summary.total.previewAmount(ready.appearance)}")
+                Text("Income  ${ready.summary.income.previewAmount(ready.appearance)}")
+                Text("Expenses  ${ready.summary.expenses.previewAmount(ready.appearance)}")
+            }
+            TextButton({ visible = !visible }) { Text(if (visible) "Hide totals" else "Show totals") }
+        }
+    }
+    Text("This replaces all local financial records and portable settings. Changes since the backup will be lost. Device protection stays on this device.")
+    OutlinedButton(safety) { Text("Back up current data first") }
+    HoldToConfirm(Modifier.fillMaxWidth().testTag("restore-confirm"), label = "Hold to replace data", onConfirm = confirm)
 }

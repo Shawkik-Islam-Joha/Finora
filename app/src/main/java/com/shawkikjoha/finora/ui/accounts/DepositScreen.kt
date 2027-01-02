@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayPoisha
 import com.shawkikjoha.finora.ui.theme.displayAmount
 
@@ -27,8 +28,6 @@ import kotlinx.coroutines.flow.catch
 @Composable
 internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRepository, initialId: String? = null, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
-    val records by remember(repo) { repo.observe().catch { failed = true } }.collectAsStateWithLifecycle(null)
-    val ledger by remember(transactions) { transactions.observeOverview().catch { failed = true } }.collectAsStateWithLifecycle(null)
     var selected by rememberSaveable { mutableStateOf<String?>(initialId) }
     var mode by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -39,28 +38,31 @@ internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRep
         if (!busy) { error = false; mode = value }
     }
     FeaturePage(back, leave = close, busy = busy) {
+        val overview by remember(repo) {
+            repo.observeOverview().catch { failed = true }
+        }.collectAsStateWithLifecycle(null)
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.deposits_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     TextButton({ back() }) { Text(stringResource(if (selected == null) R.string.sv_close else R.string.goal_back)) }
                 }
-                val all = records
-                val data = ledger
+                val all = overview?.records
+                val list = overview?.accounts
                 if (failed) Text("Couldn’t load deposits. Close and reopen to retry.")
-                else if (all == null || data == null) CircularProgressIndicator()
+                else if (all == null || list == null) CircularProgressIndicator()
                 else {
                     val record = all.find { it.terms.id == selected }
-                    val rows = data.accounts.rows.filterNot { it.account.archived }
-                    val names = data.accounts.rows.associate { it.account.id to it.account.name }
+                    val rows = list.filterNot { it.archived }
+                    val names = list.associate { it.id to it.name }
                     val occupied = remember(all) { all.filterNot { it.closed }.mapTo(hashSetOf()) { it.terms.account } }
-                    val free = rows.filter { it.account.type == AccountType.DEPOSIT && it.account.id !in occupied }
+                    val free = rows.filter { it.type == AccountType.DEPOSIT && it.id !in occupied }
                     if (record == null) {
-                        val ready = free.isNotEmpty() && rows.any { it.account.type != AccountType.DEPOSIT }
+                        val ready = free.isNotEmpty() && rows.any { it.type != AccountType.DEPOSIT }
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
                             item {
                                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button({ open("DPS") }, Modifier.weight(1f).fillMaxHeight(), enabled = ready) { Text("New DPS") }
+                                    Button({ open("DPS") }, Modifier.testTag("new-dps").weight(1f).fillMaxHeight(), enabled = ready) { Text("New DPS") }
                                     Button({ open("FDR") }, Modifier.weight(1f).fillMaxHeight(), enabled = ready) { Text("New FDR") }
                                 }
                                 if (!ready) Text("Add an unused Deposit account and a separate payment account in Accounts.",
@@ -76,18 +78,30 @@ internal fun DepositScreen(repo: DepositRepository, transactions: TransactionRep
                     }
                     mode?.let { action ->
                         key(action, selected) {
-                            DepositForm(action, record, data, free, repo, busy, error, { open(null) }) { operation ->
-                                if (!busy) {
-                                    busy = true
-                                    scope.launch {
-                                        try {
-                                            operation()
-                                            mode = null
-                                            if (action == "Renew") selected = null
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } catch (_: Exception) { error = true }
-                                        finally { busy = false }
+                            // Only an open form needs balances and candidate transfer links.
+                            val ledger by remember(transactions) {
+                                transactions.observeOverview().catch { failed = true }
+                            }.collectAsStateWithLifecycle(null)
+                            val data = ledger
+                            if (data == null) {
+                                CircularProgressIndicator()
+                            } else {
+                                val available = data.accounts.rows.filter {
+                                    !it.account.archived && it.account.type == AccountType.DEPOSIT && it.account.id !in occupied
+                                }
+                                DepositForm(action, record, data, available, repo, busy, error, { open(null) }) { operation ->
+                                    if (!busy) {
+                                        busy = true
+                                        scope.launch {
+                                            try {
+                                                operation()
+                                                mode = null
+                                                if (action == "Renew") selected = null
+                                            } catch (e: CancellationException) {
+                                                throw e
+                                            } catch (_: Exception) { error = true }
+                                            finally { busy = false }
+                                        }
                                     }
                                 }
                             }
@@ -104,7 +118,7 @@ private fun DepositHeader(record: DepositRecord, names: Map<String, String>) {
     val t = record.terms
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text((if (t.dps) "DPS" else "FDR") + " · " + t.bank, style = MaterialTheme.typography.titleLarge)
-        Text(names[t.account].orEmpty() + " · " + if (record.closed) "Closed" else "Matures " + t.maturity)
+        Text(names[t.account].orEmpty() + " · " + if (record.closed) "Closed" else "Matures " + t.maturity.format(displayFormats.date))
         AmountLine("Principal held", record.outstanding.displayAmount(), LocalContentColor.current, emphasized = true)
         if (t.dps) {
             com.shawkikjoha.finora.ui.components.WealthProgress(t.bank, record.paid.poisha.toDouble() / t.total.poisha)
@@ -143,7 +157,7 @@ private fun DepositDetails(record: DepositRecord, names: Map<String, String>, al
             OutlinedCard {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Contract", style = MaterialTheme.typography.titleMedium)
-                    Text(t.start.toString() + " → " + t.maturity)
+                    Text(t.start.format(displayFormats.date) + " → " + t.maturity.format(displayFormats.date))
                     Text("Payment account · " + names[t.payment].orEmpty())
                     if (t.dps) Text(t.principal.displayAmount() + " × " + t.months + " · Due day " + t.dueDay)
                     else Text("Original principal · " + t.principal.displayAmount())
@@ -170,7 +184,7 @@ private fun DepositDetails(record: DepositRecord, names: Map<String, String>, al
         items(record.history, key = { "event-" + it.id }) { e ->
             Column {
                 AmountLine(e.operation.label(), e.amount.displayAmount(), LocalContentColor.current)
-                Text(e.date.toString() + if (e.fee > Bdt.ZERO) " · Charges " + e.fee.displayAmount() else "")
+                Text(e.date.format(displayFormats.date) + if (e.fee > Bdt.ZERO) " · Charges " + e.fee.displayAmount() else "")
                 if (e.reversed) Text("Reversed")
                 else if (!record.closed && e.operation !in listOf(DepositOperation.ROLLOVER, DepositOperation.RENEW, DepositOperation.CLOSE)) {
                     TextButton({ open("Reverse-" + e.id) }) { Text("Reverse entry") }

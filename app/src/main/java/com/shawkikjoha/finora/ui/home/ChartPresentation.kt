@@ -1,11 +1,11 @@
 package com.shawkikjoha.finora.ui.home
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.domain.fraction
 import java.math.BigDecimal
 import java.math.BigInteger
 import java.math.RoundingMode
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 // Presentation only: keep integer poisha for bounds and tick values, not Double money.
 internal class PlotAxis(values: List<BigInteger?>) {
@@ -40,4 +40,4 @@ internal fun chartIndex(x: Float, width: Float, count: Int): Int {
     return if (width <= 0f) 0 else (x / width * count).toInt().coerceIn(0, count - 1)
 }
 
-internal fun chartDate(date: LocalDate): String = date.format(DateTimeFormatter.ofPattern("d MMM uuuu"))
+internal fun chartDate(date: LocalDate): String = date.format(displayFormats.chartDate)

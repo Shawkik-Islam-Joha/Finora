@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.transactions
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayAmount
 
 import androidx.compose.ui.semantics.semantics
@@ -28,8 +29,6 @@ import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.accounts.AccountHistory
 import com.shawkikjoha.finora.ui.components.*
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.delay
 
 @Composable
@@ -185,7 +184,7 @@ private fun ActivitySort.label() = when (this) {
     ActivitySort.LOWEST -> R.string.activity_lowest
 }
 
-internal fun LocalDate.displayDate(): String = format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+internal fun LocalDate.displayDate(): String = format(displayFormats.date)
 
 @Composable
 private fun DayHeading(day: LocalDate, today: LocalDate, totals: ActivityTotals) {

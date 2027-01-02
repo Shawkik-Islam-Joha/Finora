@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayPoisha
 
 import com.shawkikjoha.finora.backup.editPortable
@@ -26,7 +27,6 @@ import java.math.BigInteger
 import java.time.Instant
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
@@ -94,9 +94,7 @@ internal fun SavingsScreen(transactions: TransactionRepository, close: () -> Uni
                         return@FinanceHost
                     }
                     val names = remember(data.accounts) { data.accounts.rows.associate { it.account.id to it.account.name } }
-                    val date = remember(calendar) {
-                        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(calendar.zone)
-                    }
+                    val date = displayFormats.date.withZone(calendar.zone)
                     val target = p[monthlyTarget]?.let(::Bdt)
                     LaunchedEffect(state.saved) { if (state.saved != null) model.acknowledged() }
                     Column(Modifier.fillMaxSize()) {

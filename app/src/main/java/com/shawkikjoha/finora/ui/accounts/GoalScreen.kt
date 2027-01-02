@@ -1,5 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
+import com.shawkikjoha.finora.ui.theme.displayFormats
 import com.shawkikjoha.finora.ui.theme.displayAmount
 
 import androidx.compose.foundation.layout.*
@@ -19,8 +20,6 @@ import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.domain.*
 import com.shawkikjoha.finora.ui.components.AmountLine
 import java.time.*
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.catch
 
@@ -30,8 +29,6 @@ internal enum class GoalAction { NEW, EDIT, ADD, RELEASE, WITHDRAW, MOVE, ARCHIV
 @Composable
 internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transactions: TransactionRepository, initialId: String? = null, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
-    val records by remember(goals) { goals.observe().catch { failed = true } }.collectAsStateWithLifecycle(null)
-    val ledger by remember(transactions) { transactions.observeOverview().catch { failed = true } }.collectAsStateWithLifecycle(null)
     var archived by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<String?>(initialId) }
     var form by rememberSaveable { mutableStateOf<GoalAction?>(null) }
@@ -46,10 +43,17 @@ internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transac
                     Text(stringResource(R.string.financial_goals), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     TextButton({ back() }) { Text(stringResource(if (selected == null) R.string.sv_close else R.string.goal_back)) }
                 }
-                val all = records
-                val data = ledger
+                val all = remember(goals) { goals.observe().catch { failed = true } }
+                    .collectAsStateWithLifecycle(null).value
+                // Listing goals needs only the goal records. Avoid reading the entire
+                // transaction history until a detail page or form needs balances.
+                val needsLedger = selected != null || form != null
+                val data = if (all != null && needsLedger) {
+                    remember(transactions) { transactions.observeOverview().catch { failed = true } }
+                        .collectAsStateWithLifecycle(null).value
+                } else null
                 if (failed) Text(stringResource(R.string.sv_load_error))
-                else if (all == null || data == null) CircularProgressIndicator()
+                else if (all == null || (needsLedger && data == null)) CircularProgressIndicator()
                 else {
                     val row = selected?.let { id -> all.find { it.goal.id == id } }
                     val zone = ZoneId.systemDefault()
@@ -69,10 +73,10 @@ internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transac
                                 Card(onClick = { selected = record.goal.id }) { GoalHeader(record) }
                             }
                         }
-                    } else GoalDetails(row, data, today, zone, launch)
+                    } else GoalDetails(row, requireNotNull(data), today, zone, launch)
                     form?.let { action ->
                         if (action == GoalAction.NEW || row != null) key(action, selected) {
-                            GoalForm(action, row, all, data, goals, wealth, busy, error,
+                            GoalForm(action, row, all, requireNotNull(data), goals, wealth, busy, error,
                                 { if (!busy) form = null }) { operation ->
                                 if (!busy) {
                                     busy = true
@@ -113,7 +117,7 @@ private fun GoalHeader(record: GoalRecord) {
         }
         com.shawkikjoha.finora.ui.components.WealthProgress(goal.name, record.saved.poisha.toDouble() / goal.target.poisha)
         AmountLine(record.saved.displayAmount(), stringResource(R.string.goal_of, goal.target.displayAmount()), LocalContentColor.current, emphasized = true)
-        Text(goal.deadline?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) ?: stringResource(R.string.goal_no_date))
+        Text(goal.deadline?.format(displayFormats.date) ?: stringResource(R.string.goal_no_date))
     }
 }
 
@@ -125,7 +129,7 @@ private fun GoalDetails(record: GoalRecord, data: FinanceOverview, today: LocalD
         value = withContext(Dispatchers.Default) { record.plan(today, zone) }
     }
     val names = remember(data.accounts) { data.accounts.rows.associate { it.account.id to it.account.name } }
-    val stamp = remember(zone) { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(zone) }
+    val stamp = displayFormats.stamp.withZone(zone)
     LazyColumn(Modifier.testTag("goal-details"), verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(vertical = 12.dp)) {
         item { Card { GoalHeader(record) } }

@@ -23,7 +23,7 @@ class ChoiceRowsTest {
     @get:Rule val ui = createComposeRule()
 
     @Test fun wholeCenteredLabelsAtLargeFontScale() {
-        val labels = listOf("Today", "Week", "Month", "Year", "Custom", "Expenses", "Income", "Archived")
+        val labels = listOf("Today", "Week", "Month", "Year", "Custom", "Category", "Account", "Expenses", "Income", "Archived")
         ui.setContent {
             FinoraTheme {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {

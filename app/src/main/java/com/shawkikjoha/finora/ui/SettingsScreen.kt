@@ -20,6 +20,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -29,7 +33,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.shawkikjoha.finora.BuildConfig
+import com.shawkikjoha.finora.domain.BaseCurrency
 import com.shawkikjoha.finora.FinoraApplication
 import com.shawkikjoha.finora.R
 import com.shawkikjoha.finora.lock.*
@@ -42,7 +46,7 @@ import java.io.IOException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-private enum class SettingsPage { APPEARANCE, LOCK, BACKUP, RESTORE, EXPORT, IMPORT, ABOUT, CURRENCY }
+private enum class SettingsPage { APPEARANCE, LOCK, BACKUP, RESTORE, EXPORT, IMPORT, CURRENCY }
 
 @Composable
 internal fun SettingsScreen(app: FinoraApplication, store: DataStore<Preferences>, close: () -> Unit) {
@@ -78,9 +82,11 @@ internal fun SettingsScreen(app: FinoraApplication, store: DataStore<Preferences
                     }
                 }
                 entry(R.drawable.ic_settings, "Appearance", saved?.let { it.mode.label + " · " + it.palette.label } ?: "Loading…",
-                    "theme-settings", saved != null, "theme colors RGB dark light black dynamic") { page = SettingsPage.APPEARANCE }
-                entry(R.drawable.ic_account_money, "Base currency", "Bangladeshi taka · " + (saved?.currency?.mark ?: "৳"),
-                    "base-currency", saved != null, "BDT symbol code sign") { page = SettingsPage.CURRENCY }
+                    "theme-settings", saved != null, "date time format clock 12-hour 24-hour theme colors RGB dark light black dynamic") { page = SettingsPage.APPEARANCE }
+                entry(R.drawable.ic_account_money, "Base currency", saved?.let {
+                    it.unit.title + " · " + it.currency.markFor(it.unit)
+                } ?: "Loading…",
+                    "base-currency", saved != null, "symbol code sign " + BaseCurrency.entries.joinToString { it.title + " " + it.name }) { page = SettingsPage.CURRENCY }
                 entry(R.drawable.ic_home, stringResource(R.string.home_customize), "Reorder cards and change what you see",
                     "settings-home", state.settings != null && !state.saving) { state.settings?.let(home::customize) }
                 if (state.failed && state.settings == null) TextButton(home::load) { Text("Retry loading Home settings") }
@@ -93,17 +99,14 @@ internal fun SettingsScreen(app: FinoraApplication, store: DataStore<Preferences
                     "app-lock", keywords = "privacy security PIN biometrics fingerprint") { page = SettingsPage.LOCK }
                 if (filter.isEmpty()) {
                     HorizontalDivider()
-                    Text("Your data", Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium,
+                    Text("Your data", Modifier.padding(16.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary)
                 }
                 entry(R.drawable.ic_backup, "Backup", "Save an encrypted ZIP", "backup", keywords = "data") { page = SettingsPage.BACKUP }
                 entry(R.drawable.ic_restore, "Restore", "Review and replace data from a backup", "restore") { page = SettingsPage.RESTORE }
                 entry(R.drawable.ic_csv, "Export CSV", "Save unencrypted transactions", "export-csv", keywords = "data") { page = SettingsPage.EXPORT }
                 entry(R.drawable.ic_import_csv, "Import CSV", "Preview transactions and check duplicates", "import-csv", keywords = "data") { page = SettingsPage.IMPORT }
-                if (filter.isEmpty()) HorizontalDivider()
-                entry(R.drawable.ic_info, "About", stringResource(R.string.foundation_version, BuildConfig.VERSION_NAME),
-                    "settings-about", keywords = "updates version license privacy") { page = SettingsPage.ABOUT }
-                if (!any) Text("No matching settings", Modifier.padding(16.dp))
+                if (!any) Text("No matching settings", Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
         state.draft?.let { HomeSettingsDialog(it, state, home) }
@@ -114,7 +117,6 @@ internal fun SettingsScreen(app: FinoraApplication, store: DataStore<Preferences
             SettingsPage.RESTORE -> RestoreScreen(app, done)
             SettingsPage.EXPORT -> CsvExportScreen(app, done)
             SettingsPage.IMPORT -> CsvImportScreen(app, done)
-            SettingsPage.ABOUT -> AboutScreen(done)
             SettingsPage.CURRENCY -> if (saved != null) CurrencyPicker(store, saved, done)
             null -> Unit
         }
@@ -126,35 +128,53 @@ private fun CurrencyPicker(store: DataStore<Preferences>, saved: Appearance, clo
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    var unit by rememberSaveable { mutableStateOf(saved.unit) }
+    var style by rememberSaveable { mutableStateOf(saved.currency) }
+    var expanded by remember { mutableStateOf(false) }
     AlertDialog(onDismissRequest = { if (!saving) close() }, title = { Text("Base currency") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("Bangladeshi taka (BDT)")
-                Text("Choose how amounts appear. Balances and CSV values stay unchanged.",
-                    style = MaterialTheme.typography.bodyMedium)
+                Box {
+                    OutlinedButton({ expanded = true }, Modifier.fillMaxWidth().testTag("currency-unit"), enabled = !saving) {
+                        Text("${unit.title} (${unit.name})", Modifier.weight(1f))
+                        Icon(painterResource(R.drawable.ic_activity_expand), null)
+                    }
+                    DropdownMenu(expanded, { expanded = false }) {
+                        BaseCurrency.entries.forEach { option ->
+                            DropdownMenuItem(text = { Text("${option.title} · ${option.name}") },
+                                modifier = Modifier.testTag("unit-" + option.name),
+                                onClick = { unit = option; expanded = false })
+                        }
+                    }
+                }
+                Text("This changes the label for all amounts. Existing balances are not converted. CSV values stay unchanged.",
+                    Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.bodyMedium)
                 Column(Modifier.selectableGroup()) {
-                    CurrencyStyle.entries.forEach { style ->
-                        val selected = style == saved.currency
-                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("currency-" + style.name)
-                            .selectable(selected, enabled = !saving, role = Role.RadioButton) {
-                                saving = true
-                                scope.launch {
-                                    try {
-                                        saved.copy(currency = style).save(store)
-                                        close()
-                                    } catch (_: IOException) { failed = true }
-                                    finally { saving = false }
-                                }
-                            }, verticalAlignment = Alignment.CenterVertically) {
+                    CurrencyStyle.entries.forEach { choice ->
+                        val selected = style == choice
+                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("currency-" + choice.name)
+                            .selectable(selected, enabled = !saving, role = Role.RadioButton) { style = choice },
+                            verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected, null)
-                            Text(if (style == CurrencyStyle.SIGN) "Sign" else "Short form", Modifier.weight(1f).padding(8.dp))
-                            Text(style.prefix + "1,250.00")
+                            Text(if (choice == CurrencyStyle.SIGN) "Sign" else "Short form", Modifier.weight(1f).padding(8.dp))
+                            Text(choice.prefixFor(unit) + "1,250.00")
                         }
                     }
                 }
                 if (failed) Text("Could not save. Try again.", color = MaterialTheme.colorScheme.error)
             }
-        }, confirmButton = { TextButton(close, enabled = !saving) { Text("Cancel") } })
+        }, confirmButton = {
+            TextButton({
+                saving = true
+                scope.launch {
+                    try {
+                        saved.copy(unit = unit, currency = style).save(store)
+                        close()
+                    } catch (_: IOException) { failed = true }
+                    finally { saving = false }
+                }
+            }, Modifier.testTag("currency-save"), enabled = !saving) { Text("Save") }
+        }, dismissButton = { TextButton(close, enabled = !saving) { Text("Cancel") } })
 }
 
 @Composable
@@ -171,24 +191,26 @@ private fun Swatch(color: Color, selected: Boolean = false) {
 private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close: () -> Unit) {
     var mode by rememberSaveable { mutableStateOf(saved.mode) }
     var palette by rememberSaveable { mutableStateOf(saved.palette) }
+    var dateStyle by rememberSaveable { mutableStateOf(saved.dateStyle) }
+    var clockStyle by rememberSaveable { mutableStateOf(saved.clockStyle) }
     var black by rememberSaveable { mutableStateOf(saved.black) }
     var rgb by rememberSaveable { mutableIntStateOf(saved.rgb) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
-    var discard by remember { mutableStateOf(false) }
+    var discard by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val draft = saved.copy(mode = mode, palette = palette, rgb = rgb, black = black)
+    val draft = saved.copy(mode = mode, palette = palette, rgb = rgb, black = black, dateStyle = dateStyle, clockStyle = clockStyle)
     val back = { if (!busy) { if (draft != saved) discard = true else close() } }
     AppearanceTheme(draft) {
         FeaturePage(back, leave = close, dirty = draft != saved, busy = busy) {
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Appearance", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    Text("Appearance", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                     TextButton(back, enabled = !busy) { Text("Cancel") }
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Theme", style = MaterialTheme.typography.titleMedium)
+                    Text("Theme", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         DisplayMode.entries.forEachIndexed { index, entry ->
                             SegmentedButton(selected = entry == mode, onClick = { mode = entry },
@@ -198,11 +220,11 @@ private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close:
                             }
                         }
                     }
-                    Text("Color palette", style = MaterialTheme.typography.titleMedium)
+                    Text("Color palette", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     val strip = rememberScrollState()
                     val density = androidx.compose.ui.platform.LocalDensity.current
-                    LaunchedEffect(Unit) {
-                        strip.scrollTo(with(density) { (120.dp * saved.palette.ordinal).roundToPx() })
+                    LaunchedEffect(palette, density) {
+                        strip.scrollTo(with(density) { (120.dp * palette.ordinal).roundToPx() })
                     }
                     Row(Modifier.fillMaxWidth().horizontalScroll(strip).selectableGroup(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -239,10 +261,10 @@ private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close:
                             }
                         }
                     }
-                    Row(Modifier.fillMaxWidth().toggleable(black, enabled = !busy, role = Role.Switch) { black = it },
+                    Row(Modifier.fillMaxWidth().testTag("pure-black").toggleable(black, enabled = !busy, role = Role.Switch) { black = it },
                         verticalAlignment = Alignment.CenterVertically) {
                         Text("Pure black in dark mode", Modifier.weight(1f))
-                        Switch(black, null, Modifier.testTag("pure-black"), enabled = !busy)
+                        Switch(black, null, enabled = !busy)
                     }
                     if (palette == Palette.DYNAMIC) {
                         Text(if (Build.VERSION.SDK_INT >= 31) "Dynamic follows your wallpaper."
@@ -261,14 +283,41 @@ private fun ThemeEditor(store: DataStore<Preferences>, saved: Appearance, close:
                                 Text(label, Modifier.widthIn(min = 56.dp))
                                 Slider(channel.toFloat(), { value ->
                                     rgb = (rgb and (255 shl shift).inv()) or (value.roundToInt() shl shift)
-                                }, Modifier.weight(1f).testTag("rgb-$label").semantics { contentDescription = label },
+                                }, Modifier.weight(1f).testTag("rgb-$label").semantics { contentDescription = label; stateDescription = channel.toString() },
                                     enabled = !busy, valueRange = 0f..255f)
                                 Text(channel.toString(), Modifier.widthIn(min = 40.dp), textAlign = TextAlign.End)
                             }
                         }
                         Text("Finora adjusts shades for readable text.", style = MaterialTheme.typography.bodySmall)
                     }
-                    TextButton({ mode = DisplayMode.SYSTEM; palette = Palette.DYNAMIC; rgb = Palette.CUSTOM.rgb; black = false },
+                    val preview = displayFormats.copy(day = dateStyle, clock = clockStyle)
+                    val sample = java.time.LocalDateTime.of(2027, 12, 31, 17, 5)
+                    Text("Date format", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                    Column(Modifier.selectableGroup()) {
+                        DateStyle.entries.forEach { option ->
+                            val selected = option == dateStyle
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("date-" + option.name)
+                                .selectable(selected, enabled = !busy, role = Role.RadioButton, onClick = { dateStyle = option }),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected, null, enabled = !busy)
+                                Text(option.label, Modifier.weight(1f).padding(horizontal = 8.dp))
+                                Text(sample.format(option.formatter(preview.locale)))
+                            }
+                        }
+                    }
+                    Text("Time format", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        ClockStyle.entries.forEachIndexed { index, option ->
+                            SegmentedButton(selected = option == clockStyle, onClick = { clockStyle = option },
+                                shape = SegmentedButtonDefaults.itemShape(index, ClockStyle.entries.size),
+                                modifier = Modifier.testTag("clock-" + option.name), enabled = !busy, icon = {}) {
+                                Text(option.label, textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
+                    Text(sample.format(preview.stamp), Modifier.testTag("format-preview"))
+                    TextButton({ dateStyle = DateStyle.SYSTEM; clockStyle = ClockStyle.SYSTEM
+                        mode = DisplayMode.SYSTEM; palette = Palette.DYNAMIC; rgb = Palette.CUSTOM.rgb; black = false },
                         Modifier.fillMaxWidth(), enabled = !busy) { Text("Reset to defaults") }
                 }
                 if (error) Text("Could not save appearance. Try again.", color = MaterialTheme.colorScheme.error)
