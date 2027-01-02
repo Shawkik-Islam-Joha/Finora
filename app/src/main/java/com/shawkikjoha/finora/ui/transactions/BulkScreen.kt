@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -62,8 +63,9 @@ internal class BulkModel : ViewModel() {
 @Composable
 internal fun BulkScreen(close: (Boolean) -> Unit) {
     val app = LocalContext.current.applicationContext as FinoraApplication
+    val generation by app.active.collectAsStateWithLifecycle()
     val db = app.database
-    val model = viewModel<BulkModel>(key = "bulk-" + app.active.value?.id)
+    val model = viewModel<BulkModel>(key = "bulk-" + generation?.id)
     val lock = LocalLock.current
     val plan = model.plan
     val receipt = model.receipt
@@ -75,6 +77,7 @@ internal fun BulkScreen(close: (Boolean) -> Unit) {
     var approved by remember(plan) { mutableStateOf(false) }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    LaunchedEffect(receipt) { if (receipt != null) list.scrollToItem(0) }
     val leave = { if (!model.busy) { model.reset(); close(receipt != null) } }
     fun launch(action: () -> Unit) {
         try { action() } catch (_: Exception) { model.message = "Unable to open Android Files." }
@@ -149,7 +152,7 @@ internal fun BulkScreen(close: (Boolean) -> Unit) {
                         mapping.warning?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         FormChoice((ref.kind?.let { it.name.lowercase() + " category" } ?: "Account") + " · " + ref.name,
                             mapping.options, mapping.selected, enabled = !model.busy) {
-                            update(plan, plan.selections + (ref to it))
+                            update(plan, plan.selections + (ref to it), emptySet())
                         }
                     }
                 }
@@ -216,7 +219,7 @@ internal fun BulkScreen(close: (Boolean) -> Unit) {
                                         db.commitBulk(plan, settings) {
                                             check(app.database === db)
                                             createBackup(db, settings, app.cacheDir, secret, NewDocument(app.contentResolver, uri))
-                                            check(app.database === db && lock?.permitOperation() != false)
+                                            withContext(Dispatchers.Main) { check(app.database === db && lock?.permitOperation() != false) }
                                         }
                                     }
                                 } finally { secret.fill(Char.MIN_VALUE) }
