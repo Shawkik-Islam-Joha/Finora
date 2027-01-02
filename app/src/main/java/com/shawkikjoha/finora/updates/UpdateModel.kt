@@ -30,7 +30,7 @@ internal class UpdateModel(private val app: Application) : AndroidViewModel(app)
                     app.updateStore.edit { it[automatic] = false; it.remove(later) }
                     message.value = "Android could not schedule checks. Try again."
                 }
-                if (p[automatic] != true || p[notices] == false || p[skipped] != null ||
+                if (!p.automaticChecks || p[notices] == false || p[skipped] != null ||
                     (p[later] ?: 0) > System.currentTimeMillis()) app.clearUpdateNotice()
             } catch (_: IOException) {
                 message.value = "Couldn’t save update preferences."

@@ -24,6 +24,23 @@ private const val JOB = 8311
 private const val REMINDER = 8312
 internal const val CHANNEL = "finora_updates"
 
+internal val Preferences.automaticChecks get() = this[automatic] ?: true
+internal val Preferences.checkIntervalDays get() = this[days] ?: 7
+
+// Read the device's saved choice before scheduling. Never fetch releases on the startup path.
+internal fun Application.restoreUpdateSchedule() {
+    CoroutineScope(Dispatchers.Main).launch {
+        try {
+            val prefs = updateStore.data.first()
+            getSystemService(JobScheduler::class.java)?.scheduleChecks(this@restoreUpdateSchedule, prefs)
+        } catch (_: IOException) {
+            // Never substitute defaults for unreadable preferences. Retry next launch.
+        } catch (_: IllegalStateException) {
+            // Android may temporarily reject scheduling.
+        }
+    }
+}
+
 internal fun Context.scheduleUpdates(p: Preferences): Boolean {
     val scheduler = requireNotNull(getSystemService(JobScheduler::class.java))
     val delay = (p[later] ?: 0L) - System.currentTimeMillis()
@@ -32,16 +49,20 @@ internal fun Context.scheduleUpdates(p: Preferences): Boolean {
             .setPersisted(true).setMinimumLatency(delay).build()
         if (scheduler.schedule(reminder) != JobScheduler.RESULT_SUCCESS) return false
     } else scheduler.cancel(REMINDER)
-    if (p[automatic] != true) {
-        scheduler.cancel(JOB)
+    return scheduler.scheduleChecks(this, p)
+}
+
+private fun JobScheduler.scheduleChecks(context: Context, p: Preferences): Boolean {
+    if (!p.automaticChecks) {
+        cancel(JOB)
         return true
     }
-    val period = (p[days] ?: 7).coerceIn(1, 30) * 86400000L
-    if (scheduler.getPendingJob(JOB)?.intervalMillis == period) return true
-    val job = JobInfo.Builder(JOB, ComponentName(this, UpdateJob::class.java))
+    val period = p.checkIntervalDays.coerceIn(1, 30) * 86400000L
+    if (getPendingJob(JOB)?.intervalMillis == period) return true
+    val job = JobInfo.Builder(JOB, ComponentName(context, UpdateJob::class.java))
         .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
         .setPersisted(true).setPeriodic(period).build()
-    return scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
+    return schedule(job) == JobScheduler.RESULT_SUCCESS
 }
 
 internal fun Context.clearUpdateNotice() = getSystemService(NotificationManager::class.java)?.cancel(JOB)
@@ -66,10 +87,10 @@ class UpdateJob : JobService() {
                         notifyUpdate("Review Finora updates")
                         updateStore.edit { it.remove(later) }
                     }
-                } else if (prefs[automatic] == true) {
+                } else if (prefs.automaticChecks) {
                     val release = checkUpdates(prefs)
                     val now = updateStore.data.first()
-                    if (release?.asset != null && now[automatic] == true && now[notices] != false &&
+                    if (release?.asset != null && now.automaticChecks && now[notices] != false &&
                         (!release.preview || now[prereleases] == true) && now[skipped] != release.version.name &&
                         (now[later] ?: 0L) <= System.currentTimeMillis()) notifyUpdate("Finora ${release.version.name} available")
                 }

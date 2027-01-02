@@ -163,14 +163,14 @@ internal fun UpdatePreferences(close: () -> Unit, checkNow: Boolean = false) {
                 }
                 HorizontalDivider()
                 if (p != null) {
-                    val auto = p[automatic] == true
+                    val auto = p.automaticChecks
                     UpdateToggle("Automatic checks", "Check GitHub in the background. Downloads always need approval.",
                         auto, "auto-checks", !busy) { v -> model.save { it[automatic] = v } }
                     var menu by remember { mutableStateOf(false) }
                     val intervals = mapOf(1 to "Daily", 7 to "Weekly", 30 to "Every 30 days")
                     Box {
                         OutlinedButton({ menu = true }, enabled = !busy) {
-                            Text("Frequency · " + intervals[p[days] ?: 7])
+                            Text("Frequency · " + intervals[p.checkIntervalDays])
                         }
                         DropdownMenu(menu, { menu = false }) {
                             intervals.forEach { (number, label) ->

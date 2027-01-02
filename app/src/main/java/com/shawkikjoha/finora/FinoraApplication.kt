@@ -6,6 +6,7 @@ import com.shawkikjoha.finora.ui.home.homeStore
 import com.shawkikjoha.finora.ui.accounts.savingsStore
 import android.app.Application
 import com.shawkikjoha.finora.updates.updateDir
+import com.shawkikjoha.finora.updates.restoreUpdateSchedule
 import com.shawkikjoha.finora.backup.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
@@ -31,6 +32,7 @@ class FinoraApplication : Application() {
         clearAbandoned(this, active.value?.id)
         reminderAlarms
         automatic.repairSchedule()
+        restoreUpdateSchedule()
     }
 
     private val original by lazy { Repositories(FinoraDatabase.open(this), homeStore, savingsStore) }

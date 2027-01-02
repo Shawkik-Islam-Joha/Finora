@@ -41,10 +41,10 @@ Include dashboard and savings preferences in encrypted backups only. Update pref
 
 | Store | Key | Type | Restore rule |
 |---|---|---|---|
-| updates | automatic | Boolean | Device only. Exclude from backups and restores |
+| updates | automatic | Boolean | Device only. Default on and preserve explicit opt-outs |
 | updates | wifi-only | Boolean | Device only. Exclude from backups and restores |
 | updates | notifications | Boolean | Device only. Exclude from backups and restores |
-| updates | interval-days | Int | Device only. Exclude from backups and restores |
+| updates | interval-days | Int | Device only. Default 7 days, with 1 and 30 days available |
 | updates | last-check | Long | Device only. Exclude from backups and restores |
 | updates | skip | String | Device only. Exclude from backups and restores |
 | updates | later | Long | Device only. Exclude from backups and restores |

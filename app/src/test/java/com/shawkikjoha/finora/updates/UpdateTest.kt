@@ -1,11 +1,25 @@
 package com.shawkikjoha.finora.updates
 
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.preferencesOf
 import java.io.ByteArrayOutputStream
 import java.net.URI
 import org.junit.Assert.*
 import org.junit.Test
 
 class UpdateTest {
+    @Test fun automaticChecksDefaultToWeeklyAndRespectSavedChoices() {
+        val defaults = emptyPreferences()
+        assertTrue(defaults.automaticChecks)
+        assertEquals(7, defaults.checkIntervalDays)
+        val disabled = preferencesOf(automatic to false, days to 30)
+        assertFalse(disabled.automaticChecks)
+        assertEquals(30, disabled.checkIntervalDays)
+        val daily = preferencesOf(days to 1)
+        assertTrue(daily.automaticChecks)
+        assertEquals(1, daily.checkIntervalDays)
+    }
+
     private fun release(v: String, draft: Boolean = false, preview: Boolean = false) = """
         {"tag_name":"v$v","draft":$draft,"prerelease":$preview,"published_at":"2027-01-02T08:22:18Z",
         "body":"Highlights","assets":[{"name":"Finora-$v.apk","size":3,"state":"uploaded",

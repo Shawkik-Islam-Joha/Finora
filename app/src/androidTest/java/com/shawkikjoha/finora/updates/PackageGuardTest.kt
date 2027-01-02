@@ -1,12 +1,32 @@
 package com.shawkikjoha.finora.updates
 
+import android.app.job.JobScheduler
+import android.content.ComponentName
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
 
 class PackageGuardTest {
+    @Test fun firstLaunchRegistersOneWeeklyCheckWithoutOpeningSettings() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val scheduler = requireNotNull(app.getSystemService(JobScheduler::class.java))
+        val service = ComponentName(app, UpdateJob::class.java)
+        fun checks() = scheduler.allPendingJobs.filter { it.service == service && it.isPeriodic }
+        runBlocking {
+            withTimeout(5000) {
+                while (checks().isEmpty()) delay(50)
+            }
+        }
+        val job = checks().single()
+        assertEquals(7 * 86400000L, job.intervalMillis)
+        assertTrue(job.isPersisted)
+    }
+
     @Test fun rejectsInstalledAndInvalidApksAndSharesOnlyUpdaterCache() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         val release = Release(requireNotNull(Version.parse("9.0.0")), "", "", false, null)

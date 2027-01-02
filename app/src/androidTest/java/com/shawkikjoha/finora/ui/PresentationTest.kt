@@ -42,7 +42,8 @@ class PresentationTest {
         ui.onNodeWithTag("update-preferences").performScrollTo().performClick()
         ui.waitUntil(5000) { ui.onAllNodesWithTag("include-prereleases").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("include-prereleases").assertIsOff()
-        ui.onNodeWithTag("auto-checks").assertIsOff()
+        ui.onNodeWithTag("auto-checks").assertIsOn()
+        ui.onNodeWithText("Frequency · Weekly").assertExists()
         ui.onNodeWithTag("wifi-only").assertIsOn()
         ui.onNodeWithTag("update-notices").assertIsOn()
         ui.onNodeWithTag("check-now").assertExists()

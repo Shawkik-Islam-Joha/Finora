@@ -10,7 +10,7 @@ Open **More → About → Check for updates**. Review the version, publication d
 
 Use **More → Settings → App updates** to change these defaults.
 
-- Checks are manual. Optional background checks run weekly, daily or every 30 days. Android can defer jobs when offline or under battery restrictions.
+- Automatic checks are on by default and run weekly. Choose daily or every 30 days, or turn automatic checks off. Manual checks remain available. Android can defer jobs when offline or under battery restrictions.
 - Downloads require Wi-Fi by default. Release checks may use mobile data. There are no unattended downloads or installs.
 - Enable prereleases to include preview builds.
 - Notifications are on when Android permits them. Skip suppresses alerts for one version. Manual checks still show skipped releases. Remind me tomorrow schedules a local notification without another network request.
@@ -34,5 +34,5 @@ Downloaded bytes must match the published size and digest. Android must return o
 
 1. On an isolated device, install 1.0.0 and create test records, a custom Home layout and a PIN. Record balances, history, settings and lock state. Install the signed 1.1.0 candidate manually. Verify those values and unlock after restarting.
 2. Exercise a subsequent higher-code signed test build in an isolated environment with a separate test identity and release feed. Keep test certificates and alternate hosts out of production. Check consent, cancellation, source denial, re-entry after locking and Android confirmation. Compare the same records after installation.
-3. Test airplane mode, Wi-Fi loss, low space, unavailable releases, blocked notifications and rate limiting. Inspect requests with synthetic ledger markers and verify none appear in URLs, headers or payloads. Confirm startup and ledger operations make no update requests by default.
+3. Test airplane mode, Wi-Fi loss, low space, unavailable releases, blocked notifications and rate limiting. Inspect requests with synthetic ledger markers and verify none appear in URLs, headers or payloads. Verify a weekly job exists after first launch without visiting Settings. Disable checks, restart and confirm the job stays cancelled. Confirm ledger operations never trigger requests.
 4. Confirm that a damaged or incorrectly signed file never reaches the installer. Check temporary files after cancellation, process death and success.

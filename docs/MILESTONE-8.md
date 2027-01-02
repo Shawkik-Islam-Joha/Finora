@@ -71,7 +71,7 @@ Before signing, set the version, build number and ISO release date in `app/build
 ## M8.7 · In-app updates
 
 - [x] Check official GitHub releases on demand. Default to stable releases, exclude drafts, handle optional prereleases and compare versions correctly. Show installed and available versions, release date, size and notes.
-- [x] Add Settings → App updates with automatic checks off, weekly frequency, Wi-Fi-only downloads on, prereleases off and update notifications on when permitted. Show last successful check, skip version and remind later controls.
+- [x] Add Settings → App updates with automatic checks on by default, weekly frequency, Wi-Fi-only downloads on, prereleases off and update notifications on when permitted. Show last successful check, skip version and remind later controls.
 - [x] Request explicit download approval. Show progress, cancellation and retry. Handle offline use, API limits, missing assets, insufficient space and interrupted downloads.
 - [ ] Restrict network requests to update delivery. Review INTERNET, ACCESS_NETWORK_STATE and REQUEST_INSTALL_PACKAGES, update the privacy policy and CI checks, and test that no ledger data or identifiers from financial records leave the device.
 - [x] Verify the asset digest, APK signature, trusted production signing certificate, package and strictly higher version code before installation. Reject tampering, wrong signers and downgrades.
