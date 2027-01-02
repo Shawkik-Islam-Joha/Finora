@@ -70,6 +70,13 @@ bash gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 
 The debug APK is written to `app/build/outputs/apk/debug/`. Run `:app:connectedDebugAndroidTest` with the same wrapper on a disposable emulator. Use synthetic data and keep financial records, backups and signing keys out of Git.
 
+## Android CI
+
+- Pull requests run a debug app and test APK build, unit tests, lint, Room schema checks, data inventory and privacy checks. A newer code push cancels the previous quick job for that PR.
+- Markdown and changes under `docs/` alone skip builds. A documentation-only push to a PR that also contains code may show a small change-detection job. Check the last code run before merging.
+- Before merging a milestone, open [Android CI](https://github.com/Shawkik-Islam-Joha/Finora/actions/workflows/android-ci.yml), select **Run workflow**, choose the milestone branch and run the full suite. Verify all seven emulator, installation and performance jobs pass for the intended revision.
+- Code pushes to `main` run the full suite automatically. Manual runs also run the full suite regardless of paths.
+
 ## Project documentation
 
 [Architecture](docs/ARCHITECTURE.md) · [Backup format](docs/M6-DATA.md#encrypted-zip-backup-v1) · [Test results](docs/M7-QA.md) · [Completed milestones](docs/ROADMAP.md) · [Brand assets](branding/README.md)
