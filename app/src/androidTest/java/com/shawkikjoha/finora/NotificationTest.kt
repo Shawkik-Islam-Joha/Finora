@@ -1,6 +1,8 @@
 package com.shawkikjoha.finora
 
 import android.app.Notification
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -23,19 +25,23 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 
-class NotificationTest {
-    @get:Rule val ui = createEmptyComposeRule()
-    private val app get() = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as FinoraApplication
-    private val alarms get() = app.reminderAlarms
-    private val prefs get() = app.getSharedPreferences("local-delivery", Context.MODE_PRIVATE)
-    private val name = "Private payment 781"
-    private fun fixture() = org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("lockFixture") == "yes")
+abstract class NotificationFixture {
+    internal val app get() = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as FinoraApplication
+    internal val alarms get() = app.reminderAlarms
+    internal val prefs get() = app.getSharedPreferences("local-delivery", Context.MODE_PRIVATE)
+    internal val name = "Private payment 781"
+    internal fun fixture() = org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("lockFixture") == "yes")
 
-    private val notifications get() = app.getSystemService(NotificationManager::class.java)!!
-    private fun entry(rule: Reminder) = Delivery.read(prefs.getString("rule:" + rule.id, null))
-    private fun alert(rule: Reminder) = notifications.activeNotifications.singleOrNull { it.tag == rule.id }
-    private val future get() = LocalDate.now().plusDays(3).atTime(12, 0).atZone(ZoneId.systemDefault())
-    private fun standalone() = Reminder(UUID.randomUUID().toString(), name, LocalTime.NOON, future.toLocalDate())
+    internal val notifications get() = app.getSystemService(NotificationManager::class.java)!!
+    internal fun entry(rule: Reminder) = Delivery.read(prefs.getString("rule:" + rule.id, null))
+    internal fun alert(rule: Reminder) = notifications.activeNotifications.singleOrNull { it.tag == rule.id }
+    internal val future get() = LocalDate.now().plusDays(3).atTime(12, 0).atZone(ZoneId.systemDefault())
+    internal fun standalone() = Reminder(UUID.randomUUID().toString(), name, LocalTime.NOON, future.toLocalDate())
+
+}
+
+class NotificationTest : NotificationFixture() {
+    @get:Rule val ui = createEmptyComposeRule()
 
     @Test fun prepareReboot() {
         fixture()
@@ -65,88 +71,6 @@ class NotificationTest {
             ReminderStore.change(app.homeStore, rule, null)
             alarms.enable(false)
             alarms.refresh()
-        }
-    }
-
-    @Test fun unlockedNavigation() {
-        fixture()
-        val rule = standalone()
-        val token = runBlocking {
-            ReminderStore.change(app.homeStore, null, rule)
-            alarms.enable(true)
-            alarms.refresh()
-            alarms.refresh { future }
-            ui.waitUntil(15000) { alert(rule) != null }
-            val posted = alert(rule)!!.postTime
-            val current = entry(rule)!!.token
-            // Process interrupted after notify(), then before notify().
-            fun interrupt() = check(prefs.edit().putStringSet("unposted", setOf(current)).commit())
-            interrupt()
-            alarms.refresh()
-            assertEquals(posted, alert(rule)!!.postTime)
-            notifications.cancel(rule.id, 1)
-            ui.waitUntil(15000) { alert(rule) == null }
-            interrupt()
-            alarms.refresh()
-            ui.waitUntil(15000) { alert(rule) != null }
-            assertEquals(current, entry(rule)!!.token)
-            assertTrue(prefs.getStringSet("unposted", null)!!.isEmpty())
-            current
-        }
-        fun detail(text: String, close: Boolean = true) {
-            try {
-                ui.waitUntil(20000) {
-                    ui.onAllNodes(hasTestTag("reminder-detail") and hasText(text, substring = true))
-                        .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
-                }
-            } catch (timeout: ComposeTimeoutException) {
-                fun count(matcher: SemanticsMatcher) = ui.onAllNodes(matcher)
-                    .fetchSemanticsNodes(atLeastOneRootRequired = false).size
-                throw AssertionError("Reminder handoff timed out. Existing detail=" +
-                    count(hasTestTag("reminder-detail")) + ", old title=" + count(hasText(name, substring = true)) +
-                    ", locked=" + count(hasTestTag("locked")) + ", dialogs=" + count(isDialog()), timeout)
-            }
-            ui.onNodeWithTag("reminder-detail").assertTextContains(text, substring = true)
-            if (!close) return
-            ui.onNodeWithTag("reminder-snooze").assertDoesNotExist()
-            ui.onNodeWithText("Close reminder").performClick()
-            ui.waitUntil(15000) {
-                ui.onAllNodesWithTag("reminder-detail").fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()
-            }
-        }
-        ActivityScenario.launch<MainActivity>(openReminder(app, token).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).use { scenario ->
-            detail(name, close = false)
-            ui.onNodeWithTag("reminder-snooze").assertExists()
-            runBlocking {
-                ReminderStore.change(app.homeStore, rule, null)
-                alarms.refresh()
-                assertNull(alarms.target(token))
-                ui.waitUntil(15000) { alert(rule) == null }
-            }
-            // Android pauses a foreground activity before delivering onNewIntent.
-            // Exercise both handoffs on the original instance without stopping it.
-            fun reopen() {
-                ui.waitForIdle()
-                scenario.moveToState(Lifecycle.State.STARTED)
-                scenario.onActivity { activity ->
-                    check(activity.lifecycle.currentState == Lifecycle.State.STARTED)
-                    InstrumentationRegistry.getInstrumentation()
-                        .callActivityOnNewIntent(activity, openReminder(app, token))
-                }
-                scenario.moveToState(Lifecycle.State.RESUMED)
-                ui.waitForIdle()
-            }
-            reopen()
-            detail("no longer available")
-            // On Oreo the dialog semantics can disappear before the activity window
-            // is ready for the next intent. Wait for the actual focus handoff.
-            ui.waitUntil(15000) {
-                var focused = false
-                scenario.onActivity { focused = it.hasWindowFocus() }
-                focused
-            }
-            reopen()
-            detail("no longer available")
         }
     }
 
@@ -337,5 +261,101 @@ class NotificationTest {
         alarms.enable(false)
         runBlocking { alarms.refresh() }
         assertFalse(prefs.all.keys.any { it.startsWith("rule:") })
+    }
+}
+
+// Keep this cross-window scenario on Android's real frame clock. The other
+// notification tests use Compose's clock and semantics for in-process controls.
+class ReminderNavigationTest : NotificationFixture() {
+    private fun <T : Any> awaitWindow(message: String, timeout: Long = 20_000, read: () -> T?): T {
+        val deadline = SystemClock.elapsedRealtime() + timeout
+        do {
+            read()?.let { return it }
+            SystemClock.sleep(50)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        val root = InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow
+        throw AssertionError("$message, active package=${root?.packageName}, children=${root?.childCount}")
+    }
+
+    private fun awaitCondition(condition: () -> Boolean) {
+        awaitWindow("Notification or focus transition timed out", 15_000) { true.takeIf { condition() } }
+    }
+
+    @Test fun unlockedNavigation() {
+        fixture()
+        val rule = standalone()
+        val token = runBlocking {
+            ReminderStore.change(app.homeStore, null, rule)
+            alarms.enable(true)
+            alarms.refresh()
+            alarms.refresh { future }
+            awaitCondition { alert(rule) != null }
+            val posted = alert(rule)!!.postTime
+            val current = entry(rule)!!.token
+            // Process interrupted after notify(), then before notify().
+            fun interrupt() = check(prefs.edit().putStringSet("unposted", setOf(current)).commit())
+            interrupt()
+            alarms.refresh()
+            assertEquals(posted, alert(rule)!!.postTime)
+            notifications.cancel(rule.id, 1)
+            awaitCondition { alert(rule) == null }
+            interrupt()
+            alarms.refresh()
+            awaitCondition { alert(rule) != null }
+            assertEquals(current, entry(rule)!!.token)
+            assertTrue(prefs.getStringSet("unposted", null)!!.isEmpty())
+            current
+        }
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun AccessibilityNodeInfo.findLabel(label: String): AccessibilityNodeInfo? {
+            if (isVisibleToUser && text?.contains(label) == true) return this
+            for (index in 0 until childCount) {
+                getChild(index)?.findLabel(label)?.let { return it }
+            }
+            return null
+        }
+        fun detail(expected: String, close: Boolean = true) {
+            val root = awaitWindow("Expected reminder: $expected") {
+                automation.rootInActiveWindow?.takeIf {
+                    it.packageName == app.packageName && it.findLabel(expected) != null &&
+                        it.findLabel("Close reminder") != null
+                }
+            }
+            val snooze = root.findLabel("Snooze 15 min")
+            if (!close) {
+                assertNotNull(snooze)
+                return
+            }
+            assertNull(snooze)
+            assertNull(root.findLabel(name))
+            var button = requireNotNull(root.findLabel("Close reminder"))
+            while (!button.isClickable) button = requireNotNull(button.parent)
+            assertTrue(button.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        }
+        ActivityScenario.launch<MainActivity>(openReminder(app, token).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).use { scenario ->
+            detail(name, close = false)
+            runBlocking {
+                ReminderStore.change(app.homeStore, rule, null)
+                alarms.refresh()
+                assertNull(alarms.target(token))
+                awaitCondition { alert(rule) == null }
+            }
+            // Route repeat taps through Android so the OS owns pause and resume.
+            fun reopen() {
+                scenario.onActivity { it.startActivity(openReminder(app, token)) }
+            }
+            reopen()
+            detail("no longer available")
+            // A closed dialog must not satisfy the next assertion from a cached window.
+            awaitCondition {
+                var focused = false
+                scenario.onActivity { focused = it.hasWindowFocus() }
+                focused && automation.rootInActiveWindow?.let {
+                    it.packageName == app.packageName && it.findLabel("Close reminder") == null
+                } == true
+            }
+            reopen()
+            detail("no longer available")
+        }
     }
 }

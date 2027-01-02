@@ -150,8 +150,9 @@ lock_phase() {
     adb -e shell am force-stop "$package"
 }
 notification_phase() {
-    local phase="$1" result
-    result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.NotificationTest#$phase" \
+    local phase="$1" result suite=NotificationTest
+    if [[ "$phase" == unlockedNavigation ]]; then suite=ReminderNavigationTest; fi
+    result="$(adb -e shell am instrument -w -e lockFixture yes -e class "$package.$suite#$phase" \
         "$package.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
     printf '%s\n' "$result"
     grep -Fxq 'OK (1 test)' <<< "$result" || { adb -e logcat -d -b crash -t 60; exit 1; }
