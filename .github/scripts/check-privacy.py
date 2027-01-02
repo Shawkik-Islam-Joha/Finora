@@ -30,3 +30,14 @@ for path in (root / "java").rglob("*.kt"):
     if logging.search(path.read_text()):
         raise SystemExit(f"Review production logging in {path}")
 print("Checked legacy, cloud and device-transfer exclusions and production logging calls")
+
+if app.get(android + "usesCleartextTraffic") != "false":
+    raise SystemExit("Cleartext traffic must stay disabled")
+for path in (root / "java").rglob("*.kt"):
+    code = path.read_text(encoding="utf-8")
+    if re.search(r"\b(openConnection|openStream|Socket|OkHttpClient|HttpClient)\s*\(", code):
+        if not path.as_posix().endswith("/finora/updates/Delivery.kt"):
+            raise SystemExit(f"Unexpected network client in {path}")
+    if "updates" in path.parts and re.search(r"finora\.(data|backup|lock|domain)\.|android_id|AdvertisingId", code, re.I):
+        raise SystemExit(f"Unexpected data access in updater: {path}")
+print("Checked update network boundary")

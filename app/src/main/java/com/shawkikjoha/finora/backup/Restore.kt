@@ -24,9 +24,11 @@ internal class Preview(val data: Generation, val meta: Metadata, val summary: Le
     }
 
     suspend fun replace(app: FinoraApplication) = withContext(NonCancellable + Dispatchers.IO) {
-        preferenceGate.withLock {
-            activate(app.index)
-            app.active.value = data
+        backupGate.withLock {
+            preferenceGate.withLock {
+                activate(app.index)
+                app.active.value = data
+            }
         }
     }
 

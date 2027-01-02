@@ -84,19 +84,11 @@ internal fun AccountEditor(
                         singleLine = true, enabled = !busy,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     )
-                    Column {
-                        Text(stringResource(R.string.account_type), style = MaterialTheme.typography.titleSmall)
-                        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AccountType.entries.forEach { type ->
-                                FilterChip(
-                                    selected = draft.type == type,
-                                    onClick = { change(draft.copy(type = type)) },
-                                    label = { Text(stringResource(type.style().label)) },
-                                    enabled = !busy, modifier = Modifier.weight(1f).testTag("type-" + type.name),
-                                )
-                            }
-                        }
-                    }
+                    FormChoice(
+                        stringResource(R.string.account_type),
+                        AccountType.entries.map { it.name to stringResource(it.style().label) },
+                        draft.type.name, enabled = !busy,
+                    ) { change(draft.copy(type = AccountType.valueOf(it))) }
                     val opening = Bdt.parseOrNull(draft.amount)
                     OutlinedTextField(
                         value = draft.amount, onValueChange = { change(draft.copy(amount = it)) },

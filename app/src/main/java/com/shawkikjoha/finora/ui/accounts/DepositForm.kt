@@ -1,7 +1,6 @@
 package com.shawkikjoha.finora.ui.accounts
 
 import com.shawkikjoha.finora.ui.theme.displayFormats
-import com.shawkikjoha.finora.ui.components.ChoiceLabel
 
 import com.shawkikjoha.finora.ui.theme.displayPoisha
 import com.shawkikjoha.finora.ui.theme.displayAmount
@@ -34,17 +33,9 @@ internal fun WealthField(label: String, value: String, numeric: Boolean = true, 
         keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text))
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun WealthOptions(title: String, values: List<Pair<String, String>>, current: String?, choose: (String) -> Unit) {
-    Text(title, style = MaterialTheme.typography.titleSmall)
-    if (values.size > 16) {
-        LongChoiceList(values, current, choose)
-        return
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        values.forEach { (key, label) -> FilterChip(key == current, { choose(key) }, { ChoiceLabel(label) }, Modifier.weight(1f)) }
-    }
+    FormChoice(title, values, current, compact = true, choose = choose)
 }
 
 private fun String.amount() = if (isBlank()) Bdt.ZERO else Bdt.parseOrNull(this)

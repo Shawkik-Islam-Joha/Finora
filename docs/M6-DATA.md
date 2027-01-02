@@ -37,10 +37,18 @@ Include every column and row of each table below in encrypted backups, including
 
 ## Preferences inventory
 
-Include these values in encrypted backups only. Exclude all preferences from CSV. Preserve absent optional values, empty sets and explicit false values separately. For each savings suffix, use the entire account ID after the first colon.
+Include dashboard and savings preferences in encrypted backups only. Update preferences stay on this device and are excluded from backup and restore. Exclude all preferences from CSV. Preserve absent optional values, empty sets and explicit false values separately. For each savings suffix, use the entire account ID after the first colon.
 
 | Store | Key | Type | Restore rule |
 |---|---|---|---|
+| updates | automatic | Boolean | Device only. Default on and preserve explicit opt-outs |
+| updates | wifi-only | Boolean | Device only. Exclude from backups and restores |
+| updates | notifications | Boolean | Device only. Exclude from backups and restores |
+| updates | interval-days | Int | Device only. Default 7 days, with 1 and 30 days available |
+| updates | last-check | Long | Device only. Exclude from backups and restores |
+| updates | skip | String | Device only. Exclude from backups and restores |
+| updates | later | Long | Device only. Exclude from backups and restores |
+| updates | include-prereleases | Boolean | Device only. Default to stable releases on a new install |
 | dashboard | order | String | Preserve ordered comma-separated Home section names |
 | dashboard | disabled | String set | Keep hidden choices and default new optional cards to hidden |
 | dashboard | recent | Int | Accept 3, 5 or 10 |

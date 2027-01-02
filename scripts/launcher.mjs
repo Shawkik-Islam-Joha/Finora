@@ -12,16 +12,18 @@ const paths = [...svg.matchAll(/<path id="(\w+)" d="([^"]+)"\/>/g)]
 if (paths.length !== 4) throw Error('Check the wallet paths before exporting')
 const layers = paths.map(([, id, d]) => `        <path android:name="${id}" android:fillColor="#FFFFFF"
             android:fillType="evenOdd" android:pathData="${d.replace(/\s+/g, ' ')}" />`).join('\n')
-writeFileSync(res + '/drawable/ic_launcher_foreground.xml', `<?xml version="1.0" encoding="utf-8"?>
+const vector = (dp, inset) => `<?xml version="1.0" encoding="utf-8"?>
 <!-- Generated from branding/finora.svg by scripts/launcher.mjs. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="1872" android:viewportHeight="1872">
-    <group android:translateX="${x}" android:translateY="${y}">
+    android:width="${dp}dp" android:height="${dp}dp"
+    android:viewportWidth="${1872 - inset * 2}" android:viewportHeight="${1872 - inset * 2}">
+    <group android:translateX="${x - inset}" android:translateY="${y - inset}">
 ${layers}
     </group>
 </vector>
-`)
+`
+writeFileSync(res + '/drawable/ic_launcher_foreground.xml', vector(108, 0))
+writeFileSync(res + '/drawable/ic_finora_mark.xml', vector(72, 312))
 
 const temp = mkdtempSync(join(tmpdir(), 'finora-'))
 function render(name, box, size, mask = '') {
@@ -36,6 +38,17 @@ function render(name, box, size, mask = '') {
     return png
 }
 try {
+    // Remove only the background. Keep the cutouts and the centered 72 dp crop.
+    const mark = svg.replace(/  <rect id="background"[^>]+\/>\n/, '')
+        .replace('viewBox="0 0 1872 1872"', 'viewBox="312 312 1248 1248"')
+        .replace('width="1872" height="1872"', 'width="512" height="512"')
+    if (mark.includes('<rect')) throw Error('Unexpected background in transparent mark')
+    for (const [tone, ink] of [['white', '#ffffff'], ['black', '#000000']]) {
+        const base = 'branding/finora-' + tone
+        writeFileSync(base + '.svg', mark.replace('fill="#ffffff"', 'fill="' + ink + '"'))
+        execFileSync('inkscape', [base + '.svg', '-o', base + '-512.png', '-w', '512', '--export-background-opacity=0'])
+        execFileSync('magick', ['mogrify', '-strip', base + '-512.png'])
+    }
     const store = render('store', '168 168 1536 1536', 512)
     execFileSync('magick', [store, '-resize', '512x512', '-strip', 'PNG32:branding/finora-play-512.png'])
     for (const [suffix, mask] of [
@@ -81,3 +94,4 @@ ${marks}
   </g>
 </svg>
 `)
+

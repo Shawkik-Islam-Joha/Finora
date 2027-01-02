@@ -46,7 +46,7 @@ import java.io.IOException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-private enum class SettingsPage { APPEARANCE, LOCK, BACKUP, RESTORE, EXPORT, IMPORT, CURRENCY }
+private enum class SettingsPage { APPEARANCE, LOCK, BACKUP, RESTORE, EXPORT, IMPORT, CURRENCY, UPDATES }
 
 @Composable
 internal fun SettingsScreen(app: FinoraApplication, store: DataStore<Preferences>, close: () -> Unit) {
@@ -97,6 +97,8 @@ internal fun SettingsScreen(app: FinoraApplication, store: DataStore<Preferences
                 if (lock != null) entry(R.drawable.ic_lock, "App lock",
                     if (lock.enabled) "On · PIN and biometric settings" else "Off · Protect access to Finora",
                     "app-lock", keywords = "privacy security PIN biometrics fingerprint") { page = SettingsPage.LOCK }
+                entry(R.drawable.ic_restore, "App updates", "Checks, downloads and notifications",
+                    "settings-updates", keywords = "prereleases stable GitHub") { page = SettingsPage.UPDATES }
                 if (filter.isEmpty()) {
                     HorizontalDivider()
                     Text("Your data", Modifier.padding(16.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium,
@@ -111,6 +113,7 @@ internal fun SettingsScreen(app: FinoraApplication, store: DataStore<Preferences
         }
         state.draft?.let { HomeSettingsDialog(it, state, home) }
         when (page) {
+            SettingsPage.UPDATES -> UpdatePreferences(done)
             SettingsPage.APPEARANCE -> if (saved != null) ThemeEditor(store, saved, done)
             SettingsPage.LOCK -> if (lock != null) LockSettings(lock, done)
             SettingsPage.BACKUP -> BackupScreen(app, done)

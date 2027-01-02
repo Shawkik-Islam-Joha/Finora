@@ -5,7 +5,6 @@ import android.view.WindowManager
 import androidx.biometric.BiometricManager
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,8 +15,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import com.shawkikjoha.finora.ui.FeaturePage
@@ -68,19 +65,10 @@ internal fun LockGate(host: FragmentActivity, model: LockModel, prompt: (Cipher)
     }
 }
 
-@Composable
-private fun Pin(value: String, label: String, tag: String, change: (String) -> Unit) {
-    OutlinedTextField(value, { text ->
-        if (text.length <= 6 && text.all { it in '0'..'9' }) change(text)
-    }, Modifier.fillMaxWidth().testTag(tag), label = { Text(label) }, singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        visualTransformation = PasswordVisualTransformation())
-}
-
 private const val recovery = "There is no PIN reset. Keep an encrypted backup and its passphrase separately. If locked out, clearing app storage erases all local records. Only a saved backup can restore them."
 
 @Composable
-private fun Feedback(model: LockModel) {
+internal fun Feedback(model: LockModel) {
     if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     if (model.cooldown > 0) Text("Try again in ${model.cooldown} seconds.")
     else model.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -88,22 +76,17 @@ private fun Feedback(model: LockModel) {
 
 @Composable
 private fun Unlock(model: LockModel, prompt: (Cipher) -> Unit) {
-    var pin by remember { mutableStateOf("") }
     var help by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize().testTag("locked")) {
         Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Spacer(Modifier.height(32.dp))
             Text("Finora is locked", style = MaterialTheme.typography.headlineMedium)
             if (model.damaged) {
                 Text("Protection settings cannot be read.")
                 Text(recovery)
             } else {
-                Pin(pin, "Enter your PIN", "unlock-pin") { pin = it }
-                Feedback(model)
-                Button(onClick = { model.submit(pin.toCharArray()); pin = "" },
-                    enabled = pin.length == 6 && !model.busy && model.cooldown == 0L,
-                    modifier = Modifier.fillMaxWidth().testTag("unlock-button")) { Text("Unlock") }
+                PinPad("Enter your PIN", "unlock-pin", model) { model.submit(it) }
                 if (model.policy?.biometric == true && strongBiometrics(LocalContext.current)) {
                     OutlinedButton({ model.requestBiometric(prompt) }, enabled = !model.busy,
                         modifier = Modifier.fillMaxWidth()) { Text("Use biometrics") }
@@ -119,16 +102,19 @@ private fun Unlock(model: LockModel, prompt: (Cipher) -> Unit) {
 internal fun LockSettings(model: LockModel, close: () -> Unit) {
     val original = model.policy
     val revision = remember { model.revision }
-    var current by remember { mutableStateOf("") }
-    var pin by remember { mutableStateOf("") }
-    var confirm by remember { mutableStateOf("") }
+    var entering by remember { mutableStateOf(false) }
     var change by remember { mutableStateOf(original == null) }
     var disable by remember { mutableStateOf(false) }
     var policy by remember { mutableStateOf(original ?: Policy()) }
     val capable = strongBiometrics(LocalContext.current)
     LaunchedEffect(model.revision) { if (model.revision != revision) close() }
     val leave = { if (!model.busy) { model.message = null; close() } }
-    FeaturePage(back = leave, busy = model.busy, secure = true) {
+    val back = { if (entering) { model.message = null; entering = false } else leave() }
+    FeaturePage(back = back, busy = model.busy, secure = true) {
+        if (entering) {
+            PinSetup(model, original != null, change, if (disable) null else policy) { entering = false }
+            return@FeaturePage
+        }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -138,18 +124,12 @@ internal fun LockSettings(model: LockModel, close: () -> Unit) {
             Text(recovery, style = MaterialTheme.typography.bodyMedium)
             if (original != null) {
                 OutlinedButton({ close(); model.lockNow() }, enabled = !model.busy) { Text("Lock now") }
-                Pin(current, "Current PIN", "current-pin") { current = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(change, { change = !change; disable = false }, { Text("Change PIN") })
                     FilterChip(disable, { disable = !disable; change = false }, { Text("Turn off") })
                 }
             }
             if (!disable) {
-                if (change) {
-                    Pin(pin, "New six-digit PIN", "new-pin") { pin = it }
-                    Pin(confirm, "Confirm PIN", "confirm-pin") { confirm = it }
-                    if (confirm.length == 6 && confirm != pin) Text("PINs do not match.", color = MaterialTheme.colorScheme.error)
-                }
                 Text("Lock automatically", style = MaterialTheme.typography.titleMedium)
                 timeouts.forEach { seconds ->
                     FilterChip(policy.seconds == seconds, { policy = policy.copy(seconds = seconds) },
@@ -165,17 +145,62 @@ internal fun LockSettings(model: LockModel, close: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall)
             } else Text("Turning off app lock removes PIN and biometric protection.")
             Feedback(model)
-            Button(onClick = {
-                model.submit(current.toCharArray(), true, if (change) pin.toCharArray() else null,
-                    if (disable) null else policy)
-                current = ""
-                pin = ""
-                confirm = ""
-            }, enabled = !model.busy && model.cooldown == 0L && (original == null || current.length == 6) &&
-                (!change || pin.length == 6 && pin == confirm) && (disable || !policy.biometric || capable),
+            Button(onClick = { model.message = null; entering = true },
+                enabled = !model.busy && model.cooldown == 0L && (disable || !policy.biometric || capable),
                 modifier = Modifier.fillMaxWidth().testTag("save-lock")) {
                 Text(if (disable) "Turn off app lock" else if (original == null) "Enable app lock" else "Save changes")
             }
         }
+    }
+}
+
+private class PinDraft {
+    var current: CharArray? by mutableStateOf(null)
+    var replacement: CharArray? by mutableStateOf(null)
+
+    fun clear() {
+        current?.fill(Char.MIN_VALUE)
+        replacement?.fill(Char.MIN_VALUE)
+        current = null
+        replacement = null
+    }
+}
+
+@Composable
+private fun PinSetup(model: LockModel, existing: Boolean, change: Boolean, next: Policy?, finish: () -> Unit) {
+    val draft = remember { PinDraft() }
+    androidx.lifecycle.compose.LifecycleResumeEffect(draft) {
+        onPauseOrDispose { draft.clear() }
+    }
+    fun submit() {
+        // LockModel owns and wipes the submitted copies after verification.
+        model.submit(draft.current?.copyOf() ?: charArrayOf(), true, draft.replacement?.copyOf(), next)
+        draft.clear()
+        finish()
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(when {
+            next == null -> "Turn off app lock"
+            !existing -> "Enable app lock"
+            change -> "Change PIN"
+            else -> "Save changes"
+        }, style = MaterialTheme.typography.headlineSmall)
+        when {
+            existing && draft.current == null -> PinPad("Current PIN", "current-pin", model) {
+                draft.current = it
+                if (!change) submit()
+            }
+            draft.replacement == null -> PinPad("New six-digit PIN", "new-pin", model) {
+                draft.replacement = it
+            }
+            else -> PinPad("Confirm PIN", "confirm-pin", model) { confirmation ->
+                val matches = confirmation.contentEquals(draft.replacement)
+                confirmation.fill(Char.MIN_VALUE)
+                if (matches) submit() else model.message = "PINs do not match."
+            }
+        }
+        TextButton({ model.message = null; draft.clear(); finish() }) { Text("Cancel") }
     }
 }

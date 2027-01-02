@@ -119,6 +119,7 @@ internal fun HomeDashboard(
             ) {
                 if (accounts.isNotEmpty()) item(key = "home:balances") { HomeBalances(snapshot.accounts, masked) }
                 if (active.isEmpty()) item(key = "home:setup") { SetupCard(accounts.isEmpty(), onAccounts) }
+                item(key = "home:auto-backup") { com.shawkikjoha.finora.ui.BackupOffer() }
                 for (section in settings.order) {
                     if (section in settings.disabled) continue
                     when (section) {

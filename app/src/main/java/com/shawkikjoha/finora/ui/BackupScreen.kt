@@ -26,6 +26,8 @@ import com.shawkikjoha.finora.ui.home.homeStore
 import java.time.LocalDate
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
+import androidx.compose.runtime.saveable.rememberSaveable
 
 internal class BackupModel : ViewModel() {
     private var pending: CharArray? = null
@@ -57,9 +59,11 @@ internal class BackupModel : ViewModel() {
         busy = true
         task = viewModelScope.launch {
             try {
-                createBackup(app.database, {
-                    mapOf("dashboard" to app.homeStore.data.first(), "savings" to app.savingsStore.data.first())
-                }, app.cacheDir, secret, NewDocument(app.contentResolver, uri))
+                com.shawkikjoha.finora.backup.backupGate.withLock {
+                    createBackup(app.database, {
+                        mapOf("dashboard" to app.homeStore.data.first(), "savings" to app.savingsStore.data.first())
+                    }, app.cacheDir, secret, NewDocument(app.contentResolver, uri))
+                }
                 message = "Encrypted ZIP saved and verified."
             } catch (cancelled: CancellationException) {
                 message = "Backup cancelled. Discard any incomplete new file."
@@ -85,6 +89,11 @@ internal class BackupModel : ViewModel() {
 
 @Composable
 internal fun BackupScreen(app: FinoraApplication, close: () -> Unit) {
+    var automatic by rememberSaveable { mutableStateOf(false) }
+    if (automatic) {
+        AutomaticScreen(app) { automatic = false }
+        return
+    }
     val model = viewModel<BackupModel>()
     // Never persist secrets in the saved activity state.
     var password by remember { mutableStateOf("") }
@@ -108,6 +117,13 @@ internal fun BackupScreen(app: FinoraApplication, close: () -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Backup", style = MaterialTheme.typography.headlineSmall)
                 TextButton(onClick = leave, enabled = !model.busy) { Text("Close") }
+            }
+            OutlinedButton({
+                password = ""
+                confirm = ""
+                automatic = true
+            }, enabled = !model.busy, modifier = Modifier.fillMaxWidth().testTag("automatic-backup")) {
+                Text("Automatic backups")
             }
             Text("Save an encrypted ZIP", style = MaterialTheme.typography.titleMedium)
             Text("Includes settings, all transactions and other financial records in JSON, plus a readable transaction CSV.")

@@ -14,8 +14,12 @@ metadata="$("$tools/aapt" dump badging "$apk")"
 grep -F "package: name='com.shawkikjoha.finora' versionCode='7' versionName='1.0.0'" <<< "$metadata"
 grep -Fx "sdkVersion:'26'" <<< "$metadata"
 grep -Fx "targetSdkVersion:'37'" <<< "$metadata"
-if grep -Eq "^application-debuggable|android.permission.INTERNET" <<< "$metadata"; then
-    echo "Debuggable or network-enabled build" >&2
+if grep -Eq "^application-debuggable" <<< "$metadata"; then
+    echo "Debuggable build" >&2
     exit 1
 fi
+permissions="$("$tools/aapt" dump permissions "$apk")"
+for permission in INTERNET ACCESS_NETWORK_STATE REQUEST_INSTALL_PACKAGES; do
+    grep -Fq "android.permission.$permission'" <<< "$permissions"
+done
 sha256sum "$apk"

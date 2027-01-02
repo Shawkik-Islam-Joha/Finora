@@ -9,11 +9,7 @@ apk="$RUNNER_TEMP/finora-smoke.apk"
 expectedCert="$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey \
     -storepass android | sha256sum | cut -d' ' -f1)"
 BUILD_TOOLS="$(dirname "$tools")" bash scripts/verify-candidate.sh "$apk" "$expectedCert"
-permissions="$("$(dirname "$tools")/aapt" dump permissions "$apk")"
-if grep -q 'android.permission.INTERNET' <<< "$permissions"; then
-    echo "Unexpected Internet permission in release"
-    exit 1
-fi
+# verify-candidate.sh checks update permissions before this offline launch.
 
 package=com.shawkikjoha.finora
 expected="${1:-}"

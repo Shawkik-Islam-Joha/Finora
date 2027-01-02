@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.Preferences
 import com.shawkikjoha.finora.ui.home.homeStore
 import com.shawkikjoha.finora.ui.accounts.savingsStore
 import android.app.Application
+import com.shawkikjoha.finora.updates.updateDir
+import com.shawkikjoha.finora.updates.restoreUpdateSchedule
 import com.shawkikjoha.finora.backup.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.shawkikjoha.finora.data.local.database.FinoraDatabase
@@ -19,14 +21,18 @@ import com.shawkikjoha.finora.domain.LedgerRepository
 import com.shawkikjoha.finora.domain.TransactionRepository
 
 class FinoraApplication : Application() {
+    internal val automatic by lazy { ScheduledBackups(this) }
     internal val reminderAlarms by lazy { com.shawkikjoha.finora.reminders.ReminderAlarms(this) }
     internal val index by lazy { GenerationIndex(noBackupFilesDir) }
     internal val active by lazy { MutableStateFlow(index.read()?.let { Generation(this, it) }) }
 
     override fun onCreate() {
         super.onCreate()
+        updateDir.listFiles()?.forEach { it.delete() }
         clearAbandoned(this, active.value?.id)
         reminderAlarms
+        automatic.repairSchedule()
+        restoreUpdateSchedule()
     }
 
     private val original by lazy { Repositories(FinoraDatabase.open(this), homeStore, savingsStore) }

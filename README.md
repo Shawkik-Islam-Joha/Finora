@@ -22,7 +22,7 @@
   <a href="docs/ROADMAP.md">Roadmap</a>
 </p>
 
-Finora keeps your ledger on your device. You can record a purchase in one tap, see how much of a budget remains, and trace a report total back to the transactions behind it. The app works without signing in and requests no internet permission.
+Finora keeps your ledger on your device. You can record a purchase in one tap, see how much of a budget remains, and trace a report total back to the transactions behind it. No sign-in is required. The published 1.0.0 app has no internet permission. The 1.1.0 branch adds [weekly GitHub update checks](docs/UPDATES.md). Ledger features still work offline.
 
 ## Install on Android
 
@@ -47,6 +47,8 @@ In **More → Settings**, customize the Home dashboard, choose date and clock fo
 
 ## Privacy and recovery
 
+- **Control updates in 1.1.0.** Open **More → About → Check for updates** or **Settings → App updates**. Background checks run weekly by default. You can change the frequency or turn them off. Downloads and installation each require confirmation. See [update privacy and recovery](docs/UPDATES.md).
+
 - **Back up the whole ledger.** In **More → Settings → Backup**, save an encrypted ZIP outside the app. It contains JSON records, portable settings and a readable transaction CSV. Keep a separate copy and store the passphrase safely. Finora cannot recover it.
 - **Restore carefully.** Preview the totals and save a safety copy first. Confirming a restore replaces your current records. Use the full ZIP to preserve linked data.
 - **Share CSV files deliberately.** Standalone CSV files and extracted backups are readable. A storage provider you select may sync them. [CSV import](docs/M6-DATA.md#csv-import) previews duplicates and balance changes before saving.
@@ -69,6 +71,13 @@ bash gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
 The debug APK is written to `app/build/outputs/apk/debug/`. Run `:app:connectedDebugAndroidTest` with the same wrapper on a disposable emulator. Use synthetic data and keep financial records, backups and signing keys out of Git.
+
+## Android CI
+
+- Pull requests run a debug app and test APK build, unit tests, lint, Room schema checks, data inventory and privacy checks. A newer code push cancels the previous quick job for that PR.
+- Markdown and changes under `docs/` alone skip builds. A documentation-only push to a PR that also contains code may show a small change-detection job. Check the last code run before merging.
+- Before merging a milestone, open [Android CI](https://github.com/Shawkik-Islam-Joha/Finora/actions/workflows/android-ci.yml), select **Run workflow**, choose the milestone branch and run the full suite. Verify all seven emulator, installation and performance jobs pass for the intended revision.
+- Code pushes to `main` run the full suite automatically. Manual runs also run the full suite regardless of paths.
 
 ## Project documentation
 

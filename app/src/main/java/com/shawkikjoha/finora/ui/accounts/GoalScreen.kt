@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
+import com.shawkikjoha.finora.ui.components.ChoiceRows
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -63,9 +64,9 @@ internal fun GoalScreen(goals: GoalRepository, wealth: WealthRepository, transac
                         val visible = remember(all, archived) { all.filter { it.goal.archived == archived } }
                         WealthList(R.string.goal_new, "new-goal", !archived, { launch(GoalAction.NEW) }) {
                             item {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(!archived, { archived = false }, { Text(stringResource(R.string.active_accounts), Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, Modifier.weight(1f))
-                                    FilterChip(archived, { archived = true }, { Text(stringResource(R.string.archived_accounts), Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, Modifier.weight(1f))
+                                ChoiceRows {
+                                    FilterChip(!archived, { archived = false }, { Text(stringResource(R.string.active_accounts), Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, Modifier)
+                                    FilterChip(archived, { archived = true }, { Text(stringResource(R.string.archived_accounts), Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, Modifier)
                                 }
                             }
                             if (visible.isEmpty()) item { Text(stringResource(if (archived) R.string.goal_no_archive else R.string.goal_empty)) }

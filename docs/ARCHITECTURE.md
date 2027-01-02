@@ -1,6 +1,6 @@
 # Architecture
 
-Finora 1.0.0 is a single Android application module (`com.shawkikjoha.finora`, version code 7). It supports Android 8.0 and newer, targets API 37 and requests no internet permission.
+Finora 1.0.0 is a single Android application module (`com.shawkikjoha.finora`, version code 7). It supports Android 8.0 and newer, targets API 37 and has no internet permission in the 1.0.0 release. The 1.1.0 branch isolates network requests in [the updater](UPDATES.md).
 
 - **UI** · `MainActivity` applies the saved appearance and app lock before exposing the Compose screens. Home, Activity, Accounts, Insights and More share the ledger. Financial reports and Advanced analytics open from More → Your money.
 - **Domain** · Kotlin code in `domain` validates postings, calculates balances and reconciles budgets and wealth. Display preferences do not change stored numbers or timestamps.
@@ -150,3 +150,41 @@ Android saved state retains the transaction draft, its initial form and the orig
 #### Device verification
 
 The [M14 results](M7-QA.md#samsung-m14-performance-results) distinguish Android first display from the owner's observed time to a usable balance. Use the [device protocol](M7-QA.md#samsung-m14-test-protocol) with disposable data for regression testing.
+
+## Automatic backups
+
+Starting in M8.3, Home offers optional setup. Use **More → Settings → Backup → Automatic backups** to choose a writable subfolder and keep a separate copy of the passphrase. Enabling or saving the schedule writes a verified backup immediately. Back up now forces a new copy. Disabling releases folder access and removes the local wrapping key. Existing archives remain readable with their original passphrases.
+
+A persisted Android JobScheduler job checks the deadline every six hours, subject to power management. The next check is measured from a successful run, including an unchanged check, in local calendar days (1, 3 or 7) or one calendar month. Short months clamp to their final day. After repeated failures Finora posts a private status alert if permitted.
+
+The device-only schedule, folder grant, Android Keystore-wrapped secret and file journal stay outside the ZIP. No broad storage permission is needed. A chosen provider may sync files. The job can run while app lock protects the UI.
+
+The automatic writer shares the manual ZIP format and serializes with manual backup and restore activation. It compares the payload digests without the timestamped manifest. Only recorded document URIs with matching names and verified contents are eligible for rotation. A third file can exist during verification or until an interrupted deletion succeeds. The next run reconciles the journal before writing again. Incomplete or externally changed files may require manual cleanup. Previous folders and files from other installations are outside the active two-copy limit.
+
+## Bulk transaction import
+
+Open **Activity → Add transaction → Bulk import** before editing a transaction. When there are no active accounts, open Bulk import directly in Activity. The two template buttons save plain UTF-8 files. Replace the sample rows before importing. For a Finora export with 13 columns use **Settings → Import CSV**. Encrypted ZIP recovery remains separate.
+
+```csv
+date,type,amount,account,category,to_account,note
+2025-01-01,income,30000,Bank,Salary,,January salary
+2025-01-02,expense,150,Cash,Food,,Breakfast
+2025-01-03,transfer,5000,Bank,,Cash,Withdrawal
+```
+
+The CSV header must contain all seven names exactly once. Quote commas and multiline notes, and double embedded quotes. JSON accepts an array of objects with the same names. Omit optional fields or use empty strings.
+
+```json
+[
+  {"date":"2025-01-01","type":"income","amount":"30000","account":"Bank","category":"Salary","note":"January salary"},
+  {"date":"2025-01-02","type":"expense","amount":"150","account":"Cash","category":"Food","note":"Breakfast"},
+  {"date":"2025-01-03","type":"transfer","amount":"5000","account":"Bank","to_account":"Cash","note":"Withdrawal"}
+]
+```
+
+- Required fields are `date` (YYYY-MM-DD, local day, through today), `type` (income, expense or transfer), `amount` (positive decimal with up to two fractional digits in the current base currency, no grouping or conversion) and `account`. JSON amounts may be numbers or strings. All other fields are strings.
+- Transfers require a different `to_account` and no category. Other rows allow an optional `category` and no destination. Notes are optional up to 500 characters. Names are limited to 60 characters.
+- Each file can contain up to 2,000 records, 200 distinct names and 2 MiB. Structural errors stop parsing. Correct row errors before confirming. Error downloads include row numbers and reasons.
+- Review name matches, choose an active account or create one with a type and zero opening balance on its earliest imported date. New categories follow the transaction type. New records are created only on commit.
+- Repeat detection compares local day, type, amount, mapped accounts, category and trimmed note against earlier rows and existing transactions. Even a different file format can match. Review intentional repeats individually.
+- Choose a new destination and passphrase for a verified recovery ZIP. The app rechecks the preview and writes all records in one Room transaction. Undo from the summary before leaving. Undo is blocked if ledger data or portable preferences have changed. Keep the recovery ZIP for later recovery.

@@ -9,6 +9,7 @@ import com.shawkikjoha.finora.ui.theme.displayAmount
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
+import com.shawkikjoha.finora.ui.components.ChoiceRows
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -79,10 +80,10 @@ internal fun DebtScreen(repo: RoomDebtRepository, transactions: TransactionRepos
                             modifier = Modifier.testTag("debt-list")) {
                             if (row == null) {
                                 item {
-                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ChoiceRows {
                                         for (side in LoanDirection.entries) {
                                             FilterChip(direction == side, { direction = side; saved = false },
-                                                { ChoiceLabel(side.title + " · " + all.gross(side)) }, Modifier.weight(1f).testTag(side.name))
+                                                { ChoiceLabel(side.title + " · " + all.gross(side)) }, Modifier.testTag(side.name))
                                         }
                                     }
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -23,13 +23,36 @@ class WealthControlsTest {
         val choices = List(1000) { it.toString() to ("Tuition " + it) }
         compose.setContent {
             FinoraTheme {
-                Column { LongChoiceList(choices, null) { picked = it } }
+                FormChoice("Goal", choices, null) { picked = it }
             }
         }
+        compose.onNodeWithTag("choice-Goal").performClick()
         compose.onNodeWithText("Tuition 999").assertDoesNotExist()
         compose.onNode(hasSetTextAction()).performTextReplacement("999")
         compose.onNodeWithText("Tuition 999").performClick()
         compose.runOnIdle { org.junit.Assert.assertEquals("999", picked) }
+    }
+
+    @Test fun compactChoicesAdaptAndKeepSelectionWhenResized() {
+        val narrow = mutableStateOf(false)
+        compose.setContent {
+            FinoraTheme {
+                val scale = if (narrow.value) 2f else 1f
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
+                    var current by remember { mutableStateOf("high") }
+                    FormChoice("Priority", listOf("high" to "High", "normal" to "Normal", "low" to "Low"),
+                        current, Modifier.width(if (narrow.value) 200.dp else 320.dp), compact = true) { current = it }
+                }
+            }
+        }
+        compose.onNodeWithText("High").assertIsSelected()
+        compose.runOnIdle { narrow.value = true }
+        compose.onNodeWithTag("choice-Priority").assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithTag("option-Priority-high").assertIsSelected()
+        compose.onNodeWithTag("option-Priority-normal").performClick()
+        compose.onNodeWithTag("choice-Priority").assertTextContains("Normal")
+        compose.runOnIdle { narrow.value = false }
+        compose.onNodeWithText("Normal").assertIsSelected()
     }
 
     @get:Rule val compose = createComposeRule()
