@@ -157,13 +157,16 @@ internal fun BulkScreen(close: (Boolean) -> Unit) {
                     }
                 }
                 if (plan.errors.isNotEmpty()) item {
-                    Text("Fix ${plan.errors.size} errors and reload the file before importing.")
+                    Text("Resolve ${plan.errors.size} row errors by changing mappings or reloading a corrected file.")
                     OutlinedButton({ download("Finora-errors.csv", plan.report()) }, enabled = !model.busy) { Text("Save error report") }
                 }
                 items(plan.errors.toList()) { (line, reason) -> Text("Row $line · $reason", color = MaterialTheme.colorScheme.error) }
                 if (plan.mappings.any { it.selected == null }) return@LazyColumn
                 item {
                     Text("${plan.ledger.accepted} to import · ${plan.duplicates.size} possible duplicates")
+                    if (plan.file.rows.isNotEmpty() && plan.duplicates.size == plan.file.rows.size) {
+                        Text("Every row matches another entry. This file may already have been imported.")
+                    }
                     Text("Duplicates are skipped by default. Check a repeat only if it is intentional.")
                 }
                 items(plan.file.rows) { row ->
@@ -183,6 +186,12 @@ internal fun BulkScreen(close: (Boolean) -> Unit) {
                 item {
                     val before = plan.ledger.before
                     val after = plan.ledger.after
+                    Text("Batch totals", style = MaterialTheme.typography.titleMedium)
+                    for (kind in listOf("INCOME", "EXPENSE", "TRANSFER")) {
+                        val total = plan.ledger.rows.mapNotNull { it.posting?.entry }
+                            .filter { it.kind.name == kind }.sumOf { it.amount.poisha.toBigInteger() }
+                        Text(kind.lowercase().replaceFirstChar { it.uppercase() } + " · " + displayPoisha(total))
+                    }
                     Text("Projected balances", style = MaterialTheme.typography.titleMedium)
                     for ((id, amount) in after.balances) {
                         if (before.balances[id] != amount || plan.accounts.any { it.id == id })
@@ -202,6 +211,9 @@ internal fun BulkScreen(close: (Boolean) -> Unit) {
                                 label = { Text(if (first) "Passphrase (12+ characters)" else "Confirm passphrase") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                                 visualTransformation = PasswordVisualTransformation())
+                        }
+                        if (confirm.isNotEmpty() && confirm != password) {
+                            Text("Passphrases do not match.", color = MaterialTheme.colorScheme.error)
                         }
                         Row {
                             Checkbox(approved, { approved = it }, enabled = !model.busy)

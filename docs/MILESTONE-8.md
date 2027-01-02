@@ -39,14 +39,18 @@ On the M14 use a disposable ledger and a dedicated folder. Verify setup and skip
 
 ## M8.4 · Bulk CSV and JSON import
 
-- [ ] Add Activity → Add transaction → Bulk import. Preserve the [existing 13-column CSV importer](M6-DATA.md#csv-import) and keep backup restoration separate.
-- [ ] Offer downloadable UTF-8 CSV and JSON templates with matching examples for income, expense and transfer. Document date, type, amount, account, category, to_account and note, including required fields by type, ISO dates and base-currency precision.
-- [ ] Validate file size, row count, encoding, quoting, JSON structure, dates, amounts and transaction rules. Test Bangla, multiline notes and spreadsheet-safe error exports.
-- [ ] Match names carefully. Flag ambiguous, similar and archived records. Let users map names or confirm proposed account types and categories. Create approved missing accounts once with zero opening balance during import.
-- [ ] Detect repeated files, duplicate rows and existing transactions. Allow review of legitimate repeats. Reject same-account transfers and post each transfer once.
-- [ ] Preview row errors, duplicate decisions, new accounts and categories, totals and projected balances. Allow cancellation without ledger changes and provide a downloadable error report.
-- [ ] Verify a recovery backup before writing. Revalidate against current balances and save the confirmed batch atomically. Roll back new records and transactions together on failure.
-- [ ] Show an import summary and support undo of the last batch. Block unsafe undo after edits or later references and preserve pre-existing records.
+- [x] Add Activity → Add transaction → Bulk import. Preserve the [existing 13-column CSV importer](M6-DATA.md#csv-import) and keep backup restoration separate.
+- [x] Offer downloadable UTF-8 CSV and JSON templates with matching examples for income, expense and transfer. Document date, type, amount, account, category, to_account and note, including required fields by type, ISO dates and base-currency precision.
+- [x] Validate file size, row count, encoding, quoting, JSON structure, dates, amounts and transaction rules. Test Bangla, multiline notes and spreadsheet-safe error exports.
+- [x] Match names carefully. Flag ambiguous, similar and archived records. Let users map names or confirm proposed account types and categories. Create approved missing accounts once with zero opening balance during import.
+- [x] Detect repeated files, duplicate rows and existing transactions. Allow review of legitimate repeats. Reject same-account transfers and post each transfer once.
+- [x] Preview row errors, duplicate decisions, new accounts and categories, totals and projected balances. Allow cancellation without ledger changes and provide a downloadable error report.
+- [x] Verify a recovery backup before writing. Revalidate against current balances and save the confirmed batch atomically. Roll back new records and transactions together on failure.
+- [x] Show an import summary and support undo of the last batch. Block unsafe undo after edits or later references and preserve pre-existing records.
+
+[Templates and safety rules](ARCHITECTURE.md#bulk-transaction-import) · Quick CI compiles the Android tests. Run the following checks during full verification.
+
+- [ ] Run BulkLedgerTest on the Android matrix for JSON parity, duplicate review, recovery failure, forced write rollback and guarded undo. Exercise both template downloads, file picking, cancellation, import and recovery on the M14.
 
 ## M8.5 · Transparent artwork and launcher compatibility
 

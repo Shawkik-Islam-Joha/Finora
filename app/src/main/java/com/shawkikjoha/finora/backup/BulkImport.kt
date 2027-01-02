@@ -17,10 +17,12 @@ internal data class BulkPlan(val file: BulkFile, val selections: Map<Ref,String>
     val mappings: List<Mapping>, val accounts: List<AccountEntity>, val categories: List<CategoryEntity>,
     val duplicates: Set<Int>, val errors: Map<Int,String>, val ledger: ImportPlan) {
     val ready get() = errors.isEmpty() && ledger.accepted > 0 && mappings.all { it.selected != null }
-    fun report() = "row,problem\r\n" + errors.toSortedMap().entries.joinToString("") { (line, reason) ->
+    fun report() = errorCsv(errors)
+}
+
+internal fun errorCsv(errors: Map<Int,String>) = "row,problem\r\n" + errors.toSortedMap().entries.joinToString("") { (line, reason) ->
         "$line,\"" + spreadsheetText(reason).replace("\"", "\"\"") + "\"\r\n"
     }
-}
 
 private fun String.foldName() = trim().lowercase().filter { it.isLetterOrDigit() }
 
@@ -47,13 +49,16 @@ internal suspend fun FinoraDatabase.bulkPlan(file: BulkFile, selections: Map<Ref
                 "Similar names in file. Check spelling."
             else -> null
         }
-        val choices = candidates.filterNot { it.third }.map { "use:" + it.first to it.second }.toMutableList()
+        val choices = candidates.filterNot { it.third }.map {
+            val label = if (exact.size > 1 && it in exact) it.second + " · " + it.first else it.second
+            "use:" + it.first to label
+        }.toMutableList()
         if (exact.isEmpty()) {
             if (ref.kind == null) AccountType.entries.forEach {
                 choices.add("new:" + it.name to "Create " + it.name.lowercase().replace('_',' ') + " · 0.00")
             } else choices.add("new:category" to "Create category")
         }
-        val default = exact.singleOrNull()?.let { "use:" + it.first }
+        val default = exact.singleOrNull()?.let { "use:" + it.first } ?: if (exact.isEmpty() && warning == null && ref.kind != null) "new:category" else null
         val selected = (selections[ref] ?: default)?.takeIf { value -> choices.any { it.first == value } }
         if (selected != null) {
             val id = if (selected.startsWith("use:")) selected.drop(4) else file.ids.getValue(ref)

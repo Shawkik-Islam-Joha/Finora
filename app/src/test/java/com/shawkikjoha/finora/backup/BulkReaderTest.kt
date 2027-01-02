@@ -15,6 +15,12 @@ class BulkReaderTest {
         assertEquals("one,\ntwo", line.note)
     }
 
+    @Test fun errorCsvEscapesFormulaPrefixesAndQuotes() {
+        val row = errorCsv(mapOf(7 to "=test(\"value\")"))
+        assertTrue(row.contains("\"'=test(\"\"value\"\")\""))
+        assertFalse(row.contains("7,="))
+    }
+
     @Test fun invalidMoneyDatesAndRoutes() = runBlocking {
         val rows = listOf("2025-02-30,income,12,Bank,,,", "2025-01-01,expense,1.001,Bank,,,",
             "2025-01-01,transfer,1,Bank,Food,Cash,", "2025-01-01,expense,1,Bank,,Cash,",
