@@ -63,16 +63,22 @@ private fun CsvRecord.parse(accounts: Map<String, String>, categories: Map<Strin
 private fun Posting.signature() = copy(entry = entry.copy(id = ""))
 
 // Both preview and confirmation use the same mapping and ledger rules inside one Room snapshot.
-private suspend fun FinoraDatabase.plan(records: List<CsvRecord>): ImportPlan {
+internal suspend fun FinoraDatabase.plan(records: List<CsvRecord>,
+    proposed: List<com.shawkikjoha.finora.data.local.entity.AccountEntity> = emptyList(),
+    proposedLabels: List<com.shawkikjoha.finora.data.local.entity.CategoryEntity> = emptyList(),
+): ImportPlan {
     val zone = ZoneId.systemDefault()
     val now = System.currentTimeMillis()
-    val names = accounts().all().associate { it.id to it.name }
-    val labels = categories().all().associate { it.id to it.name }
+    val names = (accounts().all() + proposed).associate { it.id to it.name }
+    val labels = (categories().all() + proposedLabels).associate { it.id to it.name }
     val existing = transactions().analyticsEntries().associate {
         val posted = it.toModel()
         it.id to Posting(posted.entry, posted.description)
     }
-    val ledger = LedgerSnapshot(ledger().accounts(), ledger().categories(), existing.values.map { it.entry })
+    val ledger = LedgerSnapshot(
+        ledger().accounts() + proposed.map { LedgerAccount(it.id, it.type, java.time.LocalDate.ofEpochDay(it.openedOnEpochDay)) },
+        ledger().categories() + proposedLabels.map { LedgerCategory(it.id, it.kind) },
+        existing.values.map { it.entry })
     val wealth = RoomWealthRepository(this)
     val minimum = names.keys.associateWith { maxOf(wealth.reserved(it), principalHeld(it)) }
     val batch = ledger.ImportBatch(zone, minimum)

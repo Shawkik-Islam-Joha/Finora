@@ -15,6 +15,9 @@ interface CategoryDao {
     @Insert
     suspend fun insert(row: CategoryEntity)
 
+    @Query("DELETE FROM categories WHERE id = :id")
+    suspend fun deleteImported(id: String): Int
+
     @Update
     suspend fun update(row: CategoryEntity): Int
 

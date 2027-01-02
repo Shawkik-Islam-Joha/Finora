@@ -28,9 +28,9 @@ private fun original(value: String): String {
 
 // Strict UTF-8 and quoted CSV. Structural failures stop the file because the
 // next record boundary may be ambiguous. Field-level errors are reported later.
-internal suspend fun readCsv(input: InputStream): List<CsvRecord> {
+internal suspend fun readCsv(input: InputStream, header: String = CSV_HEADER): List<CsvRecord> {
     val reader = PushbackReader(InputStreamReader(input, Charsets.UTF_8.newDecoder()).buffered(), 1)
-    val expected = CSV_HEADER.split(',')
+    val expected = header.split(',')
     val result = mutableListOf<CsvRecord>()
     val context = currentCoroutineContext()
     var line = 1
@@ -53,11 +53,11 @@ internal suspend fun readCsv(input: InputStream): List<CsvRecord> {
         val order = mapping
         if (order == null) {
             if (fields.size != expected.size || fields.toSet() != expected.toSet())
-                fail("Use all 13 Finora columns exactly once.")
+                fail(if (header == CSV_HEADER) "Use all 13 Finora columns exactly once." else "Use the seven template columns exactly once.")
             mapping = expected.map { fields.indexOf(it) }
         } else if (fields.size != 1 || fields[0].isNotEmpty()) {
             if (result.size >= 50000) fail("Split the file into batches of 50,000 rows or fewer.")
-            result += CsvRecord(start, if (fields.size != expected.size) emptyList() else order.map { original(fields[it]) })
+            result += CsvRecord(start, if (fields.size != expected.size) emptyList() else order.map { if (header == CSV_HEADER) original(fields[it]) else fields[it] })
         }
         fields.clear()
     }

@@ -45,6 +45,8 @@ internal fun ActivityList(
 ) {
     val accounts = remember(data.accounts) { data.accounts.rows.associate { it.account.id to it.account } }
     val categories = remember(data.categories) { data.categories.associateBy { it.id } }
+    var bulk by rememberSaveable { mutableStateOf(false) }
+    if (bulk) BulkScreen { bulk = false }
     val canPost = history == null && accounts.values.any { !it.archived }
     val setup = history == null && !canPost
     val query by controls.query.collectAsStateWithLifecycle()
@@ -95,7 +97,10 @@ internal fun ActivityList(
                 contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 8.dp + endSpace),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (setup) item { SetupCard(accounts.isEmpty(), onAccounts) }
+                if (setup) item {
+                    SetupCard(accounts.isEmpty(), onAccounts)
+                    OutlinedButton({ bulk = true }, Modifier.fillMaxWidth().testTag("bulk-import")) { Text("Bulk import") }
+                }
                 if (results.rows.isEmpty()) {
                     item {
                         if (results.query.filtered) {

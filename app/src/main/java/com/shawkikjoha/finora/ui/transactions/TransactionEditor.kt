@@ -49,6 +49,11 @@ private enum class Picker { SOURCE, DESTINATION, CATEGORY, DATE, TIME }
 @Composable
 internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model: FinanceViewModel) {
     val draft = state.draft ?: return
+    var bulk by rememberSaveable { mutableStateOf(false) }
+    if (bulk) {
+        BulkScreen { imported -> bulk = false; if (imported) model.dismiss() }
+        return
+    }
     val busy = state.saving
     val active = data.accounts.rows.filterNot { it.account.archived }
     val source = data.accounts.rows.firstOrNull { it.account.id == draft.source }
@@ -103,6 +108,9 @@ internal fun TransactionEditor(data: FinanceOverview, state: FinanceState, model
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+                    if (title == R.string.tx_add && draft == state.initial) {
+                        OutlinedButton({ bulk = true }, Modifier.fillMaxWidth().testTag("bulk-import")) { Text("Bulk import") }
+                    }
                     ChoiceRows {
                         for (kind in listOf(TransactionKind.EXPENSE, TransactionKind.INCOME, TransactionKind.TRANSFER)) {
                             FilterChip(
