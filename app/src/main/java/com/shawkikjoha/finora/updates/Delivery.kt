@@ -9,7 +9,6 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
 import java.io.*
-import java.net.URI
 import java.security.MessageDigest
 import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.*
@@ -22,38 +21,11 @@ private fun Context.network(wifi: Boolean): Network {
     return network
 }
 
-private fun <T> Network.fetch(address: String, asset: Boolean, read: (InputStream) -> T): T {
-    var uri = URI(address)
-    repeat(2) { hop ->
-        val connection = openConnection(uri.toURL()) as HttpsURLConnection
-        try {
-            connection.instanceFollowRedirects = false
-            connection.connectTimeout = 12000
-            connection.readTimeout = 15000
-            connection.useCaches = false
-            connection.setRequestProperty("User-Agent", "Finora-Updater")
-            connection.setRequestProperty("Accept", if (asset) "application/octet-stream" else "application/vnd.github+json")
-            when (connection.responseCode) {
-                200 -> return connection.inputStream.use(read)
-                301, 302, 303, 307, 308 -> {
-                    val location = connection.getHeaderField("Location") ?: throw UpdateError("Missing download address.")
-                    uri = URI(location)
-                    if (!asset || hop != 0 || !allowedRedirect(uri)) throw UpdateError("Unexpected redirect blocked.")
-                }
-                403, 429 -> throw UpdateError("GitHub limited requests. Try again later.")
-                404 -> throw UpdateError("Release file unavailable. Check again later.")
-                else -> throw UpdateError("GitHub is unavailable. Try again later.")
-            }
-        } finally {
-            connection.disconnect()
-        }
-    }
-    throw UpdateError("Too many redirects.")
-}
+private fun Network.client() = GitHubClient { url -> openConnection(url) as HttpsURLConnection }
 
 internal suspend fun Context.fetchRelease(previews: Boolean): Release? = withContext(Dispatchers.IO) {
     val job = currentCoroutineContext()
-    val data = network(false).fetch(FEED, false) { input ->
+    val data = network(false).client().releases() { input ->
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(16384)
         while (true) {
@@ -112,7 +84,7 @@ internal suspend fun Context.download(release: Release, wifi: Boolean, file: Fil
         val job = currentCoroutineContext()
         if (cacheDir.usableSpace < asset.bytes * 3 + 8388608) throw UpdateError("Free storage space and retry.")
         updateDir.mkdirs()
-        network(wifi).fetch(asset.url, true) { input ->
+        network(wifi).client().download(asset) { input ->
             file.outputStream().use { out ->
                 copyVerified(input, out, asset) {
                     job.ensureActive()
