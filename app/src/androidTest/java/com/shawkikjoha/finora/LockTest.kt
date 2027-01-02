@@ -20,7 +20,11 @@ class LockTest {
         ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
     }
     private fun tap(tag: String) = ui.onNodeWithTag(tag).performScrollTo().performClick()
-    private fun type(tag: String, text: String) = ui.onNodeWithTag(tag).performScrollTo().performTextReplacement(text)
+    private fun enter(tag: String, digits: String) {
+        waitTag(tag)
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+        digits.forEach { tap("pin-key-$it") }
+    }
 
     // Only modify the real app policy on a dedicated, disposable install.
     @Test fun enroll() {
@@ -29,13 +33,20 @@ class LockTest {
         ui.onNodeWithTag("nav-more").performClick()
         tap("settings")
         tap("app-lock")
-        type("new-pin", "582619")
-        type("confirm-pin", "582618")
-        ui.onNodeWithTag("save-lock").assertIsNotEnabled()
-        type("confirm-pin", "582619")
         ui.onNodeWithText("Immediately on leaving").performScrollTo().performClick()
         tap("save-lock")
-        ui.waitUntil(20000) { ui.onAllNodesWithTag("save-lock").fetchSemanticsNodes().isEmpty() }
+        enter("new-pin", "5")
+        tap("pin-erase")
+        ui.onNodeWithTag("pin-erase").assertIsNotEnabled()
+        enter("new-pin", "582619")
+        enter("confirm-pin", "582618")
+        ui.onNodeWithText("PINs do not match.").assertExists()
+        enter("confirm-pin", "582619")
+        ui.waitUntil(20000) {
+            ui.onAllNodesWithTag("save-lock").fetchSemanticsNodes().isEmpty() &&
+                ui.onAllNodesWithTag("confirm-pin").fetchSemanticsNodes().isEmpty() &&
+                ui.activity.protection.enabled && !ui.activity.protection.busy
+        }
         assertEquals(Policy(0), LockStore(app).policy())
         assertFalse(java.io.File(app.noBackupFilesDir, "finora-lock").readBytes().decodeToString().contains("582619"))
     }
@@ -51,20 +62,20 @@ class LockTest {
             ui.activity.protection.biometricResult(null)
         }
         if (!strongBiometrics(app)) ui.onNodeWithText("Use biometrics").assertDoesNotExist()
+        enter("unlock-pin", "58")
         ui.activityRule.scenario.recreate()
         waitTag("locked")
-        type("unlock-pin", "111111")
-        tap("unlock-button")
+        ui.onNodeWithTag("pin-erase").assertIsNotEnabled()
+        enter("unlock-pin", "111111")
         ui.waitUntil(20000) { ui.onAllNodesWithText("Incorrect PIN.").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("nav-home").assertDoesNotExist()
-        type("unlock-pin", "582619")
-        tap("unlock-button")
+        enter("unlock-pin", "582619")
         waitTag("nav-home")
         ui.onNodeWithTag("nav-more").performClick()
         tap("settings")
         tap("backup")
         waitTag("backup-password")
-        type("backup-password", "synthetic-private-passphrase")
+        ui.onNodeWithTag("backup-password").performScrollTo().performTextReplacement("synthetic-private-passphrase")
         ui.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         ui.activityRule.scenario.onActivity {
             assertFalse(it.protection.permitOperation())
@@ -84,8 +95,7 @@ class LockTest {
 
     private fun unlockWith(pin: String) {
         waitTag("locked")
-        type("unlock-pin", pin)
-        tap("unlock-button")
+        enter("unlock-pin", pin)
         waitTag("nav-home")
     }
 
@@ -93,21 +103,24 @@ class LockTest {
         ui.onNodeWithTag("nav-more").performClick()
         tap("settings")
         tap("app-lock")
-        waitTag("current-pin")
+        waitTag("save-lock")
     }
 
     @Test fun changeAndTimeout() {
         isolated()
         unlockWith("582619")
         openProtection()
-        type("current-pin", "582619")
         ui.onNodeWithText("Change PIN").performScrollTo().performClick()
-        waitTag("new-pin")
-        type("new-pin", "291854")
-        type("confirm-pin", "291854")
         ui.onNodeWithText("After 1 min of inactivity").performScrollTo().performClick()
         tap("save-lock")
-        ui.waitUntil(20000) { ui.onAllNodesWithTag("save-lock").fetchSemanticsNodes().isEmpty() }
+        enter("current-pin", "582619")
+        enter("new-pin", "291854")
+        enter("confirm-pin", "291854")
+        ui.waitUntil(20000) {
+            ui.onAllNodesWithTag("save-lock").fetchSemanticsNodes().isEmpty() &&
+                ui.onAllNodesWithTag("confirm-pin").fetchSemanticsNodes().isEmpty() &&
+                ui.activity.protection.enabled && !ui.activity.protection.busy
+        }
         assertEquals(Policy(60), LockStore(app).policy())
         ui.onNodeWithTag("settings-close").performClick()
         ui.onNodeWithTag("nav-home").performClick()
@@ -118,8 +131,7 @@ class LockTest {
         // Production uses elapsedRealtime, independent of the Compose clock.
         ui.waitUntil(80000) { ui.onAllNodesWithTag("locked").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("home-visibility").assertDoesNotExist()
-        type("unlock-pin", "582619")
-        tap("unlock-button")
+        enter("unlock-pin", "582619")
         ui.waitUntil(20000) { ui.onAllNodesWithText("Incorrect PIN.").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithTag("nav-home").assertDoesNotExist()
     }
@@ -180,9 +192,8 @@ class LockTest {
         openProtection()
         ui.onNodeWithText("Turn off").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         ui.onNodeWithText("Turn off").assertIsSelected()
-        ui.onNodeWithTag("save-lock").assertTextEquals("Turn off app lock").assertIsNotEnabled()
-        type("current-pin", "291854")
-        ui.onNodeWithTag("save-lock").performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        ui.onNodeWithTag("save-lock").assertTextEquals("Turn off app lock").performScrollTo().performClick()
+        enter("current-pin", "291854")
         ui.waitUntil(20000) { !ui.activity.protection.enabled }
         assertNull(LockStore(app).policy())
         ui.runOnIdle { assertFalse(ui.activity.protection.enabled) }

@@ -242,8 +242,7 @@ class NotificationTest : NotificationFixture() {
             ui.onNodeWithTag("reminder-detail").assertDoesNotExist()
             ui.onNodeWithTag("nav-home").assertDoesNotExist()
             ui.onNodeWithText(name, substring = true).assertDoesNotExist()
-            ui.onNodeWithTag("unlock-pin").performScrollTo().performTextReplacement("582619")
-            ui.onNodeWithTag("unlock-button").performScrollTo().performClick()
+            "582619".forEach { ui.onNodeWithTag("pin-key-$it").performScrollTo().performClick() }
             waitFor("reminder-detail")
         }
         ActivityScenario.launch<MainActivity>(openReminder(app, token).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)).use { scenario ->
