@@ -21,6 +21,14 @@ class LauncherIconTest {
         return bitmap
     }
 
+    @Test fun standaloneMarkHasTransparentBackgroundAndCutouts() {
+        val mark = draw(requireNotNull(context.getDrawable(R.drawable.ic_finora_mark)), 512)
+        assertEquals(255, Color.alpha(mark.getPixel(158, 245)))
+        assertEquals(0, Color.alpha(mark.getPixel(0, 0)))
+        assertEquals(0, Color.alpha(mark.getPixel(219, 245))) // F
+        assertEquals(0, Color.alpha(mark.getPixel(239, 310))) // Rising arrow
+    }
+
     @Test fun packagedIconsUseSafeTransparentWalletLayers() {
         assertTrue(context.applicationInfo.icon in setOf(R.mipmap.ic_launcher, R.mipmap.ic_launcher_round))
         assertTrue(context.packageManager.getApplicationIcon(context.applicationInfo) is AdaptiveIconDrawable)

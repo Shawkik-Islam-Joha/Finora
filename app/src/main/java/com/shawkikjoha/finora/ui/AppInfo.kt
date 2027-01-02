@@ -24,7 +24,7 @@ import com.shawkikjoha.finora.R
 @Composable
 internal fun FinoraMark() {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Icon(painterResource(R.drawable.ic_launcher_foreground), "Finora", Modifier.size(112.dp),
+        Icon(painterResource(R.drawable.ic_finora_mark), "Finora", Modifier.size(76.dp),
             tint = MaterialTheme.colorScheme.onSurface)
     }
 }

@@ -54,8 +54,8 @@ On the M14 use a disposable ledger and a dedicated folder. Verify setup and skip
 
 ## M8.5 · Transparent artwork and launcher compatibility
 
-- [ ] Verify the existing transparent foreground and cutouts. Supply a transparent standalone icon and use it on in-app surfaces where appropriate.
-- [ ] Evaluate launcher background treatment while preserving adaptive masks, monochrome theming and contrast. Document launcher limitations in [Branding](../branding/README.md).
+- [x] Verify the existing transparent foreground and cutouts. Supply a transparent standalone icon and use it on in-app surfaces where appropriate.
+- [x] Evaluate launcher background treatment while preserving adaptive masks, monochrome theming and contrast. Document launcher limitations in [Branding](../branding/README.md).
 - [ ] Check light, dark and themed icons, multiple masks, high density and Samsung One UI.
 
 ## M8.6 · About and release information
