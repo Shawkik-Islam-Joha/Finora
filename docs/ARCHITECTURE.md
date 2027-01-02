@@ -1,6 +1,6 @@
 # Architecture
 
-Finora 1.0.0 is a single Android application module (`com.shawkikjoha.finora`, version code 7). It supports Android 8.0 and newer, targets API 37 and requests no internet permission.
+Finora 1.0.0 is a single Android application module (`com.shawkikjoha.finora`, version code 7). It supports Android 8.0 and newer, targets API 37 and has no internet permission in the 1.0.0 release. The 1.1.0 branch isolates network requests in [the updater](UPDATES.md).
 
 - **UI** · `MainActivity` applies the saved appearance and app lock before exposing the Compose screens. Home, Activity, Accounts, Insights and More share the ledger. Financial reports and Advanced analytics open from More → Your money.
 - **Domain** · Kotlin code in `domain` validates postings, calculates balances and reconciles budgets and wealth. Display preferences do not change stored numbers or timestamps.

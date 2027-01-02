@@ -27,13 +27,15 @@ internal class UpdateModel(private val app: Application) : AndroidViewModel(app)
             try {
                 val p = app.updateStore.edit { change(it) }
                 if (!app.scheduleUpdates(p)) {
-                    app.updateStore.edit { it[automatic] = false }
+                    app.updateStore.edit { it[automatic] = false; it.remove(later) }
                     message.value = "Android could not schedule checks. Try again."
                 }
                 if (p[automatic] != true || p[notices] == false || p[skipped] != null ||
                     (p[later] ?: 0) > System.currentTimeMillis()) app.clearUpdateNotice()
             } catch (_: IOException) {
                 message.value = "Couldn’t save update preferences."
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (_: RuntimeException) {
                 message.value = "Android could not apply these settings."
             }
@@ -89,10 +91,7 @@ internal class UpdateModel(private val app: Application) : AndroidViewModel(app)
         discard()
         progress.value = 0
         val wifi = app.updateStore.data.first()[wifiOnly] != false
-        val file = withContext(Dispatchers.IO) {
-            app.updateDir.mkdirs()
-            File.createTempFile("finora-", ".apk", app.updateDir)
-        }
+        val file = File(app.updateDir, "${java.util.UUID.randomUUID()}.apk")
         try {
             app.download(selected, wifi, file) { progress.value = it }
             currentCoroutineContext().ensureActive()

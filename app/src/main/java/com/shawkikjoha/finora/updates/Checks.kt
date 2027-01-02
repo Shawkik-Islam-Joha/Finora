@@ -21,10 +21,17 @@ internal val checked = longPreferencesKey("last-check")
 internal val skipped = stringPreferencesKey("skip")
 internal val later = longPreferencesKey("later")
 private const val JOB = 8311
+private const val REMINDER = 8312
 internal const val CHANNEL = "finora_updates"
 
 internal fun Context.scheduleUpdates(p: Preferences): Boolean {
     val scheduler = requireNotNull(getSystemService(JobScheduler::class.java))
+    val delay = (p[later] ?: 0L) - System.currentTimeMillis()
+    if (delay > 0 && p[notices] != false) {
+        val reminder = JobInfo.Builder(REMINDER, ComponentName(this, UpdateJob::class.java))
+            .setPersisted(true).setMinimumLatency(delay).build()
+        if (scheduler.schedule(reminder) != JobScheduler.RESULT_SUCCESS) return false
+    } else scheduler.cancel(REMINDER)
     if (p[automatic] != true) {
         scheduler.cancel(JOB)
         return true
@@ -47,35 +54,42 @@ internal suspend fun Context.checkUpdates(p: Preferences): Release? {
 }
 
 class UpdateJob : JobService() {
-    private var task: Job? = null
+    private val tasks = mutableMapOf<Int, Job>()
     override fun onStartJob(params: JobParameters): Boolean {
-        task = CoroutineScope(Dispatchers.Main.immediate).launch {
+        tasks[params.jobId] = CoroutineScope(Dispatchers.Main).launch {
             var retry = false
             try {
                 val prefs = updateStore.data.first()
-                if (prefs[automatic] == true) {
+                if (params.jobId == REMINDER) {
+                    // A user-requested reminder never initiates a network call.
+                    if (prefs[notices] != false && prefs[later] != null) {
+                        notifyUpdate("Review Finora updates")
+                        updateStore.edit { it.remove(later) }
+                    }
+                } else if (prefs[automatic] == true) {
                     val release = checkUpdates(prefs)
                     val now = updateStore.data.first()
                     if (release?.asset != null && now[automatic] == true && now[notices] != false &&
                         (!release.preview || now[prereleases] == true) && now[skipped] != release.version.name &&
-                        (now[later] ?: 0L) <= System.currentTimeMillis()) notifyUpdate(release)
+                        (now[later] ?: 0L) <= System.currentTimeMillis()) notifyUpdate("Finora ${release.version.name} available")
                 }
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Exception) {
                 retry = failure is IOException && failure !is UpdateError
             }
+            tasks.remove(params.jobId)
             jobFinished(params, retry)
         }
         return true
     }
 
     override fun onStopJob(params: JobParameters): Boolean {
-        task?.cancel()
+        tasks.remove(params.jobId)?.cancel()
         return true
     }
 
-    private fun notifyUpdate(release: Release) {
+    private fun notifyUpdate(title: String) {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         if (!manager.areNotificationsEnabled()) return
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
@@ -84,7 +98,7 @@ class UpdateJob : JobService() {
         val open = PendingIntent.getActivity(this, JOB, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         manager.notify(JOB, Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_restore)
-            .setContentTitle("Finora ${release.version.name} available")
+            .setContentTitle(title)
             .setContentText("Open More → About → Check for updates.").setContentIntent(open)
             .setAutoCancel(true).build())
     }

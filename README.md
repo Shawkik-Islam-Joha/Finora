@@ -22,7 +22,7 @@
   <a href="docs/ROADMAP.md">Roadmap</a>
 </p>
 
-Finora keeps your ledger on your device. You can record a purchase in one tap, see how much of a budget remains, and trace a report total back to the transactions behind it. The app works without signing in and requests no internet permission.
+Finora keeps your ledger on your device. You can record a purchase in one tap, see how much of a budget remains, and trace a report total back to the transactions behind it. No sign-in is required. The published 1.0.0 app has no internet permission. The 1.1.0 branch adds [optional GitHub update checks](docs/UPDATES.md). Ledger features still work offline.
 
 ## Install on Android
 
@@ -46,6 +46,8 @@ Finora keeps your ledger on your device. You can record a purchase in one tap, s
 In **More → Settings**, customize the Home dashboard, choose date and clock formats, and preview Material You palettes or a custom RGB color. The base currency setting changes the label across your ledger. It does not convert existing amounts.
 
 ## Privacy and recovery
+
+- **Control updates in 1.1.0.** Open **More → About → Check for updates** or **Settings → App updates**. Background checks start off. Downloads and installation each require confirmation. See [update privacy and recovery](docs/UPDATES.md).
 
 - **Back up the whole ledger.** In **More → Settings → Backup**, save an encrypted ZIP outside the app. It contains JSON records, portable settings and a readable transaction CSV. Keep a separate copy and store the passphrase safely. Finora cannot recover it.
 - **Restore carefully.** Preview the totals and save a safety copy first. Confirming a restore replaces your current records. Use the full ZIP to preserve linked data.

@@ -64,19 +64,21 @@ On the M14 use a disposable ledger and a dedicated folder. Verify setup and skip
 - [x] Group Check for updates, What's new, release history and update preferences. Keep repository, issue reporting, licenses and privacy links accessible.
 - [ ] Verify installed details against the signed APK and release record, including offline and development builds.
 
-About reads the installed build identity and bundled developer and release date offline. Debug and undated builds show Development and Unreleased. The device-only channel preference controls which GitHub page opens until M8.7. What’s new and Privacy work offline.
+About reads the installed build identity and bundled developer and release date offline. Debug and undated builds show Development and Unreleased. The device-only channel preference controls release filtering. What’s new and Privacy work offline.
 
 Before signing, set the version, build number and ISO release date in `app/build.gradle.kts` and refresh the bundled highlights. Compare About in airplane mode with APK badging and the GitHub publication date. Reinstall and verify that the date stays fixed.
 
 ## M8.7 · In-app updates
 
-- [ ] Check official GitHub releases on demand. Default to stable releases, exclude drafts, handle optional prereleases and compare versions correctly. Show installed and available versions, release date, size and notes.
-- [ ] Add Settings → App updates with automatic checks off, weekly frequency, Wi-Fi-only downloads on, prereleases off and update notifications on when permitted. Show last successful check, skip version and remind later controls.
-- [ ] Request explicit download approval. Show progress, cancellation and retry. Handle offline use, API limits, missing assets, insufficient space and interrupted downloads.
+- [x] Check official GitHub releases on demand. Default to stable releases, exclude drafts, handle optional prereleases and compare versions correctly. Show installed and available versions, release date, size and notes.
+- [x] Add Settings → App updates with automatic checks off, weekly frequency, Wi-Fi-only downloads on, prereleases off and update notifications on when permitted. Show last successful check, skip version and remind later controls.
+- [x] Request explicit download approval. Show progress, cancellation and retry. Handle offline use, API limits, missing assets, insufficient space and interrupted downloads.
 - [ ] Restrict network requests to update delivery. Review INTERNET, ACCESS_NETWORK_STATE and REQUEST_INSTALL_PACKAGES, update the privacy policy and CI checks, and test that no ledger data or identifiers from financial records leave the device.
-- [ ] Verify the asset digest, APK signature, trusted production signing certificate, package and strictly higher version code before installation. Reject tampering, wrong signers and downgrades.
-- [ ] Require installation confirmation and hand off to Android’s installer. Explain per-source approval only when needed. Handle denial and cancellation, clean up temporary files and retain a manual GitHub fallback.
+- [x] Verify the asset digest, APK signature, trusted production signing certificate, package and strictly higher version code before installation. Reject tampering, wrong signers and downgrades.
+- [x] Require installation confirmation and hand off to Android’s installer. Explain per-source approval only when needed. Handle denial and cancellation, clean up temporary files and retain a manual GitHub fallback.
 - [ ] Test the first manual upgrade from 1.0.0 and a subsequent in-app upgrade using isolated signed test builds. Verify data, settings and app lock survive.
+
+See [update privacy, release contract and QA](UPDATES.md). The network boundary has source checks and request tests. Runtime traffic inspection and signed upgrade checks remain open.
 
 ## M8.8 · QA and release
 

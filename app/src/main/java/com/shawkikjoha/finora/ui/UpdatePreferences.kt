@@ -45,7 +45,7 @@ private fun UpdateToggle(label: String, detail: String, value: Boolean, tag: Str
     enabled: Boolean, change: (Boolean) -> Unit) {
     ListItem(headlineContent = { Text(label) }, supportingContent = { Text(detail) },
         trailingContent = { Switch(checked = value, enabled = enabled, onCheckedChange = null) },
-        modifier = Modifier.testTag(tag).toggleable(value, enabled, Role.Switch, change))
+        modifier = Modifier.testTag(tag).toggleable(value, enabled, Role.Switch, onValueChange = change))
 }
 
 @Composable
@@ -142,13 +142,19 @@ internal fun UpdatePreferences(close: () -> Unit, checkNow: Boolean = false) {
                     }
                     if (!busy) {
                         TextButton({
-                            model.save { if (it[skipped] == name) it.remove(skipped) else it[skipped] = name }
+                            model.save {
+                                it.remove(later)
+                                if (it[skipped] == name) it.remove(skipped) else it[skipped] = name
+                            }
                         }) { Text(if (p[skipped] == name) "Undo skip" else "Skip this version") }
                         TextButton({
-                            model.save { it[later] = System.currentTimeMillis() + 86400000L }
-                        }) { Text("Remind me later") }
+                            model.save {
+                                if (it[skipped] == name) it.remove(skipped)
+                                it[later] = System.currentTimeMillis() + 86400000L
+                            }
+                        }, enabled = p[notices] != false) { Text("Remind me tomorrow") }
                         if ((p[later] ?: 0L) > System.currentTimeMillis())
-                            Text("Alerts paused for one day. Reminders resume on the next enabled check.")
+                            Text("Reminder scheduled for tomorrow if Android allows notifications.")
                     }
                     Text(item.notes.ifBlank { "No release notes provided." })
                 }
@@ -183,8 +189,8 @@ internal fun UpdatePreferences(close: () -> Unit, checkNow: Boolean = false) {
                         model.save { it[prereleases] = v }
                     }
                     UpdateToggle("Update notifications", "Alert after automatic checks when Android allows notifications.",
-                        p[notices] != false, "update-notices", !busy) { v -> model.save { it[notices] = v } }
-                    if (auto && p[notices] != false) {
+                        p[notices] != false, "update-notices", !busy) { v -> model.save { it[notices] = v; if (!v) it.remove(later) } }
+                    if (p[notices] != false) {
                         TextButton({ open {
                             context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))

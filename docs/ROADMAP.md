@@ -31,7 +31,7 @@
 | M8.7 | In-app GitHub release checks and Android installation |
 | M8.8 | Upgrade tests, device QA and signed release |
 
-Financial features will continue working offline. Version 1.0.0 has no internet permission. The planned updater will contact GitHub only on request or after users enable scheduled checks. Users will install 1.1.0 manually once to get the updater.
+Financial features will continue working offline. Version 1.0.0 has no internet permission. The 1.1.0 branch contacts GitHub for updates on request or after users enable scheduled checks. Signed upgrade testing remains open. Users will install 1.1.0 manually once to get the updater.
 
 [Report a bug or propose a feature](https://github.com/Shawkik-Islam-Joha/Finora/issues) without sharing personal records, credentials or backup files.
 

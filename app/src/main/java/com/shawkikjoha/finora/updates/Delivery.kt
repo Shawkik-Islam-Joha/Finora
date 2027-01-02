@@ -95,7 +95,7 @@ private fun PackageInfo.signer(): String? {
 }
 
 @Suppress("DEPRECATION")
-private fun Context.verifyPackage(file: File, release: Release) {
+internal fun Context.verifyPackage(file: File, release: Release) {
     val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
     val candidate = packageManager.getPackageArchiveInfo(file.absolutePath, flags)
         ?: throw UpdateError("Android could not verify this APK.")
@@ -111,6 +111,7 @@ internal suspend fun Context.download(release: Release, wifi: Boolean, file: Fil
         val asset = requireNotNull(release.asset)
         val job = currentCoroutineContext()
         if (cacheDir.usableSpace < asset.bytes * 3 + 8388608) throw UpdateError("Free storage space and retry.")
+        updateDir.mkdirs()
         network(wifi).fetch(asset.url, true) { input ->
             file.outputStream().use { out ->
                 copyVerified(input, out, asset) {
