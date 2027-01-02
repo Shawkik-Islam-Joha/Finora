@@ -1,5 +1,7 @@
 # Finora v0.5.0 upgrade and device checks
 
+**Historical QA · 0.5.0.** These fixtures and results apply to 0.5.0. Use the [1.0.0 verification record](M7-QA.md#published-release) for current results and the [recovery guide](RELEASE-1.0.0.md#upgrade-and-recovery) before changing installations.
+
 Version code 5 uses com.shawkikjoha.finora and Room schema 10. Build from the v0.5.0 source tag. Keep the installed package and signing key. Stop on a signature mismatch. Uninstalling, clearing data or downgrading can destroy records. Use synthetic data until manual backups are available.
 
 ## Automated release checks
@@ -19,7 +21,7 @@ Search the API 35 log for FinoraProfile, LaunchState and TotalTime. Measurements
 - WealthProfileTest checks 100,006 entries, 10,000 holdings and 1,000 goals. The lazy-list test jumps to the last goal in a compact viewport. Timing includes test-driver work. UI tests cover chart gestures, larger text and restoring the selected annual report after activity recreation.
 - The optimized smoke script force-stops for cold launches and recreates Home in the same process for a warm sample. Activity display time and the subsequent Home content check are separate observations.
 
-## Samsung Galaxy M14 · pending physical verification
+## Samsung Galaxy M14 · original test procedure
 
 1. Record Android version, build hash, signing variant and power mode. Use disposable data. Capture five force-stopped launches and five same-process returns, timing through the first usable balance. Record the median, slowest result and any cold launches over two seconds.
 2. Upgrade from the matching v0.4.0 build offline. Check balances, reservations, prices and preferences before entering anything new. Rotate while scrolling Activity, selecting a chart point and reopening an annual report. Verify the last row clears the floating action.

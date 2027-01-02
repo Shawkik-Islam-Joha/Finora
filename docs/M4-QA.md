@@ -1,5 +1,7 @@
 # Finora v0.4.0 upgrade and release checks
 
+**Historical QA · 0.4.0.** These fixtures and results apply to 0.4.0. Use the [1.0.0 verification record](M7-QA.md#published-release) for current results and the [recovery guide](RELEASE-1.0.0.md#upgrade-and-recovery) before changing installations.
+
 Candidate version 0.4.0, code 4, package `com.shawkikjoha.finora`, Room schema 7. Track the current candidate and evidence in [draft PR #4](https://github.com/Shawkik-Islam-Joha/Finora/pull/4). This checklist is for synthetic records only.
 
 ## Automated verification

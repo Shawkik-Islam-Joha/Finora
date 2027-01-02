@@ -15,18 +15,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Shawkik-Islam-Joha/Finora/releases"><strong>Releases</strong></a> ·
+  <a href="https://github.com/Shawkik-Islam-Joha/Finora/releases/download/v1.0.0/Finora-1.0.0.apk"><strong>Download v1.0.0 APK</strong></a> ·
+  <a href="https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v1.0.0">Release notes</a> ·
   <a href="docs/RELEASE-1.0.0.md">Install and upgrade</a> ·
   <a href="CHANGELOG.md">What's new</a> ·
   <a href="docs/ROADMAP.md">Roadmap</a>
 </p>
 
-Finora keeps your ledger on your device. You can record a purchase in one tap, see how much of a budget remains, and trace a report total back to the transactions behind it. The app works without an account and requests no internet permission.
+Finora keeps your ledger on your device. You can record a purchase in one tap, see how much of a budget remains, and trace a report total back to the transactions behind it. The app works without signing in and requests no internet permission.
 
 ## Install on Android
 
-1. Open [GitHub Releases](https://github.com/Shawkik-Islam-Joha/Finora/releases) and choose a release with a signed **.apk** under **Assets**. The source archives are for developers.
-2. For version 1.0.0, compare the download with the [published SHA-256 and signing certificate](docs/RELEASE-1.0.0.md#verify-the-download).
+1. Download [Finora-1.0.0.apk](https://github.com/Shawkik-Islam-Joha/Finora/releases/download/v1.0.0/Finora-1.0.0.apk) from the [first stable release](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v1.0.0). The ZIP and tar.gz source archives are for developers.
+2. Compare the download with the [published SHA-256 and signing certificate](docs/RELEASE-1.0.0.md#verify-the-download).
 3. Open the APK on Android 8.0 or newer. If Android asks, allow installation from the app you used to open it. You can revoke that permission afterward.
 
 **Upgrading from a self-built copy?** Android requires compatible signing keys for an in-place update. Uninstalling erases local data. Before switching builds, verify an encrypted backup on a separate installation and follow the [recovery guide](docs/RELEASE-1.0.0.md#upgrade-and-recovery).
@@ -71,6 +72,6 @@ The debug APK is written to `app/build/outputs/apk/debug/`. Run `:app:connectedD
 
 ## Project documentation
 
-[Architecture](docs/ARCHITECTURE.md) · [Backup format](docs/M6-DATA.md#encrypted-zip-backup-v1) · [Test results](docs/M7-QA.md) · [Release checklist](docs/MILESTONE-7.md) · [Brand assets](branding/README.md)
+[Architecture](docs/ARCHITECTURE.md) · [Backup format](docs/M6-DATA.md#encrypted-zip-backup-v1) · [Test results](docs/M7-QA.md) · [Completed milestones](docs/ROADMAP.md) · [Brand assets](branding/README.md)
 
 Maintained by Shawkik Islam Joha and distributed under the [MIT License](LICENSE).

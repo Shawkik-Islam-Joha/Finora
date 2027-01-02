@@ -1,6 +1,6 @@
-# M6.1 · Portable data and in-place upgrades
+# Portable data and in-place upgrades
 
-[Milestone 6](MILESTONE-6.md) starts from [v0.5.0](https://github.com/Shawkik-Islam-Joha/Finora/tree/97752538688186d6ea97f0eb5574870e82432442), version code 5. The upgrade targets v0.9.0, code 6, with the same package and Room schema 10. M6.2 creates encrypted ZIP backups. M6.3 restores verified backups. M6.5 exports filtered CSV files. M6.6 previews and imports supported CSV transactions.
+Finora 1.0.0 (version code 7) retains the v0.9.0 package, Room schema 10 and encrypted ZIP format v1. The following tables describe the current backup contract. [Upgrade and recovery](RELEASE-1.0.0.md#upgrade-and-recovery) covers signing changes. [M7.4](M7-QA.md#m74-backup-restore-and-csv-recovery) records the automated and device tests.
 
 ## Room inventory
 
@@ -49,7 +49,7 @@ Include these values in encrypted backups only. Exclude all preferences from CSV
 | dashboard | masked | Boolean | Apply before displaying amounts |
 | dashboard | quick-add-v1 | String set | Validate each JSON template and its unique ID, name, kind, decimal amount, source, destination, category and note. Keep archived references disabled for posting. Never execute a template on restore |
 | dashboard | reminders-v1 | String set | Validate unique rule IDs, title, local time, recurrence, date or typed record reference and pause state. Exclude Android jobs and permissions |
-| dashboard | appearance-v1 | String | Validate display mode, palette, 24-bit RGB and optional pure black, display style and currency code. Dynamic uses the destination device wallpaper when supported. |
+| dashboard | appearance-v1 | String | Validate display mode, palette, 24-bit RGB and optional pure black, currency style, currency code, date format and clock preference. Dynamic uses the destination device wallpaper when supported. |
 | savings | monthlyTarget | Long | Positive poisha when present |
 | savings | institution:$id | String | Savings profile, at most 80 characters |
 | savings | nickname:$id | String | Savings profile, at most 60 characters |
@@ -133,9 +133,11 @@ Spreadsheet-sensitive fields receive a leading apostrophe, including formula pre
 
 **More → Settings → Appearance** previews System, Light and Dark with Dynamic, Forest, Mocha, Teal, Turquoise, Monochrome or Custom RGB. Dynamic follows the device palette starting on Android 12. Older versions use Forest. Custom RGB accepts each channel from 0 to 255 and displays the seed in hexadecimal. The app derives readable surface and foreground tones from the seed. Financial status colors and destructive warnings retain their meaning across palettes.
 
-**Base currency** selects a symbol or short code for the entire ledger. Finora supports BDT, USD, EUR, GBP, INR, PKR, NPR, LKR, AED, SAR, MYR, SGD, AUD, CAD, CNY and THB. Values keep two decimal places with no exchange-rate conversion. The CSV field remains `amount_bdt`. Legacy three- and five-field appearance preferences default to BDT. Other choices append a sixth field with the currency code. Older builds cannot read that extension. Select BDT before making a backup for an older build.
+**Base currency** selects a symbol or short code for the entire ledger. Finora supports BDT, USD, EUR, GBP, INR, PKR, NPR, LKR, AED, SAR, MYR, SGD, AUD, CAD, CNY and THB. Values keep two decimal places with no exchange-rate conversion. The CSV field remains `amount_bdt`. Currency selection affects how values appear. Reports and exports preserve the same numeric values.
 
-**Save appearance** applies the mode, palette, custom RGB and optional pure black dark surfaces. The existing three-field value remains valid and defaults to the taka sign with pure black off. When either preference changes from its default the saved value includes both extra fields. Use the updated build to restore these expanded preferences. Reset to defaults previews System and Dynamic until saved. Older backups with no appearance key use these defaults. Restore validates all fields before activation. Device wallpaper, PIN, biometric enrollment and notification permissions remain local.
+**Date and time** follow the system by default. Users can choose day-first, month-first, ISO or named-month dates and a 12-hour or 24-hour clock. Save appearance applies the preview. Reset to defaults restores System mode and Dynamic color, with system date and time formats.
+
+The `appearance-v1` preference accepts the original mode, palette and RGB fields, five fields with pure black and currency style, or six with a currency code. A custom date or clock preference uses eight fields, adding date and clock settings after the currency code. Missing currency defaults to BDT. Restore validates the saved representation. Use 1.0.0 or newer to restore backups with the extended formats. Wallpaper, PIN, biometric enrollment and notification permissions stay on the device.
 
 ## Local reminder rules
 
@@ -157,11 +159,11 @@ The optional dashboard key **reminders-v1** holds a set of strings in settings.j
 
 ## Reminder notifications
 
-Turn alerts on in **More → Reminders → Notifications**. Android 13 and later ask for permission only after you choose **Turn on**. A denial leaves the rules usable. Return to this control to open Android settings if the app or Reminders channel is blocked. Turning alerts off cancels pending work, snoozes and visible reminders on this device.
+Turn alerts on in **More → Settings → Notifications**. Android 13 and later ask for permission only after you choose **Turn on**. A denial leaves the rules usable. Return to this control to open Android settings if the app or Reminders channel is blocked. Turning alerts off cancels pending work, snoozes and visible reminders on this device.
 
 Finora uses one inexact wake-up alarm for the earliest occurrence or snooze. No network connection or exact-alarm permission is required. Android may batch or delay delivery in idle mode or under battery restrictions. Force-stopping the app suspends delivery until you reopen it. A delayed alarm must still match an eligible occurrence for today. Missed previous days are skipped.
 
-Alerts contain generic text and no reminder title, party, amount or account. **Snooze 15 min** requests another alert after 15 minutes. **Dismiss** and swiping away leave the next regular date intact. A tap carries an opaque token into the launcher. After unlock, Finora resolves it against the active ledger and opens the matching debt, deposit, goal or standalone payment reminder. Invalid or obsolete tokens show an unavailable message.
+Alerts contain generic text and no reminder title, party, amount or account. Expand the alert or open standalone payment details and choose **Snooze 15 min** to request another alert in 15 minutes. **Dismiss** and swiping away leave the next regular date intact. A tap carries an opaque token into the launcher. After unlock, Finora resolves it against the active ledger and opens the matching debt, deposit, goal or standalone payment reminder. Invalid or obsolete tokens show an unavailable message.
 
 The device-only local-delivery preferences store opt-in, the active dataset and a per-rule delivery journal. Each entry tracks the rule revision, pending instant, last delivered local date, snooze instant and current notification token. These are excluded from ZIP and CSV. The scheduler checks the ledger again on alarm delivery, record or rule changes, app startup, reboot, package update, clock or zone changes and restore. Restore replaces previous alarms and never inherits another device’s notification permissions.
 
@@ -171,7 +173,7 @@ Use synthetic records. With airplane mode on, schedule a payment and a linked du
 
 ## CSV import
 
-Open **More → Settings → Your data → Import CSV** and select a UTF-8 file with all [13 Finora columns](#transaction-columns) exactly once. Column order can vary. The reader supports a UTF-8 byte order mark, quoted fields, escaped double quotes and multiline notes. Use the original export when possible. M6.6 doubles a literal leading apostrophe on export so the reader can distinguish it from spreadsheet protection. In older files an apostrophe immediately before a formula prefix can be ambiguous. Review the note before confirming.
+Open **More → Settings → Your data → Import CSV** and select a UTF-8 file with all [13 Finora columns](#transaction-columns) exactly once. The picker allows all file types because providers may assign different MIME types to CSV. The reader validates the file contents before preview. Column order can vary. The reader supports a UTF-8 byte order mark, quoted fields, escaped double quotes and multiline notes. Use the original export when possible. M6.6 doubles a literal leading apostrophe on export so the reader can distinguish it from spreadsheet protection. In older files an apostrophe immediately before a formula prefix can be ambiguous. Review the note before confirming.
 
 Each preview row shows its starting line in the file. A malformed header, invalid UTF-8, unsafe file size or broken quoting stops the whole preview. Split large imports into files of at most 50,000 records and 16 million characters each. Keep individual fields within 8,192 characters and notes within 500.
 
@@ -206,7 +208,7 @@ App lock is off on new installs and upgrades. Enable it under **More → Setting
 
 ## Upgrade evidence and reusable fixture
 
-Run Android CI on a disposable emulator. The workflow builds the immutable v0.5.0 source and compiles [SchemaTenProbe](../.github/scripts/SchemaTenProbe.kt) into its test APK. Seed through actual repositories, replace in place with the same signing key, inspect the upgraded records, add a valuation and force-stop before rechecking. Preserve the v0.2–v0.4 probes. API 35 also opens the upgraded optimized app offline in both themes before debug inspection.
+See [M7.3](M7-QA.md#m73-install-and-upgrade-results) for the full upgrade matrix through v0.9.0. For the v0.5.0 fixture, CI builds the immutable v0.5.0 source and compiles [SchemaTenProbe](../.github/scripts/SchemaTenProbe.kt) into its test APK. Seed through actual repositories, replace in place with the same signing key, inspect the upgraded records, add a valuation and force-stop before rechecking. Preserve the v0.2–v0.4 probes. API 35 also opens the upgraded optimized app offline in both themes before debug inspection.
 
 | Synthetic input | Independent expected result in poisha |
 |---|---|
@@ -217,4 +219,4 @@ Run Android CI on a disposable emulator. The workflow builds the immutable v0.5.
 | June 2025 limit 5000, expenses 1250 + 250 | 3500 July carry, 8500 adjusted July allowance |
 | Two units without a quote, then a 1500 unit price | Initially incomplete, then 138501 + 3000 − 10000 debt = 131501 net worth |
 
-The fixture also checks an archived Bangla category, a comma in a Bangla note, a paused recurring budget, a category limit, a linked loan, Home settings, Quick Add and a savings profile. Use the same oracle for M6.2–M6.3 round trips. Schema 10 → 10 tests binary replacement and persistence. When a new schema is introduced, retain 10.json, add the migration and update the candidate assertion. Never use destructive fallback.
+The fixture also checks an archived Bangla category, a comma in a Bangla note, a paused recurring budget, a category limit, a linked loan, Home settings, Quick Add and a savings profile. Compare these values before backup and after restore. Schema 10 → 10 tests binary replacement and persistence. When a new schema is introduced, retain 10.json, add the migration and update the candidate assertion. Never use destructive fallback.

@@ -1,5 +1,7 @@
 # Milestone 4 financial contracts
 
+**Wealth module reference.** These contracts were introduced in 0.4.0. See [current architecture](ARCHITECTURE.md) and the [schema 10 inventory](M6-DATA.md#room-inventory) for the full 1.0.0 model.
+
 [Milestone plan](https://github.com/Shawkik-Islam-Joha/Finora/blob/v0.4.0/docs/MILESTONE-4.md) · [Existing ledger](ARCHITECTURE.md)
 
 ## Storage and migration

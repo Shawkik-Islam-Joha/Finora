@@ -1,5 +1,7 @@
 # Finora 0.2.0 verification
 
+**Historical QA · 0.2.0.** These fixtures and results apply to 0.2.0. Use the [1.0.0 verification record](M7-QA.md#published-release) for current results and the [recovery guide](RELEASE-1.0.0.md#upgrade-and-recovery) before changing installations.
+
 Target version code 2, Room schema 1. Use synthetic records on a test device. Do not uninstall a copy containing important data to make room for a build signed with a different key.
 
 ## Automated checks
@@ -40,12 +42,12 @@ Start with a fresh test profile and airplane mode enabled. Add Cash with ৳1,00
 | Archive Reserve | 1,079.50 | 0.00 | 500.00 | 1,579.50 | 500.25 | 120.75 |
 | Restore Reserve | 1,079.50 | 500.00 | 0.00 | 1,579.50 | 500.25 | 120.75 |
 
-- [ ] Check the final totals on both Home and Accounts. The archived line is hidden when no account is archived.
-- [ ] Verify exactly three Activity rows, including a single Cash → Reserve transfer. Restart the app offline and verify the same rows and balances.
-- [ ] Try zero and 1.234. Confirm that neither saves. Discard the draft.
-- [ ] Rotate during entry. Check the draft, keyboard and Save button. Try large text and both color modes.
-- [ ] In More → Categories, type a name, dismiss the keyboard, choose the Food icon and Teal, save and reopen the category. Verify both selections.
-- [ ] Verify More shows 0.2.0. Record the Android version and tested commit with the result.
+- Check the final totals on both Home and Accounts. The archived line is hidden when no account is archived.
+- Verify exactly three Activity rows, including a single Cash → Reserve transfer. Restart the app offline and verify the same rows and balances.
+- Try zero and 1.234. Confirm that neither saves. Discard the draft.
+- Rotate during entry. Check the draft, keyboard and Save button. Try large text and both color modes.
+- In More → Categories, type a name, dismiss the keyboard, choose the Food icon and Teal, save and reopen the category. Verify both selections.
+- Verify More shows 0.2.0. Record the Android version and tested commit with the result.
 
 ## Release boundaries
 

@@ -1,10 +1,10 @@
-# Milestone 7 · Finora 1.0.0 release readiness
+# Milestone 7 · Finora 1.0.0 released
 
 [Roadmap](ROADMAP.md) · [Previous release v0.9.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v0.9.0) · [Starting commit dfb2276](https://github.com/Shawkik-Islam-Joha/Finora/commit/dfb2276a19f35a217ac3957ca6488a8813264aa6)
 
-**Status** · M7.10 in progress. [Production candidate and device results](M7-QA.md#m710-production-candidate) · [Release and recovery guide](RELEASE-1.0.0.md). The Samsung M14 passed installation and recovery. Final source and asset checks remain open.
+**Complete · 39 of 39 checks** · [v1.0.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v1.0.0) published 2 January 2027. [Download the signed APK](https://github.com/Shawkik-Islam-Joha/Finora/releases/download/v1.0.0/Finora-1.0.0.apk) · [Verified release evidence](M7-QA.md#published-release) · [Upgrade and recovery](RELEASE-1.0.0.md).
 
-Use synthetic data for destructive tests. Check a box only after recording the build SHA, environment, expected and observed results and a link to the evidence. Keep emulator results separate from physical checks. When a test fails, record the defect, fix it and repeat the affected checks.
+The steps below record the release criteria used for this version. Device observations and emulator results are documented separately in the [QA record](M7-QA.md).
 
 ## M7.1 · Release criteria and test setup
 
@@ -44,7 +44,7 @@ Use synthetic data for destructive tests. Check a box only after recording the b
 
 ## M7.5 · App lock and privacy
 
-[QA record and M14 procedure](M7-QA.md#m75-app-lock-and-privacy) · [Android CI on a9ba9e7](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53019750900) passed on API 26, 30 and 35. Reboot and Recents capture checks ran on API 35. Repeat transitions on One UI during physical verification.
+[QA record and M14 procedure](M7-QA.md#m75-app-lock-and-privacy) · [Android CI on a9ba9e7](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53019750900) passed on API 26, 30 and 35. Reboot and Recents capture checks ran on API 35. See the M14 lock and privacy results in the QA record.
 
 - [x] Check PIN setup, change, retry delays, disable and automatic lock after backgrounding, timeout, process death and reboot.
 - [x] On Samsung M14, verify live fingerprint success, cancellation, changed enrollment, PIN fallback and re-enrollment.
@@ -90,8 +90,8 @@ Use synthetic data for destructive tests. Check a box only after recording the b
 
 - [x] Update README, changelog, roadmap, upgrade and recovery instructions, privacy information and QA evidence. State exactly which artifacts will be available.
 - [x] Review physical results and outstanding risks. Require passing JVM, lint, schema, migration, instrumentation and optimized offline checks on the candidate.
-- [ ] Merge the reviewed release PR. Verify main CI and confirm the tested commit and release artifacts match before tagging v1.0.0.
-- [ ] Publish release notes, source and the production-signed APK. Verify the tag, APK signature and checksum, downloads and upgrade instructions. Clean up only confirmed merged milestone branches.
+- [x] Merged [PR #8](https://github.com/Shawkik-Islam-Joha/Finora/pull/8) and verified [main CI](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53268038372). The tagged application and build inputs match the tested APK source.
+- [x] Published [v1.0.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v1.0.0) with release notes, source and signed APK. Verified both source archives, the APK digest and signer, the recovery guide and removal of the merged feature branch.
 
 ## Scope
 

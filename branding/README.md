@@ -16,4 +16,4 @@ Run `node scripts/launcher.mjs` from the project root with Node.js, Inkscape and
 
 [LauncherIconTest](../app/src/androidTest/java/com/shawkikjoha/finora/LauncherIconTest.kt) checks the packaged adaptive resources, inspects transparent and opaque pixels and checks the full silhouette against the safe circle at 4× density. On API 33 and later it also compares the themed layer with the foreground.
 
-For M7, inspect the release build in actual launchers after clean install and upgrade. Check clipping during animation, small sizes, round and custom masks, light and dark wallpapers, themed icons on and off, and high-DPI screens. Confirm the clasp, rim, letter and arrow remain distinct.
+[Milestone 7](../docs/M7-QA.md#m78-launcher-icon-and-android-presentation) covered Pixel Launcher and Samsung One UI. For each artwork change, inspect a fresh install and an upgrade. Check clipping during animation, small sizes, round and custom masks, light and dark wallpapers, themed icons on and off, and high-DPI screens. Confirm the clasp, rim, letter and arrow remain distinct.

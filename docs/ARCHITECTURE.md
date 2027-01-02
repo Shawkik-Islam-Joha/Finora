@@ -1,12 +1,14 @@
 # Architecture
 
-Finora starts with one Android application module and a small Compose UI layer. M1 uses saveable selection state for top-level navigation without introducing dependencies. Navigation Compose can be introduced when nested transaction flows require it.
+Finora 1.0.0 is a single Android application module (`com.shawkikjoha.finora`, version code 7). It supports Android 8.0 and newer, targets API 37 and requests no internet permission.
 
-M2.1 adds [Room storage](#local-database) under `data/local`. M2.2 adds the Kotlin ledger engine in `domain` and the read-only `RoomLedgerRepository`. M2.3 connects the Accounts tab to `AccountsViewModel` and a Room-backed `AccountRepository`. M2.4 connects More → Categories to a Room-backed `CategoryRepository`. M2.5 adds a Room-backed `TransactionRepository` for ledger operations. Preferences DataStore holds dashboard settings.
+- **UI** · `MainActivity` applies the saved appearance and app lock before exposing the Compose screens. Home, Activity, Accounts, Insights and More share the ledger. Financial reports and Advanced analytics open from More → Your money.
+- **Domain** · Kotlin code in `domain` validates postings, calculates balances and reconciles budgets and wealth. Display preferences do not change stored numbers or timestamps.
+- **Storage** · Room owns ledger records. Preferences DataStore holds portable dashboard, savings and appearance settings. Device credentials and notification delivery state stay local.
 
 ## Portability and device protection
 
-Version 0.9.0 retains Room schema 10. The [data inventory](M6-DATA.md) covers all 26 application tables and 14 preference keys or key families. Backup reads Room and the dashboard and savings stores under a consistent lock order. Restore validates the encrypted archive in an isolated database and two fresh stores, then atomically selects the new set through a private generation index. A fresh task drops old drafts and pending actions. CSV import rechecks the preview inside one database transaction. Linked postings require the full backup.
+Version 1.0.0 retains Room schema 10. The [data inventory](M6-DATA.md) covers all 26 application tables and 14 preference keys or key families. Backup reads Room and the dashboard and savings stores under a consistent lock order. Restore validates the encrypted archive in an isolated database and two fresh stores, then atomically selects the new set through a private generation index. A fresh task drops old drafts and pending actions. CSV import rechecks the preview inside one database transaction. Linked postings require the full backup.
 
 The lock gate surrounds navigation, including pending reminder taps. PIN verification and biometric enrollment stay on the device. A single inexact alarm follows the earliest eligible date or snooze. The local delivery journal tracks duplicates separately from portable rules. Appearance is a portable preference. The launcher uses [adaptive and monochrome artwork](../branding/README.md).
 
@@ -26,7 +28,7 @@ M4 adds [financial contracts and migration rules](M4-ARCHITECTURE.md). The M4 [R
 
 ### Upgrade and reconciliation
 
-Version code 6 keeps the package and uses the complete Room migration chain from 1 through 10. All ten snapshots stay checked in. The [upgrade probes](M6-QA.md) compare stored ledger fields and historical preferences on disposable emulators. Existing accounts remain independent of new contracts. Recorded cash belongs to the ledger, including archived balances. Reservations and deposit principal describe balances already present there.
+Version code 7 keeps the package and uses the complete Room migration chain from 1 through 10. All ten snapshots stay checked in. The [upgrade probes](M7-QA.md#m73-install-and-upgrade-results) compare stored ledger fields and historical preferences on disposable emulators. Existing accounts remain independent of new contracts. Recorded cash belongs to the ledger, including archived balances. Reservations and deposit principal describe balances already present there.
 
 Insights adds outstanding receivables and attributable holding values to total funds, then subtracts outstanding principal owed. Missing valuations suppress total assets and net worth. Future interest, forecasts and unposted installments never enter current wealth. One read transaction captures the ledger and dated portfolio inputs. Historical replay then applies each eligible posting once and evaluates valuations at each cutoff on a background dispatcher. See [profiling notes](M4-PERFORMANCE.md).
 
@@ -104,7 +106,7 @@ Home and Activity collect a single `FinanceOverview` from `TransactionRepository
 The editor holds a stable submission ID in a ViewModel, accepts Bengali or Latin decimal digits and requires a positive amount. A single active account is preselected. Switching types clears incompatible selections. The editor warns about negative balances and the repository validates inputs again before commit. New drafts use the local date and time when opened. Both fields are editable. An unchanged timestamp retains its original millisecond and offset, including during daylight saving overlaps. A copied archived reference requires an explicit active replacement or clearing an optional category. Scheduled transactions are excluded. Each refresh reads history in batches and retains the full overview in memory.
 
 ## Privacy
-No account or backend is required. System automatic backup is disabled and backup/extraction rules exclude application data. Manual backup and restore must be designed and tested before storing important financial data. Do not include real financial data in source control or test fixtures.
+No account or backend is required. System automatic backup is disabled and backup/extraction rules exclude application data. Users can [back up and restore](RELEASE-1.0.0.md#upgrade-and-recovery) through Settings. ZIP contents are encrypted. Exported CSV is plaintext. App lock controls UI access and does not encrypt Room. Do not include real financial data in source control or test fixtures.
 
 ## Activity search and filters
 
@@ -113,7 +115,7 @@ Activity keeps the applied query and any uncommitted filter choices in the finan
 - Search uses Unicode normalization, case folding, Bengali digit conversion and ungrouped amounts. All terms must match the same posting, possibly across fields. Account names on both sides of a transfer are included.
 - Selected accounts form a union, as do selected categories. Other conditions intersect. Account status and account ID must match the same participant. An archived reference is searchable. Transfers are neither categorized nor uncategorized.
 - Date limits are inclusive local days. Weeks start on the device locale’s first weekday. Rolling ranges include today. Chronological sorts group by date. Amount sorts span the full result set, breaking ties by newest posting time then descending ID.
-- Matching income minus expenses gives net cash flow. Each transfer contributes once to separate turnover, which can exceed a signed 64-bit balance. The totals card expands automatically for a filtered list.
+- Matching income minus expenses gives net cash flow. Each transfer contributes once to separate turnover, which can exceed a signed 64-bit balance. A search shows the match count below the search field.
 - Indexing, filtering and sorting run off the UI thread. The index belongs to a single committed overview and local calendar. Text is normalized on first search. A new snapshot or calendar change replaces the index. The list renders only visible rows.
 
 ## Account details and history
@@ -145,9 +147,6 @@ Room reads the overview in ordered batches of 512 using the existing timestamp a
 
 Android saved state retains the transaction draft, its initial form and the original edit version. Recovery never issues a write. The submission ID remains stable across recreation. To bound saved state, malformed drafts over 1,024 amount characters or 4,096 description characters are excluded.
 
-#### Physical review before release
+#### Device verification
 
-- Use an optimized build on the Samsung M14 with 10,000 test postings. Measure five cold launches to usable Home and ten saves to refreshed balances. Record individual timings and medians. Target under 2 seconds for cold launch and under 300 ms for a typical save.
-- With TalkBack, navigate by heading and inspect the chart, hidden amounts, validation errors, negative balances and transaction details. Check focus after a picker closes.
-- Try maximum font and display size in portrait and landscape with gesture and three-button navigation. Check the keyboard, Save, the last list item and horizontal chart scrolling.
-- Background an unsaved edit, let Android reclaim the process, and return via Recents. Check the amount, note and original version. Confirm Save posts once and cancellation posts nothing.
+The [M14 results](M7-QA.md#samsung-m14-performance-results) distinguish Android first display from the owner's observed time to a usable balance. Use the [device protocol](M7-QA.md#samsung-m14-test-protocol) with disposable data for regression testing.

@@ -1,5 +1,7 @@
 # M4.9 interface and performance checks
 
+**Historical benchmark · 0.4.0.** See [1.0.0 performance results](M7-QA.md#m79-performance-and-release-candidate) for the current release.
+
 Build 0.4.0-dev, schema 7. The [development PR](https://github.com/Shawkik-Islam-Joha/Finora/pull/4) records the exact tested commit, CI run, timings and any remaining exceptions. These checks leave the user's database alone.
 
 ## History replay
@@ -48,4 +50,4 @@ The CI matrix uses emulators at API 26, 30 and 35. A short Compose viewport and 
 
 Optimized release activity launches with the upgrade fixture recorded 1,434 ms in light mode and 1,572 ms in dark mode. Final release smoke launches recorded 775 ms and 615 ms respectively. All four reached Home, and both upgrade checks preserved ৳48,099.50. These are Android Activity Manager TotalTime readings, not measurements to interactive Home.
 
-The run passed 86 JVM tests and 100 instrumentation cases per API level on 26, 30 and 35. The large Room fixture runs only on API 35. The focused duplicate-save regression passed on these three system images. API 37.2, hardware timings and manual accessibility checks remain open as listed above.
+The run passed 86 JVM tests and 100 instrumentation cases per API level on 26, 30 and 35. The large Room fixture runs only on API 35. The focused duplicate-save regression passed on these three system images. That run did not cover API 37.2, hardware timings or manual accessibility. See the [1.0.0 device record](M7-QA.md#samsung-m14-test-protocol) for subsequent coverage.

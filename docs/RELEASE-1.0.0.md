@@ -1,5 +1,7 @@
 # Finora 1.0.0
 
+**Stable release · 2 January 2027** · [Signed APK](https://github.com/Shawkik-Islam-Joha/Finora/releases/download/v1.0.0/Finora-1.0.0.apk) · [Source and release notes](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v1.0.0) · [Verification record](M7-QA.md#published-release)
+
 Finora 1.0.0 brings a signed Android installer, more control over date and time display, and fixes for backup and CSV file selection.
 
 ## What's changed
@@ -14,11 +16,13 @@ Finora 1.0.0 brings a signed Android installer, more control over date and time 
 
 Android 8.0 or later. Download **Finora-1.0.0.apk** to install. The ZIP and tar.gz source archives are for developers.
 
-**Back up before switching builds.** Previous source builds may use a different signing key. Android will refuse an in-place update if the signing identities differ. Keep the old installation until you have verified your encrypted backup and stored it outside the app. Uninstalling deletes local records. Follow the [upgrade and recovery guide](https://github.com/Shawkik-Islam-Joha/Finora/blob/v1.0.0/docs/RELEASE-1.0.0.md#upgrade-and-recovery).
+**Back up before switching builds.** Previous source builds may use a different signing key. Android will refuse an in-place update if the signing identities differ. Keep the old installation until you have verified your encrypted backup and stored it outside the app. Uninstalling deletes local records. Follow the [upgrade and recovery guide](#upgrade-and-recovery).
 
 Finora works offline. Keep backup passphrases separate. CSV files are unencrypted. A user-selected storage provider may sync exported files.
 
 ## Verify the download
+
+Calculate the SHA-256 of the downloaded APK with `Get-FileHash .\Finora-1.0.0.apk -Algorithm SHA256` in PowerShell or `sha256sum Finora-1.0.0.apk` on Linux. With Android SDK Build Tools, run `apksigner verify --verbose --print-certs Finora-1.0.0.apk`. Compare the APK hash and signer certificate digest separately. Stop if verification fails or either value differs.
 
 - APK SHA-256 `5ED342A6602479C25D7BDB2405F6576DD8FA5E71491F2B162AD985D210467D68`
 - Signing certificate SHA-256 `0D9515F6E72789DCA8028763EDF5577E80A806A0CB1FC4EE84EFDD75D4A16C6F`

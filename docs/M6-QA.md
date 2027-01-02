@@ -1,5 +1,7 @@
 # Finora v0.9.0 · Upgrade, recovery and verification
 
+**Historical QA · 0.9.0.** These fixtures and results apply to 0.9.0. Use the [1.0.0 verification record](M7-QA.md#published-release) for current results and the [recovery guide](RELEASE-1.0.0.md#upgrade-and-recovery) before changing installations.
+
 Android 8.0+ · `com.shawkikjoha.finora` · version code 6 · Room schema 10
 
 ## Updating in place
@@ -43,9 +45,9 @@ Process proportional set size (PSS) was sampled before and after operations, inc
 
 Use synthetic data on a Samsung M14. Record the build SHA, Android and One UI versions, steps and observed results. Do not use a live ledger for replacement tests.
 
-- [ ] Navigate More and Settings with TalkBack and large text in both themes. Check focus order, names, hold instructions, early release, one successful deletion and single-tap Discard.
-- [ ] Use Samsung’s picker for ZIP creation, preview, safety copy, replacement and CSV export/import. Cancel each picker and try a wrong passphrase. Check unchanged totals on cancellation or failure, then reconcile restored totals and repeated CSV import.
-- [ ] Test fingerprint unlock and cancellation, changed enrollment and PIN fallback. Check Recents, cold and warm notification launches, backgrounding and transitions for flashes of private content.
-- [ ] Run the [offline, reboot and battery restriction checks](M6-DATA.md#samsung-m14-verification). Check for delayed or duplicate reminders.
+- Navigate More and Settings with TalkBack and large text in both themes. Check focus order, names, hold instructions, early release, one successful deletion and single-tap Discard.
+- Use Samsung’s picker for ZIP creation, preview, safety copy, replacement and CSV export/import. Cancel each picker and try a wrong passphrase. Check unchanged totals on cancellation or failure, then reconcile restored totals and repeated CSV import.
+- Test fingerprint unlock and cancellation, changed enrollment and PIN fallback. Check Recents, cold and warm notification launches, backgrounding and transitions for flashes of private content.
+- Run the [offline, reboot and battery restriction checks](M6-DATA.md#samsung-m14-verification). Check for delayed or duplicate reminders.
 
-M7 retains final launcher verification across masks, light, dark, themed and high-density displays.
+See [M7.8](M7-QA.md#m78-launcher-icon-and-android-presentation) for the completed launcher checks.

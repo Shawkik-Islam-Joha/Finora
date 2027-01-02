@@ -1,13 +1,12 @@
 # Changelog
 
-## 1.0.0 · Signed Android release
+## [1.0.0](https://github.com/Shawkik-Islam-Joha/Finora/releases/tag/v1.0.0) · First stable release · 2 January 2027
 
 - Find Financial reports and Advanced analytics under **More → Your money**. Customize Home in Settings.
 - Choose date order and a system, 12-hour or 24-hour clock in **Settings → Appearance**. Display changes preserve stored amounts and reminder schedules.
 - Open a payment alert to snooze it for 15 minutes. Alerts can arrive late under battery restrictions.
 - Save encrypted ZIP backups without the file picker crash. Select CSV exports even when a storage provider labels them differently. Check the preview before importing.
 - Review large ledgers with faster deposit loading and improved chart accessibility.
-
 - Distribute source and a production-signed APK. See [installation and recovery](docs/RELEASE-1.0.0.md).
 
 ## 0.9.0 · Backups, privacy and reminders
@@ -17,7 +16,7 @@
 - Protect app access with a PIN and optional biometrics. Set up offline reminders with private alerts, snooze and lock-aware navigation.
 - Find appearance, Home layout, notifications and app lock in Settings. Preview custom RGB, Dynamic and preset palettes. Drag to reorder Home and hold the shaded button to confirm destructive actions.
 - Remove unused accounts while protecting linked records. Use full-width date and filter controls and the new adaptive wallet icon.
-- Keep Room schema 10 and upgrade from v0.2.0–v0.5.0. See [release checks and recovery](docs/M6-QA.md) for measured results and pending physical tests.
+- Keep Room schema 10 and upgrade from v0.2.0–v0.5.0. See [release checks and recovery](docs/M6-QA.md) for the original measurements. See [1.0.0 results](docs/M7-QA.md) for device follow-up.
 
 ## 0.5.0 · Budgets, reports and Quick Add
 

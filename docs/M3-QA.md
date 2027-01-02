@@ -1,5 +1,7 @@
 # Finora v0.3.0 upgrade and device checks
 
+**Historical QA · 0.3.0.** These fixtures and results apply to 0.3.0. Use the [1.0.0 verification record](M7-QA.md#published-release) for current results and the [recovery guide](RELEASE-1.0.0.md#upgrade-and-recovery) before changing installations.
+
 Target version code 3, package `com.shawkikjoha.finora`, Android 8 or newer. Room stays at schema 1. Dashboard preferences live separately from the ledger.
 
 ## Before updating
@@ -37,15 +39,15 @@ These values apply only to the original five active accounts and eight entries f
 
 ## Acceptance on both devices
 
-- [ ] **Upgrade** — Compare all accounts, categories, archived states, dates, transfers and the Bangla description. Confirm one Activity row per transfer. Reopen offline and compare again.
-- [ ] **Entry** — From Cash, enter an expense of `.৫0` and the note `চা QA`. Confirm a ৳0.50 decrease before Save and unchanged totals on cancellation. Repeat and save once. Verify one new row and a ৳0.50 reduction in total funds.
-- [ ] **Edit and duplicate** — Change that expense to ৳1.25. The total should now be ৳1.25 below the original. Duplicate and cancel, then duplicate and save. Expect two rows and a ৳2.50 reduction. Delete one, undo promptly and verify both return. Delete both test entries and confirm the original totals.
-- [ ] **Transfer** — Preview a ৳10.00 transfer from Cash to savings. Check both balances. After saving, available drops by ৳10.00 and savings rises by ৳10.00. Total funds and cash flow stay fixed. Check the two account histories, then remove the test transfer.
-- [ ] **Search and categories** — Search a Bangla note, combine account and date filters, sort by amount and clear filters. Create a category during entry, check the draft survives and cancel the transaction. A separately saved category should remain. Check its history.
-- [ ] **Accounts** — Tap an archived account card to open details. It must remain archived until an explicit restore is confirmed. Check that filtering history preserves each running balance.
-- [ ] **Dashboard** — Change periods and check the chart. Reorder sections, choose a recent count, hide amounts and restart. Check the saved layout and hidden amounts. Details and other tabs still show values. Reset the layout and confirm masking stays enabled.
-- [ ] **Recovery** — Rotate during an unsaved transaction. Background the app and allow Android to reclaim its process. Return via Recents and verify the amount, note and account. No automatic posting should occur. Do not force-stop or swipe the task away for this check.
-- [ ] **Accessibility** — Check light and dark modes, large font and display settings, landscape, TalkBack order, chart selection, validation feedback, keyboard dismissal and the last list item. Try gestures and three-button navigation on One UI.
+- **Upgrade** — Compare all accounts, categories, archived states, dates, transfers and the Bangla description. Confirm one Activity row per transfer. Reopen offline and compare again.
+- **Entry** — From Cash, enter an expense of `.৫0` and the note `চা QA`. Confirm a ৳0.50 decrease before Save and unchanged totals on cancellation. Repeat and save once. Verify one new row and a ৳0.50 reduction in total funds.
+- **Edit and duplicate** — Change that expense to ৳1.25. The total should now be ৳1.25 below the original. Duplicate and cancel, then duplicate and save. Expect two rows and a ৳2.50 reduction. Delete one, undo promptly and verify both return. Delete both test entries and confirm the original totals.
+- **Transfer** — Preview a ৳10.00 transfer from Cash to savings. Check both balances. After saving, available drops by ৳10.00 and savings rises by ৳10.00. Total funds and cash flow stay fixed. Check the two account histories, then remove the test transfer.
+- **Search and categories** — Search a Bangla note, combine account and date filters, sort by amount and clear filters. Create a category during entry, check the draft survives and cancel the transaction. A separately saved category should remain. Check its history.
+- **Accounts** — Tap an archived account card to open details. It must remain archived until an explicit restore is confirmed. Check that filtering history preserves each running balance.
+- **Dashboard** — Change periods and check the chart. Reorder sections, choose a recent count, hide amounts and restart. Check the saved layout and hidden amounts. Details and other tabs still show values. Reset the layout and confirm masking stays enabled.
+- **Recovery** — Rotate during an unsaved transaction. Background the app and allow Android to reclaim its process. Return via Recents and verify the amount, note and account. No automatic posting should occur. Do not force-stop or swipe the task away for this check.
+- **Accessibility** — Check light and dark modes, large font and display settings, landscape, TalkBack order, chart selection, validation feedback, keyboard dismissal and the last list item. Try gestures and three-button navigation on One UI.
 
 ## Samsung M14 performance
 
