@@ -19,6 +19,7 @@ import com.shawkikjoha.finora.domain.LedgerRepository
 import com.shawkikjoha.finora.domain.TransactionRepository
 
 class FinoraApplication : Application() {
+    internal val automatic by lazy { ScheduledBackups(this) }
     internal val reminderAlarms by lazy { com.shawkikjoha.finora.reminders.ReminderAlarms(this) }
     internal val index by lazy { GenerationIndex(noBackupFilesDir) }
     internal val active by lazy { MutableStateFlow(index.read()?.let { Generation(this, it) }) }

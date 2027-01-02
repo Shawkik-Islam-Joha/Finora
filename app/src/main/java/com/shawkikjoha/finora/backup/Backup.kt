@@ -105,6 +105,16 @@ internal suspend fun createBackup(
     cache: File,
     password: CharArray,
     destination: BackupDestination,
+) = buildBackup(database, preferences, cache, password) { file, _, job ->
+    file.inputStream().use { destination.copyVerified(it, file.length(), job) }
+}
+
+internal suspend fun buildBackup(
+    database: FinoraDatabase,
+    preferences: suspend () -> Map<String, Preferences>,
+    cache: File,
+    password: CharArray,
+    publish: (File, String, Job) -> Unit,
 ): Unit = withContext(Dispatchers.IO) {
     require(password.isNotEmpty())
     val job = currentCoroutineContext().job
@@ -144,7 +154,7 @@ internal suspend fun createBackup(
         // Use the same envelope limits and authentication as restore, and also compare
         // the manifest itself against the bytes we wrote before copying to the provider.
         readArchive(file, password, job, expected) { _, _ -> Unit }
-        file.inputStream().use { destination.copyVerified(it, file.length(), job) }
+        publish(file, expected.filterKeys { it != "manifest.json" }.values.joinToString(":") { it.sha256 }, job)
     } finally {
         file.delete()
     }
