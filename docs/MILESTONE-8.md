@@ -6,11 +6,13 @@ The current stable release is [1.0.0](RELEASE-1.0.0.md). These are planned chang
 
 ## M8.1 · Responsive forms and dropdowns
 
-- [ ] Build a reusable Material 3 dropdown with a visible field label, full option names, selected state, keyboard and TalkBack support.
-- [ ] In New/Edit goal, use dropdowns for goal type, optional savings account and allocation method. Allow clearing the account. Keep priority buttons when they fit.
-- [ ] Replace crowded account type and asset class grids. Keep color swatches and short choices such as acquisition method visible when space permits.
-- [ ] Audit other forms and filters for mid-word breaks, clipping, uneven heights and alignment. Center button labels and switch to dropdowns when space runs out.
-- [ ] Check narrow screens, large fonts, custom fonts, rotation, scrolling and reachable Save/Cancel actions against the M14 examples.
+- [x] Build a reusable Material 3 dropdown with a visible field label, full option names, selected state, keyboard and TalkBack support.
+- [x] In New/Edit goal, use dropdowns for goal type, optional savings account and allocation method. Allow clearing the account. Keep priority buttons when they fit.
+- [x] Replace crowded account type and asset class grids. Keep color swatches and short choices such as acquisition method visible when space permits.
+- [x] Audit other forms and filters for mid-word breaks, clipping, uneven heights and alignment. Center button labels and switch to dropdowns when space runs out.
+- [ ] On the Samsung M14, check keyboard and TalkBack navigation, narrow screens, large fonts, custom fonts, rotation, scrolling and reachable Save/Cancel actions against the M14 examples.
+
+[Android CI](https://github.com/Shawkik-Islam-Joha/Finora/actions/runs/53284170418) passed all seven jobs on the M8.1 implementation. Compose tests cover switching between chips and a dropdown at 200 dp and double font scale, searching 1,000 options, changing account type and clearing then restoring the preferred savings account. Multi-select Activity filters wrap whole chips so multiple selections stay visible.
 
 ## M8.2 · In-app PIN keypad
 
