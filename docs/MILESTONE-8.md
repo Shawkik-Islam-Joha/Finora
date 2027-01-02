@@ -74,6 +74,6 @@ On the M14 use a disposable ledger and a dedicated folder. Verify setup and skip
 
 - [ ] Run financial reconciliation, migrations, backup recovery, import rollback, privacy, accessibility and performance regression tests. Compare with [1.0.0 QA](M7-QA.md).
 - [ ] Verify clean install and upgrade on supported emulator APIs and Samsung M14. Record device results and outstanding limitations.
-- [ ] Verify all seven Android CI jobs and launcher artifact upload without the Node 20 warning.
+- [ ] Before merging, [manually run full Android CI](../README.md#android-ci) on the milestone branch. Verify all seven jobs and the launcher artifact upload without the Node 20 warning.
 - [ ] Update README, changelog, architecture, privacy, recovery, template and upgrade documentation. Explain the one-time manual update and permission changes.
 - [ ] Verify version 1.1.0 (8), production signing identity, source revision and APK SHA-256. Publish source and signed APK after release checks pass, verify downloads and close the roadmap milestone.
