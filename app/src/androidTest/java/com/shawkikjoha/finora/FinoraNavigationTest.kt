@@ -153,13 +153,14 @@ class FinoraNavigationTest {
     }
 
     @Test fun cancellingAutomaticFolderPickerKeepsBackupsOff() {
+        // Connect before creating popup windows. API 26 can dispatch to a detached popup on connection.
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         compose.onNodeWithTag("nav-more").performClick()
         compose.onNodeWithTag("settings").performScrollTo().performClick()
         compose.onNodeWithTag("backup").performScrollTo().performClick()
         compose.onNodeWithTag("automatic-backup").performScrollTo().performClick()
         compose.onNodeWithTag("choice-Frequency").performScrollTo().performClick()
         compose.onNodeWithTag("option-Frequency-MONTHLY").performScrollTo().performClick()
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         compose.onNodeWithTag("auto-folder").performScrollTo().performClick()
         compose.waitUntil(20_000) {
             automation.rootInActiveWindow?.packageName?.toString()
