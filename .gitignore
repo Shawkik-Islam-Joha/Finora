@@ -32,6 +32,8 @@ obj/
 *.aab
 *.ap_
 *.apks
+*.apk.idsig
+*.aab.idsig
 *.dex
 *.class
 
@@ -51,6 +53,8 @@ coverage/
 
 # Signing keys and credentials
 *.jks
+*.key
+*.pkcs12
 *.keystore
 *.p12
 *.pfx
@@ -90,6 +94,9 @@ credentials.properties
 *.qfx
 /private-data/
 /backups/
+Finora-*.zip
+*.finora.zip
+*.finora-backup.zip
 /exports/
 /imports/
 *.finora
